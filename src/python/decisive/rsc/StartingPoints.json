@@ -1,0 +1,86 @@
+{
+    "start": {
+        "position": [
+            11.685,
+            2.05
+        ],
+        "approach": "EAST"
+    },
+    "1": {
+        "position": [
+            13.107,
+            0.928
+        ],
+        "approach": "EAST"
+    },
+    "2": {
+        "position": [
+            17.096,
+            1.489
+        ],
+        "approach": "NORTH"
+    },
+    "3": {
+        "position": [
+            16.255,
+            8.112
+        ],
+        "approach": "NORTH"
+    },
+    "4": {
+        "position": [
+            15.91,
+            12.729
+        ],
+        "approach": "SOUTH"
+    },
+    "5": {
+        "position": [
+            15.371,
+            10.787
+        ],
+        "approach": "WEST"
+    },
+    "6": {
+        "position": [
+            0.366,
+            11.413
+        ],
+        "approach": "SOUTH"
+    },
+    "7": {
+        "position": [
+            13.237,
+            4.013
+        ],
+        "approach": "WEST"
+    },
+    "8": {
+        "position": [
+            4.764,
+            4.034
+        ],
+        "approach": "WEST"
+    },
+    "9": {
+        "position": [
+            0.302,
+            6.408
+        ],
+        "approach": "SOUTH"
+    },
+    "10": {
+        "position": [
+            2.436,
+            0.388
+        ],
+        "approach": "EAST"
+    },
+    "11": {
+        "position": [
+            6.683,
+            0.928
+        ],
+        "approach": "EAST"
+    }
+}

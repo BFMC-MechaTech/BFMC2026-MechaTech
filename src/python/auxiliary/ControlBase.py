@@ -1,0 +1,66 @@
+from auxiliary.KinematicModel import KinematicModel
+from auxiliary.PositionCorrection import PositionCorrector
+from perception.FrameFactory import FrameFactory
+from perception.FrameAugmentation import Augmentator
+from perception.lane_tracking.LaneTracking import LaneTracker
+from perception.stop_line_tracking.StopLineTracking import StopLineDetector
+from perception.roundabout_exits_tracking.ExitsTracking import ExitsTracker
+from perception.object_detection.ObjectDetection import ObjectsDetector
+from connectivity.logger.logger import Logger
+from connectivity.serial_communication.SerialCommunicator import SerialCommunicator
+from connectivity.server_communication.stomp_websocket.tcp_connection.tcp_client import TcpClient
+from connectivity.server_communication.stomp_websocket.tcp_connection.tcp_connector import TcpConnector
+import sys
+
+
+class ControlBase:
+    __INSTANCE = None
+
+    def __new__(cls):
+        if not cls.__INSTANCE:
+            cls.__INSTANCE = super().__new__(cls)
+            cls.__INSTANCE.__initialized = False
+        return cls.__INSTANCE
+
+    def __init__(self):
+        if self.__initialized:
+            return
+        self.__initialized = True
+        self.__button_signal = "STOP"
+
+    def initialize(self, client, uart_port, udp_explorer):
+        self.logger = Logger(client)
+        self.camera = FrameFactory(self.logger, client)
+        self.nucleo = SerialCommunicator(uart_port, self.logger)
+        self.machine = KinematicModel(self.nucleo, self.logger)
+        self.corrector = PositionCorrector(self.machine, self.logger)
+        self.lane_tracker = LaneTracker(self.camera.getLaneROIShape(),
+                                        self.camera.getLaneROI(),
+                                        self.logger)
+        self.stop_detector = StopLineDetector(self.camera.getLaneROIShape(),
+                                              self.camera.getLaneROI(),
+                                              self.logger)
+        self.object_detector = ObjectsDetector(self.camera, self.logger)
+        self.exits_tracker = ExitsTracker(self.camera.getLaneROIShape(), self.logger)
+        self.augmentator = Augmentator(self.camera, self.object_detector, self.logger)
+        self.__connector = TcpConnector(udp_explorer, self.logger)
+        self.client = TcpClient(self.__connector.get_tcp_socket())
+
+    def call_exit_handler(self):
+        self.machine.stopStateMachine()
+        self.corrector.stopCorrection()
+        self.nucleo.closeConnection()
+        self.object_detector.stop()
+        self.augmentator.stop()
+        self.camera.release()
+        self.__connector.stop()
+        sys.exit()
+
+    def set_button_signal(self, value):
+        self.__button_signal = value
+
+    def is_stop_signal(self):
+        return self.__button_signal == "STOP"
+
+    def is_start_signal(self):
+        return self.__button_signal == "START"

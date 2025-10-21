@@ -1,0 +1,370 @@
+import cv2
+import numpy as np
+from time import time
+from scipy.signal import find_peaks
+
+from perception.lane_tracking.LaneLineCluster import Cluster
+from perception.lane_tracking.LineCentroidFilter import Filter
+
+
+class LaneTracker:
+    SLICE_PER = 3
+    PEAK_WIDTH = [3, 12]
+    PEAK_WIDTH_THICK = [3, 15]
+    PEAK_PROMINENCE = 120
+    PEAK_REL_HEIGHT = 0.5
+    PEAK_PERIOD = 15
+    PEAK_PERIOD_THICK = 72
+
+    OPT_PROM_MIN = 20
+    OPT_PROM_MAX = 120
+    OPT_STEP = 10
+    OPT_FILTER_COEF = 0.65
+    LENGTH_REWARD = 2.5
+    NOISE_PENALTY_BOOST = 1.5
+
+    CLUSTER_MAX_DIST = 12
+    CLUSTER_MAX_SKIPS = 3
+    CLUSTER_MAX_SKIPS_THICK = 4
+    CLUSTER_MIN_SAMPLES = 4
+
+    VERIFY_REL_LEVEL = 0.2
+    DASHED_LINE_REL_THRES = 0.45
+
+    APD_DIST = 15
+    MUT_DIST = 62
+    CENTER_DRIFT_FROM_SLOPE_CONV_COEF = 0.72
+    ADHERENCE_REL_DIST = 0.24
+
+    WIDE_LANE_REL_DIST = 0.55
+    RIGHT_TRAFFIC_REL_BIAS = 0.15
+    HIGHWAY_EXT_SLOPE_THRES = 50
+    CROSSWALK_THRES_LINE_AMT = 3
+    CROSSWALK_THRES_LINE_REL_PER = 0.2
+
+    AMPLIFIER = 2
+
+    def __init__(self, roi_shape, roi, logger):
+        self.__logger = logger
+        self.__line_left = Filter()
+        self.__line_right = Filter()
+        self.__lines = []
+        self.__properties = []
+        self.__lane_lines = []
+        self.__width = roi_shape[0]
+        self.__roi = roi
+
+        self.__center = self.__width >> 1
+        self.__wide_lane_dist = round(self.__width * self.WIDE_LANE_REL_DIST)
+        self.__right_traffic_bias = round(self.__width * self.RIGHT_TRAFFIC_REL_BIAS)
+        self.__crosswalk_line_per = round(self.__width * self.CROSSWALK_THRES_LINE_REL_PER)
+        self.__adherence_left = round(self.__width * (0.5 - self.ADHERENCE_REL_DIST))
+        self.__adherence_right = round(self.__width * (0.5 + self.ADHERENCE_REL_DIST))
+
+        self.__peak_prominence = self.PEAK_PROMINENCE
+        self.__scale = (roi[2] - roi[0]) / self.__width
+        self.__levels = [i for i in range(0, roi_shape[1], self.SLICE_PER)]
+        self.__verify_level = self.__levels[round(self.VERIFY_REL_LEVEL * len(self.__levels))]
+        self.__last_compute = time()
+        self.__fps = 0
+
+    def computeRawSteering(self, grayscale_frame, adherence='best', default=0, thick_lines=False) -> list:
+        peaks = self.__getPeaks(grayscale_frame, self.__peak_prominence, thick_lines)
+        self.__lines, self.__properties = self.__getClusters(peaks, thick_lines=thick_lines)
+        left_result, right_result = self.__matchCentroids(self.__properties)
+
+        self.__line_left.updateFiltValue(left_result[1] if left_result else None)
+        self.__line_right.updateFiltValue(right_result[1] if right_result else None)
+
+        self.__updateFPS()
+        self.__lane_lines = [
+            [left_result[0], round(self.__line_left.filt_val, 1), left_result[2]
+             ] if left_result else ['None', None, None],
+            [right_result[0], round(self.__line_right.filt_val, 1), right_result[2]
+             ] if right_result else ['None', None, None]
+        ]
+        return self.__getRawSteering(adherence, default)
+
+    def optimizeProminence(self, frame_grayscale, thick_lines):
+        best_score = -float('inf')
+        best_prominences = []
+
+        for prominence in np.arange(self.OPT_PROM_MIN, self.OPT_PROM_MAX, self.OPT_STEP):
+            peaks = self.__getPeaks(frame_grayscale, prominence, thick_lines)
+            clusters = self.__getClusters(peaks, True, thick_lines)
+
+            penalty_boost = 1
+            if len(clusters) > 2:
+                penalty_boost = self.NOISE_PENALTY_BOOST
+
+            score = 0
+            for cluster in clusters:
+                cluster_score = self.__evaluateCluster(cluster, penalty_boost)
+                score += cluster_score
+
+            if score > best_score:
+                best_score = score
+                best_prominences = [prominence]
+            elif score == best_score:
+                best_prominences.append(prominence)
+
+        new_prominence = np.mean(best_prominences)
+        self.__peak_prominence += (new_prominence - self.__peak_prominence) * self.OPT_FILTER_COEF
+        self.__logger.debug(f'Peak prominence optimized: {round(self.__peak_prominence)}')
+
+    def getLaneProperties(self) -> list:
+        return [self.__lane_lines[0][0], self.__lane_lines[1][0]]
+
+    def getHighwayExitStatus(self) -> bool:
+        if self.__lane_lines[1][2] is not None:
+            if self.__lane_lines[0][2] is not None:
+                wide_lane = abs(self.__lane_lines[1][1] - self.__lane_lines[0][1]) > self.__wide_lane_dist
+                if wide_lane and self.__lane_lines[1][2] > self.HIGHWAY_EXT_SLOPE_THRES:
+                    return True
+            if self.__lane_lines[1][2] > self.HIGHWAY_EXT_SLOPE_THRES:
+                return True
+        return False
+
+    def getCrosswalkStatus(self) -> bool:
+        if len(self.__lines) > self.CROSSWALK_THRES_LINE_AMT:
+            centroids = [line[1] for line in self.__properties]
+            distances = [centroids[i + 1] - centroids[i] for i in range(len(centroids) - 1)]
+            if sum(distances) / len(distances) < self.__crosswalk_line_per:
+                self.__logger.info('Crosswalk stripes detected')
+                return True
+        return False
+
+    def getLaneBounds(self) -> list:
+        return [round(line[1]) if line[1] is not None else None for line in self.__lane_lines]
+
+    def resetSticking(self, silent=False):
+        if not silent:
+            self.__logger.debug('Lane sticking reset')
+        self.__line_left.reset()
+        self.__line_right.reset()
+
+    def resetLines(self):
+        self.__lines = []
+        self.__lane_lines = [['None', None, None], ['None', None, None]]
+
+    def drawLines(self, frame):
+        for line in self.__lines:
+            points = np.array([self.__toFrameScale(point[0], point[1]) for point in line], np.int32)
+            cv2.polylines(frame, [points], isClosed=False,
+                color=(47, 46, 237),
+                thickness=10
+            )
+
+    def drawCentroids(self, frame):
+        height = frame.shape[0]
+        for line in self.__lane_lines:
+            if line is not None and line[1] is not None:
+                vertex, _ = self.__toFrameScale(line[1], 0)
+                points = np.array([[[vertex, height - 45]],
+                                  [[vertex - 27, height]],
+                                  [[vertex + 27, height]]], np.int32)
+                cv2.fillPoly(frame, [points], color=(35, 225, 0))
+
+    def getFPS(self) -> int:
+        return self.__fps
+
+    def __getPeaks(self, frame_grayscale, prominence, thick_lines) -> list:
+        peaks = []
+        for level in self.__levels:
+            slice = frame_grayscale[level]
+            peaks_indexes = self.__getSlicePeaks(slice, prominence, thick_lines)
+            slice_peaks = [[index, level] for index in peaks_indexes]
+            peaks.append(slice_peaks)
+        return peaks
+
+    def __getClusters(self, peaks, light=False, thick_lines=False) -> tuple | list:
+        clusters = [Cluster(peak) for peak in peaks[0]]
+
+        for slice_peaks in peaks[1:]:
+            matched_peaks = [False] * len(slice_peaks)
+
+            for cluster in clusters:
+                if not cluster.active:
+                    continue
+
+                cluster.skip_count += 1
+                cluster.skips += 1
+                best_fit = None
+                smallest_diff = self.CLUSTER_MAX_DIST
+
+                for i, peak in enumerate(slice_peaks):
+                    if matched_peaks[i]:
+                        continue
+                    dist = abs(cluster.points[-1][0] - peak[0])
+                    if dist <= self.CLUSTER_MAX_DIST and dist < smallest_diff:
+                        smallest_diff = dist
+                        best_fit = (i, peak)
+
+                if best_fit is not None:
+                    i, peak = best_fit
+                    cluster.add_point(peak)
+                    matched_peaks[i] = True
+                    if peak[1] == self.__verify_level:
+                        cluster.verify_val = peak[0]
+                elif cluster.skip_count > (
+                    self.CLUSTER_MAX_SKIPS if not thick_lines else self.CLUSTER_MAX_SKIPS_THICK):
+                    cluster.active = False
+                    if len(cluster) < self.CLUSTER_MIN_SAMPLES:
+                        clusters.remove(cluster)
+
+            for i, peak in enumerate(slice_peaks):
+                if not matched_peaks[i]:
+                    clusters.append(Cluster(peak))
+                    if peak[1] == self.__verify_level:
+                        clusters[-1].verify_val = peak[0]
+
+        clusters = [cluster for cluster in clusters if len(cluster) >= self.CLUSTER_MIN_SAMPLES]
+        clusters.sort(key=lambda cluster: cluster.calculate_centroid())
+
+        if light:
+            return [cluster.points for cluster in clusters]
+
+        properties = self.__defineClusterProperties(clusters)
+        return [cluster.points for cluster in clusters], properties
+
+    def __evaluateCluster(self, cluster, penalty_boost) -> int:
+        x_positions = [point[0] for point in cluster]
+        diffs = np.diff(x_positions)
+
+        penalty = 0
+        prev_diff = diffs[0]
+        for curr_diff in diffs[1:]:
+            if np.sign(curr_diff) != np.sign(prev_diff):
+                penalty += penalty_boost * abs(curr_diff - prev_diff)
+            prev_diff = curr_diff
+
+        return len(cluster) * self.LENGTH_REWARD - penalty
+
+    def __matchCentroids(self, properties) -> tuple:
+        left_candidate = right_candidate = None
+        left_verify = right_verify = None
+        min_left_diff = min_right_diff = self.__width
+
+        if self.__line_left.filt_val is None and self.__line_right.filt_val is None:
+            return self.__assignByCenter(properties)
+
+        for status, value, verify_val, slope in properties:
+            if self.__line_left.filt_val is None:
+                if (self.__line_right.filt_val is not None and
+                    value + self.MUT_DIST < self.__line_right.filt_val):
+                    diff = abs(self.__line_right.filt_val - value)
+                    if diff < min_left_diff:
+                        left_candidate = (status, value, slope)
+                        min_left_diff = diff
+            else:
+                if self.__line_left.verify_val is None or verify_val is None:
+                    diff = abs(value - self.__line_left.filt_val)
+                else:
+                    diff = (abs(value - self.__line_left.filt_val)
+                            + abs(verify_val - self.__line_left.verify_val)) / 2
+                if diff <= self.APD_DIST and diff < min_left_diff:
+                    left_candidate = (status, value, slope)
+                    left_verify = verify_val
+                    min_left_diff = diff
+
+            if self.__line_right.filt_val is None:
+                if (self.__line_left.filt_val is not None and
+                    value - self.MUT_DIST > self.__line_left.filt_val):
+                    diff = abs(self.__line_left.filt_val - value)
+                    if diff < min_right_diff:
+                        right_candidate = (status, value, slope)
+                        min_right_diff = diff
+            else:
+                if self.__line_right.verify_val is None or verify_val is None:
+                    diff = abs(value - self.__line_right.filt_val)
+                else:
+                    diff = (abs(value - self.__line_right.filt_val)
+                            + abs(verify_val - self.__line_right.verify_val)) / 2
+                if diff <= self.APD_DIST and diff < min_right_diff:
+                    right_candidate = (status, value, slope)
+                    right_verify = verify_val
+                    min_right_diff = diff
+
+        self.__line_left.updateVerifyValue(left_verify)
+        self.__line_right.updateVerifyValue(right_verify)
+        return left_candidate, right_candidate
+
+    def __getSlicePeaks(self, slice, prominence, thick_lines) -> list:
+        _, props = find_peaks(slice,
+            width=self.PEAK_WIDTH if not thick_lines else self.PEAK_WIDTH_THICK,
+            prominence=prominence,
+            rel_height=self.PEAK_REL_HEIGHT,
+            distance=self.PEAK_PERIOD if not thick_lines else self.PEAK_PERIOD_THICK
+        )
+        peaks_indexes = props['left_ips'] + (props['right_ips'] - props['left_ips']) / 2
+        return [round(peak) for peak in peaks_indexes]
+
+    def __defineClusterProperties(self, clusters) -> list:
+        properties = []
+        for cluster in clusters:
+            cluster_properties = []
+
+            if cluster.skips > self.DASHED_LINE_REL_THRES * len(cluster):
+                cluster_properties.append('Dashed')
+            else:
+                cluster_properties.append('Continuous')
+
+            cluster_properties.extend([cluster.calculate_centroid(),
+                                       cluster.verify_val,
+                                       cluster.calculate_endpoints_slope()])
+            properties.append(cluster_properties)
+        return properties
+
+    def __assignByCenter(self, properties) -> tuple:
+        left_candidate = right_candidate = None
+        if len(properties) == 1:
+            drift = properties[0][3] * self.CENTER_DRIFT_FROM_SLOPE_CONV_COEF
+            if properties[0][1] < self.__center - drift:
+                left_candidate = properties[0]
+            elif properties[0][1] > self.__center - drift:
+                right_candidate = properties[0]
+            return left_candidate, right_candidate
+
+        closest_left_diff = closest_right_diff = self.__center
+        for status, value, _, slope in properties:
+            if value < self.__center:
+                diff = self.__center - value
+                if diff < closest_left_diff:
+                    left_candidate = (status, value, slope)
+                    closest_left_diff = diff
+            elif value > self.__center:
+                diff = value - self.__center
+                if diff < closest_right_diff:
+                    right_candidate = (status, value, slope)
+                    closest_right_diff = diff
+        return left_candidate, right_candidate
+
+    def __getRawSteering(self, adherence, default) -> int:
+        left_centr = self.__lane_lines[0][1]
+        right_centr = self.__lane_lines[1][1]
+        if adherence == 'best' and left_centr is not None and right_centr is not None:
+            if abs(left_centr - right_centr) > self.__wide_lane_dist:
+                left_err_from_mid = abs(left_centr - self.__center)
+                right_err_from_mid = abs(right_centr - self.__center)
+                if left_err_from_mid < right_err_from_mid - self.__right_traffic_bias:
+                    return round((left_centr - self.__adherence_left) * self.AMPLIFIER)
+                else:
+                    return round((right_centr - self.__adherence_right) * self.AMPLIFIER)
+            return round(((right_centr + left_centr) / 2 - self.__center) * self.AMPLIFIER)
+        elif left_centr is not None and (
+            adherence == 'left' or (adherence == 'best' and right_centr is None)):
+            return round((left_centr - self.__adherence_left) * self.AMPLIFIER)
+        elif right_centr is not None and (
+            adherence == 'right' or (adherence == 'best' and left_centr is None)):
+            return round((right_centr - self.__adherence_right) * self.AMPLIFIER)
+        return default
+
+    def __updateFPS(self):
+        curr_time = time()
+        self.__fps = round(1 / (curr_time - self.__last_compute))
+        self.__last_compute = curr_time
+
+    def __toFrameScale(self, x, y) -> tuple:
+        frame_x = round(x * self.__scale) + self.__roi[0]
+        frame_y = round(y * self.__scale) + self.__roi[1]
+        return frame_x, frame_y

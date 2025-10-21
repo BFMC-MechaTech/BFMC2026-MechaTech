@@ -1,0 +1,48 @@
+plugins {
+    id 'org.springframework.boot' version "${spring_boot_version}"
+}
+
+apply plugin: 'org.springframework.boot'
+
+configurations {
+    configOnly {
+        canBeResolved = true
+        canBeConsumed = false
+    }
+}
+
+dependencies {
+    // compile
+    implementation group: 'org.springframework.boot', name: 'spring-boot-starter'
+    implementation group: 'org.springframework.boot', name: 'spring-boot-starter-web'
+    implementation group: 'org.springframework.boot', name: 'spring-boot-starter-websocket'
+
+    annotationProcessor group: 'org.springframework.boot', name: 'spring-boot-configuration-processor'
+    implementation group: 'org.springframework.boot', name: 'spring-boot-starter-data-jpa'
+
+    annotationProcessor group: 'org.mapstruct', name: 'mapstruct-processor', version: map_struct_version
+    annotationProcessor group: 'org.projectlombok', name: 'lombok'
+    annotationProcessor group: 'org.projectlombok', name: 'lombok-mapstruct-binding', version: lombok_mapstruct_binding_version
+    compileOnly group: 'org.mapstruct', name: 'mapstruct', version: map_struct_version
+    compileOnly group: 'org.projectlombok', name: 'lombok'
+
+    // security
+    implementation group: 'org.springframework.boot', name: 'spring-boot-starter-security'
+    implementation group: 'io.jsonwebtoken', name: 'jjwt-api', version: jwt_version
+    implementation group: 'io.jsonwebtoken', name: 'jjwt-impl', version: jwt_version
+    implementation group: 'io.jsonwebtoken', name: 'jjwt-jackson', version: jwt_version
+    implementation group: 'org.bouncycastle', name: 'bcprov-jdk15on', version: 1.68
+    testImplementation group: 'org.springframework.boot', name: 'spring-security-test'
+
+    // other
+    implementation group: 'jakarta.validation', name: 'jakarta.validation-api'
+    implementation group: 'org.springframework.boot', name: 'spring-boot-starter-validation'
+
+    // test
+    testAnnotationProcessor group: 'org.projectlombok', name: 'lombok'
+    testCompileOnly group: 'org.projectlombok', name: 'lombok'
+}
+
+bootJar {
+    archiveFileName = 'bfmc-server.jar'
+}

@@ -1,0 +1,99 @@
+from time import sleep
+from enum import Enum
+
+from auxiliary.ControlBase import ControlBase
+from motion.auxiliary.SteeringTransition import SteeringTransient
+from motion.tickers.AngleAligning import Aligner
+from motion.tickers.LaneFollowing import LaneHandler
+from motion.tickers.ObstacleHandling import ObstacleHandler
+
+
+class Exits(Enum):
+    RIGHT_EXIT = 1
+    FORWARD_EXIT = 2
+    LEFT_EXIT = 3
+    TURNAROUND = 4
+
+
+class Roundabout:
+    UPD_PER = 0.025
+
+    INIT_ALN_DIST = 0.34
+    ENTER_DIST = 0.35
+    EXIT_DIST = 0.42
+    EXIT_TRANS_DIST = 0.12
+
+    ENTER_STEER = 80
+    EXIT_STEER = 85
+    BIAS_STEER = -75
+    LEAN_STEER = -15
+
+    def __init__(self):
+        self.__control_base = ControlBase()
+        self.__obstacler = ObstacleHandler()
+        self.__aligner = Aligner()
+        self.__follower = LaneHandler()
+        self.__transient = SteeringTransient(self.__obstacler)
+
+    def passRoundabout(self, exit: Exits):
+        self.__executeAlignStage(self.INIT_ALN_DIST)
+        self.__executeEnteringStage()
+        self.__blockForMathingExit(exit)
+        self.__executeExitingStage()
+
+    def __executeAlignStage(self, thres_dist):
+        self.__aligner.restartAligning()
+        while True:
+            sleep(self.UPD_PER)
+            self.__tickForExit()
+            self.__aligner.tickForAlign()
+            self.__obstacler.tickForObstacle()
+            curr_dist = self.__aligner.getPassedDistance()
+            if curr_dist > thres_dist:
+                self.__control_base.logger.debug('Aligning stage finished')
+                return
+
+    def __executeEnteringStage(self):
+        self.__control_base.logger.info('Entering...')
+        last_steering = self.__aligner.getLastSteering()
+        self.__transient.performTransient(last_steering, self.ENTER_STEER)
+        self.__fixedSteeringWait(self.ENTER_DIST, self.ENTER_STEER)
+        self.__control_base.logger.debug('Entering stage finished')
+
+    def __blockForMathingExit(self, exit: Exits):
+        self.__follower.restartFollowing()
+        while True:
+            self.__tickForExit()
+            self.__obstacler.tickForObstacle()
+            self.__follower.tickForLane('left', self.BIAS_STEER, self.LEAN_STEER, True)
+            curr_exit = self.__control_base.exits_tracker.getExitsCount()
+            if curr_exit == exit.value:
+                return
+
+    def __executeExitingStage(self):
+        self.__control_base.logger.info('Exiting...')
+        last_steering = self.__follower.getLastSteering()
+        self.__transient.performTransient(last_steering, self.EXIT_STEER, trans_dist=self.EXIT_TRANS_DIST)
+        self.__fixedSteeringWait(self.EXIT_DIST, self.EXIT_STEER)
+        self.__control_base.logger.debug('Exiting stage finished')
+
+    def __fixedSteeringWait(self, thres_dist, steering):
+        detect_dist = self.__control_base.machine.getDistance()
+        while True:
+            self.__tickForExit()
+            self.__obstacler.tickForObstacle()
+            passed_dist = self.__control_base.machine.getDistance() - detect_dist
+            self.__control_base.augmentator.trigChevrons(passed_dist, steering)
+            if passed_dist >= thres_dist:
+                return
+
+    def __tickForExit(self):
+        if self.__control_base.is_stop_signal():
+            self.__del__()
+            self.__control_base.call_exit_handler()
+
+    def __del__(self):
+        del self.__obstacler
+        del self.__aligner
+        del self.__follower
+        del self.__transient

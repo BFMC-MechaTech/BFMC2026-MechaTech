@@ -1,0 +1,317 @@
+{
+    "0": {
+        "position": [
+            14.399,
+            0.928
+        ],
+        "approach": "EAST"
+    },
+    "1": {
+        "position": [
+            17.096,
+            1.983
+        ],
+        "approach": "NORTH"
+    },
+    "2": {
+        "position": [
+            15.306,
+            3.346
+        ],
+        "approach": "SOUTH"
+    },
+    "3": {
+        "position": [
+            15.306,
+            1.835
+        ],
+        "approach": "SOUTH"
+    },
+    "4": {
+        "position": [
+            16.602,
+            4.013
+        ],
+        "approach": "WEST"
+    },
+    "5": {
+        "position": [
+            15.306,
+            4.921
+        ],
+        "approach": "SOUTH"
+    },
+    "6": {
+        "position": [
+            16.255,
+            9.167
+        ],
+        "approach": "NORTH"
+    },
+    "7": {
+        "position": [
+            17.507,
+            10.787
+        ],
+        "approach": "WEST"
+    },
+    "8": {
+        "position": [
+            15.91,
+            12.019
+        ],
+        "approach": "SOUTH"
+    },
+    "9": {
+        "position": [
+            14.636,
+            10.42
+        ],
+        "approach": "EAST"
+    },
+    "10": {
+        "position": [
+            0.366,
+            10.918
+        ],
+        "approach": "SOUTH"
+    },
+    "11": {
+        "position": [
+            0.345,
+            7.812
+        ],
+        "approach": "SOUTH"
+    },
+    "12": {
+        "position": [
+            0.733,
+            8.736
+        ],
+        "approach": "NORTH"
+    },
+    "13": {
+        "position": [
+            0.86,
+            9.644
+        ],
+        "approach": "EAST"
+    },
+    "14": {
+        "position": [
+            2.093,
+            10.01
+        ],
+        "approach": "WEST"
+    },
+    "15": {
+        "position": [
+            4.764,
+            8.265
+        ],
+        "approach": "SOUTH"
+    },
+    "16": {
+        "position": [
+            5.152,
+            7.032
+        ],
+        "approach": "NORTH"
+    },
+    "17": {
+        "position": [
+            6.06,
+            6.904
+        ],
+        "approach": "WEST"
+    },
+    "18": {
+        "position": [
+            3.796,
+            6.904
+        ],
+        "approach": "WEST"
+    },
+    "19": {
+        "position": [
+            1.64,
+            6.904
+        ],
+        "approach": "WEST"
+    },
+    "20": {
+        "position": [
+            1.615,
+            6.537
+        ],
+        "approach": "EAST"
+    },
+    "21": {
+        "position": [
+            3.857,
+            6.537
+        ],
+        "approach": "EAST"
+    },
+    "22": {
+        "position": [
+            0.733,
+            5.629
+        ],
+        "approach": "NORTH"
+    },
+    "23": {
+        "position": [
+            0.345,
+            4.921
+        ],
+        "approach": "SOUTH"
+    },
+    "24": {
+        "position": [
+            2.889,
+            5.629
+        ],
+        "approach": "NORTH"
+    },
+    "25": {
+        "position": [
+            2.522,
+            4.921
+        ],
+        "approach": "SOUTH"
+    },
+    "26": {
+        "position": [
+            5.131,
+            5.629
+        ],
+        "approach": "NORTH"
+    },
+    "27": {
+        "position": [
+            4.764,
+            4.921
+        ],
+        "approach": "SOUTH"
+    },
+    "28": {
+        "position": [
+            1.64,
+            4.013
+        ],
+        "approach": "WEST"
+    },
+    "29": {
+        "position": [
+            1.615,
+            3.646
+        ],
+        "approach": "EAST"
+    },
+    "30": {
+        "position": [
+            3.796,
+            4.013
+        ],
+        "approach": "WEST"
+    },
+    "31": {
+        "position": [
+            3.857,
+            3.646
+        ],
+        "approach": "EAST"
+    },
+    "32": {
+        "position": [
+            6.06,
+            4.013
+        ],
+        "approach": "WEST"
+    },
+    "33": {
+        "position": [
+            7.914,
+            4.013
+        ],
+        "approach": "WEST"
+    },
+    "34": {
+        "position": [
+            9.854,
+            4.013
+        ],
+        "approach": "WEST"
+    },
+    "35": {
+        "position": [
+            0.733,
+            2.738
+        ],
+        "approach": "NORTH"
+    },
+    "36": {
+        "position": [
+            2.889,
+            2.738
+        ],
+        "approach": "NORTH"
+    },
+    "37": {
+        "position": [
+            2.522,
+            1.641
+        ],
+        "approach": "SOUTH"
+    },
+    "38": {
+        "position": [
+            5.131,
+            2.738
+        ],
+        "approach": "NORTH"
+    },
+    "39": {
+        "position": [
+            4.764,
+            1.641
+        ],
+        "approach": "SOUTH"
+    },
+    "40": {
+        "position": [
+            6.618,
+            3.105
+        ],
+        "approach": "NORTH"
+    },
+    "41": {
+        "position": [
+            1.615,
+            0.367
+        ],
+        "approach": "EAST"
+    },
+    "42": {
+        "position": [
+            3.796,
+            0.734
+        ],
+        "approach": "WEST"
+    },
+    "43": {
+        "position": [
+            3.857,
+            0.367
+        ],
+        "approach": "EAST"
+    },
+    "44": {
+        "position": [
+            7.824,
+            0.928
+        ],
+        "approach": "EAST"
+    }
+}

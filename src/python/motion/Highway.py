@@ -10,9 +10,9 @@ class HighwayHandler:
     HIGHWAY_SPEED = 35
     CITY_SPEED = 25
 
-    OVERTAKE_SAFE_DIST = 5.75
-    OVERTAKE_RETURN_SAFE_DIST = 5.1
-    HIGHWAY_MIN_DIST = 6.2
+    OVERTAKE_START_SAFE_DIST = 6.15
+    OVERTAKE_RETURN_SAFE_DIST = 5.5
+    HIGHWAY_MIN_DIST = 6.5
     ENTER_MIN_DIST = 0.55
     LANE_SWITCH_DIST = 0.45
     EXIT_STEER = -75
@@ -24,7 +24,7 @@ class HighwayHandler:
         self.__obstacler = ObstacleHandler()
         self.__follower = LaneHandler()
         self.__overtaker = OvertakeHandler(self.__obstacler,
-                                           self.OVERTAKE_SAFE_DIST,
+                                           self.OVERTAKE_START_SAFE_DIST,
                                            self.OVERTAKE_RETURN_SAFE_DIST)
         self.__transient = SteeringTransient(self.__obstacler)
         self.__exit_sign = False
@@ -67,8 +67,7 @@ class HighwayHandler:
                     self.__exit_sign = True
                 SpeedTransient(init_speed=self.HIGHWAY_SPEED)
                 return
-            else:
-                self.__overtaker.blockForOvertake(self.HIGHWAY_SPEED)
+            self.__overtaker.blockForOvertake(self.HIGHWAY_SPEED)
 
     def __executeExitStage(self):
         if not self.__exit_sign:

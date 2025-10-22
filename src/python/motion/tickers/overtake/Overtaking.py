@@ -28,11 +28,11 @@ class OvertakeHandler:
     HYSTERESIS_TIME_CAPTURE = 0.85
     HYSTERESIS_TIME_LOSE = 0.45
 
-    def __init__(self, obstacler, thres_dist=None, zone_thres_dist=None):
+    def __init__(self, obstacler, start_safe_dist=None, finish_safe_dist=None):
         self.__control_base = ControlBase()
         self.__obstacler = obstacler
-        self.__thres_dist = thres_dist
-        self.__zone_thres_dist = zone_thres_dist
+        self.__start_safe_dist = start_safe_dist
+        self.__finish_safe_dist = finish_safe_dist
 
         dy_endpoints = np.tan(np.radians(self.INITIAL_HEADING))
         self.__fixed_segment = QuinticSteeringSegment(0, 0, dy_endpoints,
@@ -48,7 +48,7 @@ class OvertakeHandler:
         permission = self.__obstacler.processOvertakeState()
         curr_dist = self.__control_base.machine.getDistance()
         lines_properties = self.__control_base.lane_tracker.getLaneProperties()
-        safe_dist = self.__thres_dist is None or curr_dist - self.__count_start_dist <= self.__thres_dist
+        safe_dist = self.__start_safe_dist is None or curr_dist - self.__count_start_dist <= self.__start_safe_dist
         if safe_dist and permission and lines_properties == ['Dashed', 'Continuous']:
             lazy_lucy = self.__control_base.object_detector.getLucyStatus()
             car = self.__control_base.object_detector.getCarStatus()
@@ -71,7 +71,7 @@ class OvertakeHandler:
                 self.__control_base.corrector.enableCorrection(True)
             self.__catchUpWithVehicle()
             curr_dist = self.__control_base.machine.getDistance()
-            if self.__zone_thres_dist is None or curr_dist - self.__count_start_dist <= self.__zone_thres_dist:
+            if self.__finish_safe_dist is None or curr_dist - self.__count_start_dist <= self.__finish_safe_dist:
                 self.__control_base.corrector.disableCorrection()
                 self.__executeLaneSwitch(self.SWITCH_STEER, speed)
                 self.__interrupted = False
@@ -87,9 +87,9 @@ class OvertakeHandler:
         risk = self.__obstacler.evaluateFrontRisk()
         self.__control_base.nucleo.setControlMode(ControlModes.MANUAL)
         if risk > self.MAX_SAFE_RISK:
-            self.__control_base.logger.info('Too close to overtake. Backwarding...')
-            passive_speed = self.BACKWARD_SPEED if speed == self.CITY_SPEED else -self.BACKWARD_SPEED * 2
-            self.__obstacler.forceRelease(passive_speed)
+            self.__control_base.logger.info('Too close to overtake. Adapting...')
+            passive_speed_sign = 1 if speed == self.CITY_SPEED else -1
+            self.__obstacler.forceRelease(passive_speed_sign * self.BACKWARD_SPEED)
             last_steering = self.__follower.getLastSteering()
             self.__transient.performTransient(last_steering, 0, self.BACKWARD_SPEED)
             self.__control_base.nucleo.sendCommand()

@@ -6,7 +6,7 @@ from motion.Intersection import Intersection
 from motion.Parking import ParkingMaster
 from motion.Roundabout import Roundabout
 from motion.Highway import HighwayHandler
-from motion.tickers.overtake.Overtaking import OvertakeHandler
+from motion.tickers.Overtaking import OvertakeHandler
 from motion.tickers.AngleAligning import Aligner
 from motion.tickers.LaneFollowing import LaneHandler
 from motion.tickers.ObstacleHandling import ObstacleHandler

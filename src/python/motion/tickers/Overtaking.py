@@ -1,11 +1,8 @@
-import numpy as np
 from time import time, sleep
 
 from auxiliary.ControlBase import ControlBase
 from motion.tickers.LaneFollowing import LaneHandler
-from motion.auxiliary.SpeedTransition import SpeedTransient
 from motion.auxiliary.SteeringTransition import SteeringTransient
-from motion.tickers.overtake.QuinticTrajectory import QuinticSteeringSegment
 from connectivity.serial_communication.SerialCommunicator import ControlModes
 
 
@@ -17,13 +14,7 @@ class OvertakeHandler:
     MAX_SAFE_RISK = 4.5
     BACKWARD_SPEED = -5
 
-    GOAROUND_DISTANCE = 0.65
-    MIDDLE_POINT_OFFSET = 0.45
-    INITIAL_HEADING = 2
-    CUT_OFF_DISTANCE = 0.12
-
     CATCH_CAR_MAX_DIST = 3
-    CATCH_UNDEF_DIST = 0.75
     THRES_DIST_TO_SIDE_CAR = 35
     HYSTERESIS_TIME_CAPTURE = 0.85
     HYSTERESIS_TIME_LOSE = 0.45
@@ -34,10 +25,6 @@ class OvertakeHandler:
         self.__start_safe_dist = start_safe_dist
         self.__finish_safe_dist = finish_safe_dist
 
-        dy_endpoints = np.tan(np.radians(self.INITIAL_HEADING))
-        self.__fixed_segment = QuinticSteeringSegment(0, 0, dy_endpoints,
-                                                      self.GOAROUND_DISTANCE, self.MIDDLE_POINT_OFFSET, 0)
-
         self.__count_start_dist = self.__control_base.machine.getDistance()
         self.__side_car_detected = False
         self.__side_car_captured = False
@@ -45,40 +32,35 @@ class OvertakeHandler:
         self.__detect_time = time()
 
     def blockForOvertake(self, speed=CITY_SPEED):
-        permission = self.__obstacler.processOvertakeState()
-        curr_dist = self.__control_base.machine.getDistance()
-        lines_properties = self.__control_base.lane_tracker.getLaneProperties()
-        safe_dist = self.__start_safe_dist is None or curr_dist - self.__count_start_dist <= self.__start_safe_dist
-        if safe_dist and permission and lines_properties == ['Dashed', 'Continuous']:
-            lazy_lucy = self.__control_base.object_detector.getLucyStatus()
-            car = self.__control_base.object_detector.getCarStatus()
-            self.__catch_dist = self.CATCH_CAR_MAX_DIST if car else self.CATCH_UNDEF_DIST
-            self.__control_base.logger.info('Overtaking...')
-            self.__performOvertake(speed, lazy_lucy)
+        if self.__control_base.object_detector.getCarStatus():
+            curr_dist = self.__control_base.machine.getDistance()
+            lines_properties = self.__control_base.lane_tracker.getLaneProperties()
+            safe_dist = self.__start_safe_dist is None or (
+                curr_dist - self.__count_start_dist <= self.__start_safe_dist)
+            if safe_dist and lines_properties == ['Dashed', 'Continuous']:
+                self.__control_base.logger.info('Overtaking...')
+                self.__performOvertake(speed)
 
     def isInterruptedOvertake(self) -> bool:
         return self.__interrupted
 
-    def __performOvertake(self, speed, lazy_lucy):
+    def __performOvertake(self, speed):
         self.__follower = LaneHandler()
         self.__transient = SteeringTransient()
 
         self.__control_base.corrector.disableCorrection()
         self.__verifySafePosition(speed)
-        if not lazy_lucy:
-            self.__executeLaneSwitch(-self.SWITCH_STEER, speed)
-            if speed != self.CITY_SPEED:
-                self.__control_base.corrector.enableCorrection(True)
-            self.__catchUpWithVehicle()
-            curr_dist = self.__control_base.machine.getDistance()
-            if self.__finish_safe_dist is None or curr_dist - self.__count_start_dist <= self.__finish_safe_dist:
-                self.__control_base.corrector.disableCorrection()
-                self.__executeLaneSwitch(self.SWITCH_STEER, speed)
-                self.__interrupted = False
-            else:
-                self.__interrupted = True
+        self.__executeLaneSwitch(-self.SWITCH_STEER, speed)
+        if speed != self.CITY_SPEED:
+            self.__control_base.corrector.enableCorrection(True)
+        self.__catchUpWithVehicle()
+        curr_dist = self.__control_base.machine.getDistance()
+        if self.__finish_safe_dist is None or curr_dist - self.__count_start_dist <= self.__finish_safe_dist:
+            self.__control_base.corrector.disableCorrection()
+            self.__executeLaneSwitch(self.SWITCH_STEER, speed)
+            self.__interrupted = False
         else:
-            self.__goAroundLucy(speed)
+            self.__interrupted = True
         self.__control_base.corrector.enableCorrection(True if speed != self.CITY_SPEED else False)
         self.__obstacler.forceRelease(None)
         self.__side_car_captured = False
@@ -99,23 +81,6 @@ class OvertakeHandler:
                     break
         self.__control_base.nucleo.setSpeedSetpoint(speed)
 
-    def __goAroundLucy(self, speed):
-        self.__control_base.nucleo.setSpeedSetpoint(self.CITY_SPEED)
-        start_dist = self.__control_base.machine.getDistance()
-        while True:
-            sleep(self.UPD_PER)
-            self.__tickForExit()
-            passed_dist = self.__control_base.machine.getDistance() - start_dist
-            steering = self.__fixed_segment.computeSteeringAngle(passed_dist)
-            self.__control_base.nucleo.sendCommand(steering)
-            if passed_dist >= self.__fixed_segment.path_length - self.CUT_OFF_DISTANCE:
-                if speed != self.CITY_SPEED:
-                    SpeedTransient(final_speed=speed)
-                self.__transient.performTransient(steering, self.SWITCH_STEER, speed)
-                self.__fixedSteeringObserve(1)
-                self.__follower.restartFollowing(None)
-                return
-
     def __catchUpWithVehicle(self):
         self.__control_base.logger.info('Lane following')
         init_dist = self.__control_base.machine.getDistance()
@@ -125,7 +90,7 @@ class OvertakeHandler:
             passed_dist = self.__control_base.machine.getDistance() - init_dist
             right_dist = self.__control_base.nucleo.getReadings('right distance')
             self.__processCaptureConditions(right_dist)
-            if self.__processLoseConditions(right_dist) or passed_dist > self.__catch_dist:
+            if self.__processLoseConditions(right_dist) or passed_dist > self.CATCH_CAR_MAX_DIST:
                 return
 
     def __processCaptureConditions(self, dist):

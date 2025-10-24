@@ -1,7 +1,7 @@
 from auxiliary.ControlBase import ControlBase
 from motion.tickers.LaneFollowing import LaneHandler
 from motion.tickers.ObstacleHandling import ObstacleHandler
-from motion.tickers.overtake.Overtaking import OvertakeHandler
+from motion.tickers.Overtaking import OvertakeHandler
 from motion.auxiliary.SpeedTransition import SpeedTransient
 from motion.auxiliary.SteeringTransition import SteeringTransient
 

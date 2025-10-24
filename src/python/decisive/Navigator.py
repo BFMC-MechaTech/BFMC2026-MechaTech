@@ -27,7 +27,7 @@ class Navigator:
         (Turns.FORWARD, 23),
         (Turns.FORWARD, 41),
         (Turns.FORWARD, 43),
-        (Turns.CROSSWALK, 44),
+        (None, 44),
         (Turns.FORWARD, 0),
         (None, 1),
         (Turns.FORWARD, 4),

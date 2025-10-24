@@ -31,7 +31,6 @@ class ObstacleHandler:
         self.__stop_detect = False
         self.__stop_active = False
         self.__stop_released = True
-        self.__overtake_enable = False
 
         self.__detect_time = time()
         self.__release_time = time()
@@ -56,7 +55,7 @@ class ObstacleHandler:
 
     def forceRelease(self, release_speed=CITY_SPEED):
         self.__stop_detect, self.__stop_active = False, False
-        self.__beep_flag, self.__overtake_enable = False, False
+        self.__beep_flag = False
         self.__stop_released = True
         self.__control_base.nucleo.setBeep(BeepingModes.OFF)
         if release_speed is not None:
@@ -78,12 +77,6 @@ class ObstacleHandler:
         risk = (1 - (fused_distance - self.MIN_DIST
                      ) / (self.MAX_DIST - self.MIN_DIST)) * 10
         return round(max(min(risk, 10), 0), 1)
-
-    def processOvertakeState(self) -> bool:
-        car = self.__control_base.object_detector.getCarStatus()
-        if car or self.__overtake_enable:
-            return True
-        return False
 
     def processTunnelState(self):
         dists = self.__control_base.nucleo.getReadings(['left distance', 'right distance'])
@@ -119,7 +112,6 @@ class ObstacleHandler:
     def __processBeepConditions(self, risk, object):
         if self.__stop_detect and time() - self.__detect_time > self.LONG_BEEP_TIMEOUT:
             self.__control_base.nucleo.setBeep(BeepingModes.LONG)
-            self.__overtake_enable = True
             self.__detect_time = time()
         if (risk > self.__beep_risk or object) and not self.__beep_flag and not self.__stop_detect:
             self.__control_base.logger.info('Object detected')
@@ -130,7 +122,6 @@ class ObstacleHandler:
         if risk <= self.__beep_risk and not object and (self.__beep_flag or self.__stop_detect):
             self.__control_base.logger.info('Obstacle vanished')
             self.__release_time = time()
-            self.__overtake_enable = False
             self.__stop_released = False
             self.__stop_detect = False
             self.__beep_flag = False

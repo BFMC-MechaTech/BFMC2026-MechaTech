@@ -1,24 +1,20 @@
 from socket import socket, AF_INET, SOCK_STREAM
 
+from connectivity.server_communication.stomp_websocket.tcp_connection.udp_explorer import UdpExplorer
+
 
 class TcpConnector:
-    def __init__(self, udp_explorer, logger):
-        self.__tcp_socket = None
+    def __init__(self, logger):
         self.__logger = logger
-        self.__connect_to_server(udp_explorer)
 
-    def get_tcp_socket(self):
-        return self.__tcp_socket
-
-    def __connect_to_server(self, udp_explorer):
+    def connect_to_server(self):
         try:
-            server_address, server_port = udp_explorer.discover_server(9000, "(-.-)listening on:")
-            self.__tcp_socket = socket(AF_INET, SOCK_STREAM)
-            self.__tcp_socket.connect((server_address, server_port))
-            self.__logger.debug('Connected to Bosch server')
+            server_address, server_port = UdpExplorer().discover_server(9000, "(-.-)listening on:")
+            tcp_socket_sender = socket(AF_INET, SOCK_STREAM)
+            tcp_socket_sender.connect((server_address, server_port))
+            tcp_socket_listener = socket(AF_INET, SOCK_STREAM)
+            tcp_socket_listener.connect((server_address, 4691))
+            # self.__logger.debug('Connected to Bosch server')
+            return (tcp_socket_sender, tcp_socket_listener)
         except Exception:
             self.__logger.warn('Failed to connect to server')
-
-    def stop(self):
-        if self.__tcp_socket:
-            self.__tcp_socket.close()

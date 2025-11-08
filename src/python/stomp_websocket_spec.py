@@ -3,18 +3,18 @@ from time import sleep, time
 import cv2
 from websocket import WebSocket
 
-from auxiliary.ControlBase import ControlBase
+# from auxiliary.ControlBase import ControlBase
 from connectivity.logger.logger import Logger
 from connectivity.server_communication.domain.coordinate import Coordinate
-from connectivity.server_communication.stomp_websocket.listener import StompWebsocketListener
-from connectivity.server_communication.stomp_websocket.client import StompWebsocketClient
+# from connectivity.server_communication.stomp_websocket.listener import StompWebsocketListener
+# from connectivity.server_communication.stomp_websocket.client import StompWebsocketClient
 from connectivity.server_communication.stomp_websocket.command import StompCommand
 from connectivity.server_communication.stomp_websocket.stomp_message_preparer.frame_creator import StompFrameCreator
 from connectivity.server_communication.stomp_websocket.sender import StompWebsocketSender
 from connectivity.server_communication.domain.sensor import Sensor
 from connectivity.server_communication.stomp_websocket.tcp_connection.tcp_client import TcpClient
 from connectivity.server_communication.stomp_websocket.tcp_connection.tcp_connector import TcpConnector
-from connectivity.server_communication.stomp_websocket.udp_explorer import UdpExplorer
+from python.connectivity.server_communication.stomp_websocket.tcp_connection.udp_explorer import UdpExplorer
 import socket
 
 # 3 634
@@ -169,17 +169,18 @@ def listen_data_spec():
 def communication_to_bfmc_server():
     udp_explorer = UdpExplorer()
     connector = TcpConnector(udp_explorer, None)
-    tcp_socket = connector.get_tcp_socket()
+    tcp_socket = connector.get_tcp_socket_sender()
+    tcp_socket_l = connector.get_tcp_socket_listener()
     sleep(1)
     # receiver = TcpReceiver(tcp_socket)
-    client = TcpClient(tcp_socket)
+    client = TcpClient(tcp_socket, tcp_socket_l)
 
     print("ready")
 
     try:
         # if connector.connected:
         # Example: Subscribe to location updates for device 3
-        client.__subscribe_to_location(3, 1.0)
+        # client.__subscribe_to_location(3, 1.0)
         print("subs")
 
         # Example: Send some position updates
@@ -188,6 +189,7 @@ def communication_to_bfmc_server():
             client.send_position(10.0 + i, 20.0 + i)
             client.send_rotation(45.0 * i)
             client.send_speed(5.0 + i)
+            client.get_listener_database()
             print("sent")
             sleep(1)
 
@@ -201,34 +203,30 @@ def communication_to_bfmc_server():
         client.unsubscribe_from_location()
     finally:
         connector.stop()
+        client.stop()
 
 def udp_sniffer():
-    sock = socket.socket(socket.AF_PACKET, socket.SOCK_RAW, socket.ntohs(0x0003))
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.bind(("0.0.0.0", 9000))
 
-    print("Listening for UDP packets... (Press Ctrl+C to stop)")
+    print(f"Listening for UDP packets on 0.0.0.0:9000... (Press Ctrl+C to stop)")
     try:
         while True:
-            packet, addr = sock.recvfrom(65535)
-            ip_header = packet[14:34]
-            protocol = ip_header[9]
+            data, addr = sock.recvfrom(4096)
+            ip, src_port = addr
+            print(f"\nReceived from {ip}:{src_port}")
+            print(f"Data (bytes): {data}")
 
-            if protocol == 17:  # UDP
-                src_ip = ".".join(map(str, packet[26:30]))
-                dst_ip = ".".join(map(str, packet[30:34]))
-
-                udp_header = packet[34:42]
-                src_port = int.from_bytes(udp_header[0:2], "big")
-                dst_port = int.from_bytes(udp_header[2:4], "big")
-
-                data = packet[42:]  # UDP payload starts after 42 bytes
-                print(f"\nUDP Packet from {src_ip}:{src_port} to {dst_ip}:{dst_port}")
-                print(f"Data (bytes): {data}")
-                try:
-                    print(f"Data (utf-8): {data.decode('utf-8')}")
-                except UnicodeDecodeError:
-                    print("Data is not valid UTF-8 text.")
+            # Try to print as UTF-8 text
+            try:
+                text = data.decode("utf-8")
+                print(f"Data (utf-8): {text}")
+            except UnicodeDecodeError:
+                print("Data could not be decoded as UTF-8.")
     except KeyboardInterrupt:
-        print("\nStopped.")
+        print("\nStopped listening.")
+    finally:
+        sock.close()
 
 if __name__ == "__main__":
-    udp_sniffer()
+    communication_to_bfmc_server()

@@ -1,25 +1,23 @@
-from threading import Thread
 from queue import Queue
 
+from connectivity.common.thread_worker import ThreadWorker
 
-class StompWebsocketSender:
+
+class StompWebsocketSender(ThreadWorker):
     def __init__(self, websocket):
         self.__websocket = websocket
         self.__message_queue = Queue()
-        self.__running = True
-        self.__sender_thread = Thread(target=self.__send_loop, daemon=True)
-        self.__sender_thread.start()
+        super().__init__()
 
     def add_message_for_sending(self, message_frame):
         self.__message_queue.put_nowait(message_frame)
 
-    def __send_loop(self):
-        while self.__running:
+    def _thread_loop(self):
+        while self._is_thread_running():
             self.send(self.__message_queue.get())
 
     def stop(self):
-        self.__running = False
-        self.__sender_thread.join()
+        self._stop_thread()
 
     def send(self, message):
         self.__websocket.send(message)

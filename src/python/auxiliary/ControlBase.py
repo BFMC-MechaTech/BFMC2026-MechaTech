@@ -28,7 +28,7 @@ class ControlBase:
         self.__initialized = True
         self.__button_signal = "STOP"
 
-    def initialize(self, client, uart_port, udp_explorer):
+    def initialize(self, client, uart_port, subscription_manager):
         self.logger = Logger(client)
         self.camera = FrameFactory(self.logger, client)
         self.nucleo = SerialCommunicator(uart_port, self.logger)
@@ -43,8 +43,7 @@ class ControlBase:
         self.object_detector = ObjectsDetector(self.camera, self.logger)
         self.exits_tracker = ExitsTracker(self.camera.getLaneROIShape(), self.logger)
         self.augmentator = Augmentator(self.camera, self.object_detector, self.logger)
-        self.__connector = TcpConnector(udp_explorer, self.logger)
-        self.client = TcpClient(self.__connector.get_tcp_socket())
+        self.client = TcpClient(self.logger, subscription_manager)
 
     def call_exit_handler(self):
         self.machine.stopStateMachine()
@@ -53,11 +52,14 @@ class ControlBase:
         self.object_detector.stop()
         self.augmentator.stop()
         self.camera.release()
-        self.__connector.stop()
         sys.exit()
 
     def set_button_signal(self, value):
-        self.__button_signal = value
+        button_signal = value.get("mode", None)
+        if button_signal is not None:
+            self.__button_signal = button_signal
+        else:
+            self.logger.error("Missing 'mode' in value: %s", value)
 
     def is_stop_signal(self):
         return self.__button_signal == "STOP"

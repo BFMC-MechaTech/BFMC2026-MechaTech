@@ -3,11 +3,10 @@ from time import sleep
 from auxiliary.ControlBase import ControlBase
 from decisive.Navigator import Navigator
 from motion.Intersection import Intersection
-from motion.Intersection import Turns
 from motion.Parking import ParkingMaster
 from motion.Roundabout import Roundabout
 from motion.Highway import HighwayHandler
-from motion.tickers.overtake.Overtaking import OvertakeHandler
+from motion.tickers.Overtaking import OvertakeHandler
 from motion.tickers.AngleAligning import Aligner
 from motion.tickers.LaneFollowing import LaneHandler
 from motion.tickers.ObstacleHandling import ObstacleHandler
@@ -40,7 +39,6 @@ class Operator:
         self.__stop_line = False
         self.__new_stop_line = True
         self.__first_detection = True
-        self.__passive_road = False
         self.__last_inference_dist = 0
 
         self.__parking_zone_passed = False
@@ -60,12 +58,10 @@ class Operator:
     def tickForOperation(self):
         self.__follower.tickForLane(opt_block=self.__stop_line)
         self.__obstacler.tickForObstacle()
+        self.__obstacler.processTunnelState()
         self.__stop_line = self.__follower.tickForStopLine()
         curr_speed = self.__control_base.nucleo.getSpeedSetpoint()
         curr_dist = self.__control_base.machine.getDistance()
-
-        if 'Dashed' in self.__control_base.lane_tracker.getLaneProperties():
-            self.__obstacler.processTunnelState()
 
         if self.__stop_line and self.__new_stop_line:
             if self.__first_detection:
@@ -75,16 +71,11 @@ class Operator:
 
             if stop_line_level <= self.STOP_LINE_REL_DIST:
                 self.__new_stop_line = False
-                turn, self.__passive_road = self.__navigator.getNextTurn()
-
-                if not self.__verifyMandatoryCrosswalk(turn):
-                    self.__navigator.restorePrevStep()
-                    turn, self.__passive_road = self.__navigator.getNextTurn()
-
                 slope = self.__control_base.stop_detector.getStopLineSlope()
+
                 self.__control_base.machine.injectRelativeHeading(slope)
                 self.__last_inference_dist = curr_dist
-                self.__analyzeIntersectionAndAct(turn)
+                self.__analyzeIntersectionAndAct()
 
         elif not self.__stop_line and not self.__new_stop_line and (
             curr_dist - self.__last_inference_dist > self.CROSSWALK_DIST) and (
@@ -92,21 +83,14 @@ class Operator:
             self.__new_stop_line = True
             self.__first_detection = True
 
-        elif not self.__stop_line and not self.__passive_road:
+        elif not self.__stop_line:
             self.__overtaker.blockForOvertake()
             sign = str(self.__control_base.object_detector.getSign())
             if sign != 'None':
                 self.__analyzeStraySignAndAct(sign)
 
-    def __verifyMandatoryCrosswalk(self, turn):
-        if turn == Turns.CROSSWALK:
-            sign = str(self.__control_base.object_detector.getSign())
-            crosswalk = self.__control_base.lane_tracker.getCrosswalkStatus()
-            if not (sign == 'Crosswalk' or (crosswalk and sign == 'None')):
-                return False
-        return True
-
-    def __analyzeIntersectionAndAct(self, turn):
+    def __analyzeIntersectionAndAct(self):
+        turn, passive_junction_pass = self.__navigator.getNextTurn()
         sign = str(self.__control_base.object_detector.getSign())
         crosswalk = self.__control_base.lane_tracker.getCrosswalkStatus()
         self.__control_base.logger.info(f'Sign detected: {sign}')
@@ -137,7 +121,7 @@ class Operator:
                 self.__blockForGreen(color)
                 self.__recoverStopPosition()
 
-        if not self.__passive_road:
+        if not passive_junction_pass:
             Intersection().passIntersection(turn)
             self.__follower.restartFollowing(None)
 

@@ -27,7 +27,7 @@ class Navigator:
         (Turns.FORWARD, 23),
         (Turns.FORWARD, 41),
         (Turns.FORWARD, 43),
-        (Turns.CROSSWALK, 44),
+        (None, 44),
         (Turns.FORWARD, 0),
         (None, 1),
         (Turns.FORWARD, 4),
@@ -55,7 +55,7 @@ class Navigator:
         self.__setStartingPoint()
         with open('src/python/decisive/rsc/StopLines.json') as f:
             self.__stop_lines = json.load(f)
-        self.__ignored_stop_lines = [
+        self.__passive_pass_stop_lines = [
             '0', '10', '11', '23', '41', '43'
         ]
 
@@ -69,14 +69,14 @@ class Navigator:
         if match:
             self.__control_base.machine.injectCoordinates(position)
             self.__step += 1
-            return turn, self.__checkForIgnore(turn, stop_line_id)
+            return turn, self.__checkForPassivePass(turn, stop_line_id)
         if self.__step > 0:
             prev_turn, prev_id = self.__path[self.__step - 1]
             match_prev, position_prev = self.__matchStopLine(direction, prev_id)
             if match_prev:
                 self.__logger.warn('Still at previous stop line')
                 self.__control_base.machine.injectCoordinates(position_prev)
-                return prev_turn, self.__checkForIgnore(prev_turn, prev_id)
+                return prev_turn, self.__checkForPassivePass(prev_turn, prev_id)
         self.__logger.error("Direction doesn't match")
         return None, False
 
@@ -86,9 +86,6 @@ class Navigator:
             Turns.FORWARD: Exits.FORWARD_EXIT,
             Turns.LEFT_TURN: Exits.LEFT_EXIT,
         }.get(turn, Exits.TURNAROUND)
-    
-    def restorePrevStep(self):
-        self.__step -= 1
 
     def __matchStopLine(self, direction, stop_line_id) -> tuple[bool, tuple | None]:
         result = self.__getStopLineInfo(stop_line_id)
@@ -107,9 +104,9 @@ class Navigator:
             return None
         data = self.__stop_lines[key]
         return Directions[data['approach']], data['position']
-    
-    def __checkForIgnore(self, turn, stop_line_id) -> bool:
-        if turn == Turns.FORWARD and str(stop_line_id) in self.__ignored_stop_lines:
+
+    def __checkForPassivePass(self, turn, stop_line_id) -> bool:
+        if turn == Turns.FORWARD and str(stop_line_id) in self.__passive_pass_stop_lines:
             return True
         return False
 

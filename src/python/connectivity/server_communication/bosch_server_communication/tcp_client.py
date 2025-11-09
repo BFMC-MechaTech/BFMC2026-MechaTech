@@ -2,32 +2,21 @@ import json
 
 from connectivity.server_communication.bosch_server_communication.tcp_listener import TcpListener
 from connectivity.server_communication.bosch_server_communication.tcp_connector import TcpConnector
+from connectivity.server_communication.subscription_manager import SubscriptionManager
+
 
 class TcpClient:
-    def __init__(self, logger, subscription_manager):
+    def __init__(self, logger):
         tcp_socket_sender, tcp_socket_listener = TcpConnector(logger).connect_to_server()
         self.__tcp_socket = tcp_socket_sender
-        self.__listener = TcpListener(tcp_socket_listener, subscription_manager)
+        self.__subscription_manager = SubscriptionManager()
+        self.__listener = TcpListener(tcp_socket_listener, self.__subscription_manager)
         self.__subscribe_to_location()
 
-    def __send_message(self, message_type, values):
-        message = {
-            "reqORinfo": "info",
-            "type": message_type,
-            **values
-        }
-        try:
-            self.__tcp_socket.send(json.dumps(message).encode())
-        except Exception:
-            pass
+    def subscribe(self, topic, callback):
+        self.__subscription_manager.subscribe(topic, callback)
 
-    def __subscribe_to_location(self, device_id=3, frequency=1.0):
-        self.__send_message("locIDsub", {
-            "locID": device_id,
-            "freq": frequency
-        })
-
-    def unsubscribe_from_location(self):
+    def __unsubscribe_from_location(self):
         self.__send_message("locIDubsub", {})
 
     def send_position(self, x, y):
@@ -47,5 +36,23 @@ class TcpClient:
         })
 
     def stop(self):
+        self.__unsubscribe_from_location()
         self.__tcp_socket.close()
         self.__listener.stop()
+
+    def __subscribe_to_location(self, device_id=3, frequency=1.0):
+        self.__send_message("locIDsub", {
+            "locID": device_id,
+            "freq": frequency
+        })
+
+    def __send_message(self, message_type, values):
+        message = {
+            "reqORinfo": "info",
+            "type": message_type,
+            **values
+        }
+        try:
+            self.__tcp_socket.send(json.dumps(message).encode())
+        except Exception:
+            pass

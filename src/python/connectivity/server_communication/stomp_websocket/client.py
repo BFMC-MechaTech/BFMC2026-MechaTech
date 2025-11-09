@@ -6,6 +6,7 @@ from connectivity.server_communication.stomp_websocket.stomp_message_preparer.fr
 from connectivity.server_communication.stomp_websocket.command import StompCommand
 from connectivity.server_communication.stomp_websocket.listener import StompWebsocketListener
 from connectivity.server_communication.stomp_websocket.sender import StompWebsocketSender
+from connectivity.server_communication.subscription_manager import SubscriptionManager
 from connectivity.server_communication.udp_explorer import UdpExplorer
 
 
@@ -14,28 +15,16 @@ class StompWebsocketClient:
     __BINARY_CONTENT_TYPE = "application/octet-stream"
     __JSON_CONTENT_TYPE = "application/json;charset=utf-8"
 
-    def __init__(self, subscription_manager):
+    def __init__(self):
         server_ip, server_port = UdpExplorer().discover_server(9001, "Mechatech server port:")
         self.__websocket = WebSocket()
         self.__host = server_ip
         self.__port = server_port
         self.__websocket.connect(f"ws://{self.__host}:{self.__port}/ws")
-        self.__subscription_manager = subscription_manager
+        self.__subscription_manager = SubscriptionManager()
         self.__sender = StompWebsocketSender(self.__websocket)
         self.__connect()
         self.__listener = StompWebsocketListener(self.__websocket, self.__subscription_manager)
-
-    def __del__(self):
-        self.__disconnect()
-
-    def __connect(self):
-        self.__send(
-            StompCommand.CONNECT,
-            {
-                "accept-version": "1.2",
-                "host": self.__host,
-                "role": "car"
-            })
 
     def send_message(self, message, destination):
         data = message.to_json()
@@ -91,3 +80,15 @@ class StompWebsocketClient:
     def __send(self, command, headers, data = ""):
         message_frame = StompFrameCreator.create_frame(command.name, headers, data)
         self.__sender.add_message_for_sending(message_frame)
+
+    def __del__(self):
+        self.__disconnect()
+
+    def __connect(self):
+        self.__send(
+            StompCommand.CONNECT,
+            {
+                "accept-version": "1.2",
+                "host": self.__host,
+                "role": "car"
+            })

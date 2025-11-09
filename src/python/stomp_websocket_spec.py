@@ -6,7 +6,6 @@ from connectivity.logger.logger import Logger
 from connectivity.server_communication.domain.coordinate import Coordinate
 from connectivity.server_communication.stomp_websocket.client import StompWebsocketClient
 from connectivity.server_communication.domain.sensor import Sensor
-from connectivity.server_communication.subscription_manager import SubscriptionManager
 from connectivity.server_communication.bosch_server_communication.tcp_client import TcpClient
 import socket
 
@@ -28,8 +27,7 @@ def send_image_spec_webrtc():
         sleep(1)
 
 def send_image_spec():
-    subscription_manager = SubscriptionManager()
-    ws = StompWebsocketClient(subscription_manager)
+    ws = StompWebsocketClient()
 
     # cam_set = (
     #     "nvarguscamerasrc ! "
@@ -68,8 +66,7 @@ def send_image_spec():
         cv2.destroyAllWindows()
 
 def send_coordinate_data_spec():
-    subscription_manager = SubscriptionManager()
-    ws = StompWebsocketClient(subscription_manager)
+    ws = StompWebsocketClient()
     x = 0
     y = 0
 
@@ -96,8 +93,7 @@ def send_log_spec():
             # self.__logger.warn(number)
             # self.__logger.error(number)
 
-    subscription_manager = SubscriptionManager()
-    ws = StompWebsocketClient(subscription_manager)
+    ws = StompWebsocketClient()
     logger = Logger(ws)
     asd = Asd(logger)
 
@@ -125,8 +121,7 @@ def send_sensors_spec():
         "direction",
     ]
 
-    subscription_manager = SubscriptionManager()
-    ws = StompWebsocketClient(subscription_manager)
+    ws = StompWebsocketClient()
 
     while True:
         sleep(1)
@@ -139,8 +134,7 @@ def send_sensors_spec():
 
 def listen_data_spec():
     destination = "/topic/buttons"
-    subscription_manager = SubscriptionManager()
-    ws = StompWebsocketClient(subscription_manager)
+    ws = StompWebsocketClient()
     ws.subscribe(destination, lambda x: print(x))
     print("operation started")
     i = 0
@@ -153,9 +147,8 @@ def listen_data_spec():
 
 
 def communication_to_bfmc_server():
-    subscription_manager = SubscriptionManager()
-    subscription_manager.subscribe("/GPS", lambda x: print(x))
-    client = TcpClient(None, subscription_manager)
+    client = TcpClient(None)
+    client.subscribe("/GPS", lambda x: print(x))
 
     print("ready")
 

@@ -6,6 +6,7 @@ from connectivity.server_communication.stomp_websocket.stomp_message_preparer.fr
 from connectivity.server_communication.stomp_websocket.command import StompCommand
 from connectivity.server_communication.stomp_websocket.listener import StompWebsocketListener
 from connectivity.server_communication.stomp_websocket.sender import StompWebsocketSender
+from connectivity.server_communication.udp_explorer import UdpExplorer
 
 
 class StompWebsocketClient:
@@ -13,10 +14,11 @@ class StompWebsocketClient:
     __BINARY_CONTENT_TYPE = "application/octet-stream"
     __JSON_CONTENT_TYPE = "application/json;charset=utf-8"
 
-    def __init__(self, subscription_manager, host, port=8080):
+    def __init__(self, subscription_manager):
+        server_ip, server_port = UdpExplorer().discover_server(9001, "Mechatech server port:")
         self.__websocket = WebSocket()
-        self.__host = host
-        self.__port = port
+        self.__host = server_ip
+        self.__port = server_port
         self.__websocket.connect(f"ws://{self.__host}:{self.__port}/ws")
         self.__subscription_manager = subscription_manager
         self.__sender = StompWebsocketSender(self.__websocket)
@@ -68,10 +70,10 @@ class StompWebsocketClient:
             "ack": "auto"
         })
 
-    def __unsubscribe(self, destination):
-        subscription_id = self.__subscription_manager.get_subscription_id_by_destination(destination)
+    def unsubscribe(self, destination):
+        subscription_id = self.__subscription_manager.get_id_by_topic(destination)
         self.__send(StompCommand.UNSUBSCRIBE, {"id": subscription_id})
-        self.__subscription_manager.remove_subscription(subscription_id)
+        self.__subscription_manager.remove_subscription(destination)
     
     def __stop_threads(self):
         sleep(0.5)

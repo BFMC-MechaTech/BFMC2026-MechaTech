@@ -3,15 +3,13 @@ from decisive.OperationalFlow import Operator
 
 from connectivity.server_communication.middle_communication import MiddleCommunicator
 from connectivity.server_communication.stomp_websocket.client import StompWebsocketClient
-from connectivity.server_communication.stomp_websocket.tcp_connection.udp_explorer import UdpExplorer
 from connectivity.server_communication.subscription_manager import SubscriptionManager
 
 
 if __name__ == '__main__':
     control_base = ControlBase()
     subscription_manager = SubscriptionManager()
-    server_ip, server_port = UdpExplorer().discover_server(9001, "Mechatech server port:")
-    websocket_client = StompWebsocketClient(subscription_manager, server_ip, server_port)
+    websocket_client = StompWebsocketClient(subscription_manager)
 
     control_base.initialize(websocket_client, '/dev/ttyACM0', subscription_manager)
     websocket_client.subscribe('/topic/buttons', control_base.set_button_signal)

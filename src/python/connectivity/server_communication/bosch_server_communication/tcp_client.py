@@ -1,7 +1,7 @@
 import json
 
-from connectivity.server_communication.stomp_websocket.tcp_connection.tcp_listener import TcpListener
-from connectivity.server_communication.stomp_websocket.tcp_connection.tcp_connector import TcpConnector
+from connectivity.server_communication.bosch_server_communication.tcp_listener import TcpListener
+from connectivity.server_communication.bosch_server_communication.tcp_connector import TcpConnector
 
 class TcpClient:
     def __init__(self, logger, subscription_manager):

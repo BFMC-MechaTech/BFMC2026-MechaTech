@@ -18,3 +18,6 @@ class SubscriptionManager:
 
     def get_id_by_topic(self, topic):
         return self.__subscriptions.get(topic).id
+    
+    def remove_subscription(self, topic):
+        self.__subscriptions.pop(topic)

@@ -1,6 +1,6 @@
 from socket import socket, AF_INET, SOCK_STREAM
 
-from connectivity.server_communication.stomp_websocket.tcp_connection.udp_explorer import UdpExplorer
+from connectivity.server_communication.udp_explorer import UdpExplorer
 
 
 class TcpConnector:
@@ -15,6 +15,6 @@ class TcpConnector:
             tcp_socket_listener = socket(AF_INET, SOCK_STREAM)
             tcp_socket_listener.connect((server_address, 4691))
             # self.__logger.debug('Connected to Bosch server')
-            return (tcp_socket_sender, tcp_socket_listener)
+            return tcp_socket_sender, tcp_socket_listener
         except Exception:
             self.__logger.warn('Failed to connect to server')

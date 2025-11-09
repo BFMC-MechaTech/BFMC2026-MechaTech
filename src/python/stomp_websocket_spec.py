@@ -1,20 +1,13 @@
 import random
 from time import sleep, time
 import cv2
-from websocket import WebSocket
 
-# from auxiliary.ControlBase import ControlBase
 from connectivity.logger.logger import Logger
 from connectivity.server_communication.domain.coordinate import Coordinate
-# from connectivity.server_communication.stomp_websocket.listener import StompWebsocketListener
-# from connectivity.server_communication.stomp_websocket.client import StompWebsocketClient
-from connectivity.server_communication.stomp_websocket.command import StompCommand
-from connectivity.server_communication.stomp_websocket.stomp_message_preparer.frame_creator import StompFrameCreator
-from connectivity.server_communication.stomp_websocket.sender import StompWebsocketSender
+from connectivity.server_communication.stomp_websocket.client import StompWebsocketClient
 from connectivity.server_communication.domain.sensor import Sensor
-from connectivity.server_communication.stomp_websocket.tcp_connection.tcp_client import TcpClient
-from connectivity.server_communication.stomp_websocket.tcp_connection.tcp_connector import TcpConnector
-from python.connectivity.server_communication.stomp_websocket.tcp_connection.udp_explorer import UdpExplorer
+from connectivity.server_communication.subscription_manager import SubscriptionManager
+from connectivity.server_communication.bosch_server_communication.tcp_client import TcpClient
 import socket
 
 # 3 634
@@ -35,8 +28,8 @@ def send_image_spec_webrtc():
         sleep(1)
 
 def send_image_spec():
-    server_ip, server_port = UdpExplorer().discover_server(9001, "Mechatech server port:")
-    ws = StompWebsocketClient(server_ip, server_port)
+    subscription_manager = SubscriptionManager()
+    ws = StompWebsocketClient(subscription_manager)
 
     # cam_set = (
     #     "nvarguscamerasrc ! "
@@ -75,8 +68,8 @@ def send_image_spec():
         cv2.destroyAllWindows()
 
 def send_coordinate_data_spec():
-    server_ip, server_port = UdpExplorer().discover_server()
-    ws = StompWebsocketClient(server_ip, server_port)
+    subscription_manager = SubscriptionManager()
+    ws = StompWebsocketClient(subscription_manager)
     x = 0
     y = 0
 
@@ -103,8 +96,8 @@ def send_log_spec():
             # self.__logger.warn(number)
             # self.__logger.error(number)
 
-    server_ip, server_port = UdpExplorer().discover_server(9001, "Mechatech server port:")
-    ws = StompWebsocketClient(server_ip, server_port)
+    subscription_manager = SubscriptionManager()
+    ws = StompWebsocketClient(subscription_manager)
     logger = Logger(ws)
     asd = Asd(logger)
 
@@ -122,18 +115,18 @@ def send_log_spec():
 
 def send_sensors_spec():
     lista = [
-        # "front left distance",
-        # "front right distance",
-        # "left distance",
-        # "right distance",
-        # "rear distance",
+        "front left distance",
+        "front right distance",
+        "left distance",
+        "right distance",
+        "rear distance",
         "measured speed",
-        # "relative angle",
-        # "direction",
+        "relative angle",
+        "direction",
     ]
 
-    server_ip, server_port = UdpExplorer().discover_server()
-    ws = StompWebsocketClient(server_ip, server_port)
+    subscription_manager = SubscriptionManager()
+    ws = StompWebsocketClient(subscription_manager)
 
     while True:
         sleep(1)
@@ -146,50 +139,32 @@ def send_sensors_spec():
 
 def listen_data_spec():
     destination = "/topic/buttons"
-    websocket = WebSocket()
-    listener = StompWebsocketListener(websocket)
-    ws = StompWebsocketClient(
-        websocket=websocket,
-        stomp_websocket_listener=listener
-    )
-    ws.__connect()
-    ws.subscribe(destination)
-    ws.start_listener()
+    subscription_manager = SubscriptionManager()
+    ws = StompWebsocketClient(subscription_manager)
+    ws.subscribe(destination, lambda x: print(x))
+    print("operation started")
     i = 0
     while i < 2:
         i += 1
-        sleep(10)
-        print(listener.get_data_from_subscription(listener.get_subscription_id_by_destination(destination)))
-        print(ControlBase().is_start_signal())
-        print(ControlBase().is_stop_signal())
+        sleep(1)
+    print("operation done")
 
     ws.unsubscribe(destination)
 
 
 def communication_to_bfmc_server():
-    udp_explorer = UdpExplorer()
-    connector = TcpConnector(udp_explorer, None)
-    tcp_socket = connector.get_tcp_socket_sender()
-    tcp_socket_l = connector.get_tcp_socket_listener()
-    sleep(1)
-    # receiver = TcpReceiver(tcp_socket)
-    client = TcpClient(tcp_socket, tcp_socket_l)
+    subscription_manager = SubscriptionManager()
+    subscription_manager.subscribe("/GPS", lambda x: print(x))
+    client = TcpClient(None, subscription_manager)
 
     print("ready")
 
     try:
-        # if connector.connected:
-        # Example: Subscribe to location updates for device 3
-        # client.__subscribe_to_location(3, 1.0)
-        print("subs")
-
-        # Example: Send some position updates
         for i in range(10):
             print("sending")
             client.send_position(10.0 + i, 20.0 + i)
             client.send_rotation(45.0 * i)
             client.send_speed(5.0 + i)
-            client.get_listener_database()
             print("sent")
             sleep(1)
 
@@ -202,12 +177,11 @@ def communication_to_bfmc_server():
         print("\nStopping client...")
         client.unsubscribe_from_location()
     finally:
-        connector.stop()
         client.stop()
 
 def udp_sniffer():
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    sock.bind(("0.0.0.0", 9000))
+    sock.bind(("0.0.0.0", 9001))
 
     print(f"Listening for UDP packets on 0.0.0.0:9000... (Press Ctrl+C to stop)")
     try:
@@ -229,4 +203,4 @@ def udp_sniffer():
         sock.close()
 
 if __name__ == "__main__":
-    communication_to_bfmc_server()
+    send_image_spec()

@@ -1,8 +1,13 @@
 import json
 
+from connectivity.server_communication.bosch_server_communication.tcp_listener import TcpListener
+from connectivity.server_communication.bosch_server_communication.tcp_connector import TcpConnector
+
 class TcpClient:
-    def __init__(self, tcp_socket):
-        self.tcp_socket = tcp_socket
+    def __init__(self, logger, subscription_manager):
+        tcp_socket_sender, tcp_socket_listener = TcpConnector(logger).connect_to_server()
+        self.__tcp_socket = tcp_socket_sender
+        self.__listener = TcpListener(tcp_socket_listener, subscription_manager)
         self.__subscribe_to_location()
 
     def __send_message(self, message_type, values):
@@ -12,7 +17,7 @@ class TcpClient:
             **values
         }
         try:
-            self.tcp_socket.send(json.dumps(message).encode())
+            self.__tcp_socket.send(json.dumps(message).encode())
         except Exception:
             pass
 
@@ -40,3 +45,7 @@ class TcpClient:
         self.__send_message("deviceSpeed", {
             "value1": speed
         })
+
+    def stop(self):
+        self.__tcp_socket.close()
+        self.__listener.stop()

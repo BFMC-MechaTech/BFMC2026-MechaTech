@@ -8,8 +8,7 @@ from perception.roundabout_exits_tracking.ExitsTracking import ExitsTracker
 from perception.object_detection.ObjectDetection import ObjectsDetector
 from connectivity.logger.logger import Logger
 from connectivity.serial_communication.SerialCommunicator import SerialCommunicator
-from connectivity.server_communication.stomp_websocket.tcp_connection.tcp_client import TcpClient
-from connectivity.server_communication.stomp_websocket.tcp_connection.tcp_connector import TcpConnector
+from connectivity.server_communication.bosch_server_communication.tcp_client import TcpClient
 import sys
 
 
@@ -28,7 +27,7 @@ class ControlBase:
         self.__initialized = True
         self.__button_signal = "STOP"
 
-    def initialize(self, client, uart_port, subscription_manager):
+    def initialize(self, client, uart_port):
         self.logger = Logger(client)
         self.camera = FrameFactory(self.logger, client)
         self.nucleo = SerialCommunicator(uart_port, self.logger)
@@ -43,7 +42,7 @@ class ControlBase:
         self.object_detector = ObjectsDetector(self.camera, self.logger)
         self.exits_tracker = ExitsTracker(self.camera.getLaneROIShape(), self.logger)
         self.augmentator = Augmentator(self.camera, self.object_detector, self.logger)
-        self.client = TcpClient(self.logger, subscription_manager)
+        self.client = TcpClient(self.logger)
 
     def call_exit_handler(self):
         self.machine.stopStateMachine()

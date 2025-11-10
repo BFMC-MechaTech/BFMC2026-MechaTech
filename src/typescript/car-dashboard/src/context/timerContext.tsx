@@ -5,15 +5,17 @@ interface TimerContextType {
   elapsed: number;
   stop: () => void;
   start: () => void;
+  pause: () => void;
+  resume: () => void;
   isRunning: boolean;
 }
 
 const TimerContext = createContext<TimerContextType | undefined>(undefined);
 
-export const TimerProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const TimerProvider = ({ children }: { children: React.ReactNode }) => {
   const [elapsed, setElapsed] = useState<number>(0);
   const [isRunning, setIsRunning] = useState<boolean>(false);
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const startTimeRef = useRef<number>(Date.now());
 
   useEffect(() => {
@@ -40,8 +42,20 @@ export const TimerProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setElapsed(0);
   };
 
+  const pause = () => {
+    setIsRunning(false);
+    if (intervalRef.current) clearInterval(intervalRef.current);
+    intervalRef.current = null;
+  };
+
+  const resume = () => {
+    setIsRunning(true);
+    if (intervalRef.current) clearInterval(intervalRef.current);
+    intervalRef.current = null;
+  };
+
   return (
-    <TimerContext.Provider value={{ elapsed, stop, start, isRunning }}>
+    <TimerContext.Provider value={{ elapsed, stop, start, pause, resume, isRunning }}>
       {children}
     </TimerContext.Provider>
   );

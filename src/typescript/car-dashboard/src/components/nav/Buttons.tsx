@@ -12,43 +12,67 @@ interface ButtonsDisplayProps {
 
 const ButtonsDisplay: React.FC<ButtonsDisplayProps> = ({ className }) => {
   const stompClient = useStompClientContext()?.stompClient;
-  const [isRunning, setIsRunning] = useState(false);
+  const [mode, setMode] = useState<"IDLE" | "RUNNING" | "PAUSED">("IDLE");
   const { updateCanvas } = useMapContext();
-  const { start, stop } = useTimer();
+  const { start, pause, resume, stop } = useTimer();
 
-  const handleButtonClick = (mode: "START" | "STOP") => {
-    if (stompClient && stompClient.connected) {
-      stompClient.publish({
-        destination: "/app/buttons/create",
-        body: JSON.stringify({ mode }),
-      });
-      console.log(`Action "${mode}" sent.`);
-
-      setIsRunning(mode === "START");
-    } else {
+  const handleButtonClick = (nextMode: "START" | "PAUSE" | "RESUME" | "STOP") => {
+    if (!stompClient || !stompClient.connected) {
       console.error("WebSocket is not connected.");
+      return;
     }
+
+    if (nextMode === "START") setMode("RUNNING");
+    if (nextMode === "RESUME") setMode("RUNNING");
+    if (nextMode === "PAUSE") setMode("PAUSED");
+    if (nextMode === "STOP") {
+      setMode("IDLE");
+      stop();
+    }
+    
+    stompClient.publish({
+      destination: "/app/buttons/create",
+      body: JSON.stringify({ mode: nextMode }),
+    });
+    console.log(`Action "${nextMode}" sent.`);
   };
 
   return (
     <div className={className}>
-      <CurcularButton
-        className={`w-[100px] h-[100px] bg-[#73A292] absolute transition-all duration-300 ${isRunning ? "opacity-0 scale-90 pointer-events-none" : "opacity-100 scale-100"}`}
-        onClick={() => {
-          handleButtonClick("START");
-          updateCanvas(true);
-          start()
-        }}
-        title="START"
-      />
-      <CurcularButton
-        className={`w-20 h-20 bg-[#D32F2F] absolute transition-all duration-300 ${isRunning ? "opacity-100 scale-100" : "opacity-0 scale-90 pointer-events-none"}`}
-        onClick={() => {
-          handleButtonClick("STOP")
-          stop()
-        }}
-        title="STOP"
-      />
+      {mode === "IDLE" && (
+        <CurcularButton
+          animationClassName="w-[100px] h-[100px] absolute"
+          buttonClassName="bg-[#73A292]"
+          onClick={() => {
+            handleButtonClick("START");
+            updateCanvas(true);
+            start();
+          }}
+          title="START"
+        />
+      )}
+      {mode === "PAUSED" && (
+        <CurcularButton
+          animationClassName="w-[100px] h-[100px] absolute"
+          buttonClassName="bg-[#73A292]"
+          onClick={() => {
+            handleButtonClick("RESUME");
+            resume();
+          }}
+          title="RESUME"
+        />
+      )}
+      {mode === "RUNNING" && (
+        <CurcularButton
+          animationClassName="w-[100px] h-[100px] absolute"
+          buttonClassName="bg-[#D32F2F]"
+          onClick={() => {
+            handleButtonClick("PAUSE");
+            pause();
+          }}
+          title="PAUSE"
+        />
+      )}
     </div>
   );
 };

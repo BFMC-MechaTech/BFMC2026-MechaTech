@@ -1,6 +1,8 @@
 import numpy as np
 
 class Cluster:
+    DIRECTION_INFLUENCE_THRES = 3
+
     def __init__(self, start_peak):
         self.points = [start_peak]
         self.skip_count = 0
@@ -26,6 +28,12 @@ class Cluster:
         y = np.array(y)
         slope, _ = np.polyfit(x, y, 1)
         return round(np.degrees(np.arctan(slope)))
+
+    def calculate_ybase_direction(self) -> int:
+        if self.__len__() > self.DIRECTION_INFLUENCE_THRES:
+            height = self.points[0][0] - self.points[-1][0]
+            return np.sign(height)
+        return 0
 
     def __len__(self) -> int:
         return len(self.points)

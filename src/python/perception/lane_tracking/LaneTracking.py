@@ -9,11 +9,10 @@ from perception.lane_tracking.LineCentroidFilter import Filter
 
 class LaneTracker:
     SLICE_PER = 3
-    PEAK_WIDTH = [3, 12]
-    PEAK_WIDTH_THICK = [3, 15]
+    PEAK_WIDTH = [4, 15]
+    PEAK_WIDTH_THICK = [8, 50]
     PEAK_PROMINENCE = 120
-    PEAK_REL_HEIGHT = 0.5
-    PEAK_PERIOD = 15
+    PEAK_PERIOD = 5
     PEAK_PERIOD_THICK = 72
 
     OPT_PROM_MIN = 20
@@ -23,16 +22,16 @@ class LaneTracker:
     LENGTH_REWARD = 2.5
     NOISE_PENALTY_BOOST = 1.5
 
-    CLUSTER_MAX_DIST = 12
-    CLUSTER_MAX_SKIPS = 3
-    CLUSTER_MAX_SKIPS_THICK = 4
-    CLUSTER_MIN_SAMPLES = 4
+    CLUSTER_APPEND_SCORE = 7
+    DIRECTION_REL_INFLUENCE = 0.65
+    CLUSTER_MAX_SKIPS = 4
+    CLUSTER_MAX_SKIPS_THICK = 5
+    CLUSTER_MIN_SAMPLES = 5
 
-    VERIFY_REL_LEVEL = 0.2
     DASHED_LINE_REL_THRES = 0.45
 
-    APD_DIST = 15
-    MUT_DIST = 62
+    APPEND_DIST = 15
+    MUTUAL_DIST = 62
     CENTER_DRIFT_FROM_SLOPE_CONV_COEF = 0.72
     ADHERENCE_REL_DIST = 0.24
 
@@ -64,7 +63,6 @@ class LaneTracker:
         self.__peak_prominence = self.PEAK_PROMINENCE
         self.__scale = (roi[2] - roi[0]) / self.__width
         self.__levels = [i for i in range(0, roi_shape[1], self.SLICE_PER)]
-        self.__verify_level = self.__levels[round(self.VERIFY_REL_LEVEL * len(self.__levels))]
         self.__last_compute = time()
         self.__fps = 0
 
@@ -190,33 +188,32 @@ class LaneTracker:
                 cluster.skip_count += 1
                 cluster.skips += 1
                 best_fit = None
-                smallest_diff = self.CLUSTER_MAX_DIST
+                smallest_score = None
 
-                for i, peak in enumerate(slice_peaks):
-                    if matched_peaks[i]:
+                base_direction = cluster.calculate_xbase_direction()
+                for index, peak in enumerate(slice_peaks):
+                    if matched_peaks[index]:
                         continue
-                    dist = abs(cluster.points[-1][0] - peak[0])
-                    if dist <= self.CLUSTER_MAX_DIST and dist < smallest_diff:
-                        smallest_diff = dist
-                        best_fit = (i, peak)
+                    dist = cluster.points[-1][0] - peak[0]
+                    append_score = abs(dist) - self.DIRECTION_REL_INFLUENCE * base_direction * dist
+                    if append_score <= self.CLUSTER_APPEND_SCORE and (
+                        smallest_score is None or append_score < smallest_score):
+                        smallest_score = append_score
+                        best_fit = (index, peak)
 
                 if best_fit is not None:
-                    i, peak = best_fit
+                    index, peak = best_fit
                     cluster.add_point(peak)
-                    matched_peaks[i] = True
-                    if peak[1] == self.__verify_level:
-                        cluster.verify_val = peak[0]
+                    matched_peaks[index] = True
                 elif cluster.skip_count > (
                     self.CLUSTER_MAX_SKIPS if not thick_lines else self.CLUSTER_MAX_SKIPS_THICK):
                     cluster.active = False
                     if len(cluster) < self.CLUSTER_MIN_SAMPLES:
                         clusters.remove(cluster)
 
-            for i, peak in enumerate(slice_peaks):
-                if not matched_peaks[i]:
+            for index, peak in enumerate(slice_peaks):
+                if not matched_peaks[index]:
                     clusters.append(Cluster(peak))
-                    if peak[1] == self.__verify_level:
-                        clusters[-1].verify_val = peak[0]
 
         clusters = [cluster for cluster in clusters if len(cluster) >= self.CLUSTER_MIN_SAMPLES]
         clusters.sort(key=lambda cluster: cluster.calculate_centroid())
@@ -242,61 +239,47 @@ class LaneTracker:
 
     def __matchCentroids(self, properties) -> tuple:
         left_candidate = right_candidate = None
-        left_verify = right_verify = None
         min_left_diff = min_right_diff = self.__width
 
         if self.__line_left.filt_val is None and self.__line_right.filt_val is None:
             return self.__assignByCenter(properties)
 
-        for status, value, verify_val, slope in properties:
+        for status, value, slope in properties:
             if self.__line_left.filt_val is None:
                 if (self.__line_right.filt_val is not None and
-                    value + self.MUT_DIST < self.__line_right.filt_val):
+                    value + self.MUTUAL_DIST < self.__line_right.filt_val):
                     diff = abs(self.__line_right.filt_val - value)
                     if diff < min_left_diff:
                         left_candidate = (status, value, slope)
                         min_left_diff = diff
             else:
-                if self.__line_left.verify_val is None or verify_val is None:
-                    diff = abs(value - self.__line_left.filt_val)
-                else:
-                    diff = (abs(value - self.__line_left.filt_val)
-                            + abs(verify_val - self.__line_left.verify_val)) / 2
-                if diff <= self.APD_DIST and diff < min_left_diff:
+                diff = abs(value - self.__line_left.filt_val)
+                if diff <= self.APPEND_DIST and diff < min_left_diff:
                     left_candidate = (status, value, slope)
-                    left_verify = verify_val
                     min_left_diff = diff
 
             if self.__line_right.filt_val is None:
                 if (self.__line_left.filt_val is not None and
-                    value - self.MUT_DIST > self.__line_left.filt_val):
+                    value - self.MUTUAL_DIST > self.__line_left.filt_val):
                     diff = abs(self.__line_left.filt_val - value)
                     if diff < min_right_diff:
                         right_candidate = (status, value, slope)
                         min_right_diff = diff
             else:
-                if self.__line_right.verify_val is None or verify_val is None:
-                    diff = abs(value - self.__line_right.filt_val)
-                else:
-                    diff = (abs(value - self.__line_right.filt_val)
-                            + abs(verify_val - self.__line_right.verify_val)) / 2
-                if diff <= self.APD_DIST and diff < min_right_diff:
+                diff = abs(value - self.__line_right.filt_val)
+                if diff <= self.APPEND_DIST and diff < min_right_diff:
                     right_candidate = (status, value, slope)
-                    right_verify = verify_val
                     min_right_diff = diff
 
-        self.__line_left.updateVerifyValue(left_verify)
-        self.__line_right.updateVerifyValue(right_verify)
         return left_candidate, right_candidate
 
     def __getSlicePeaks(self, slice, prominence, thick_lines) -> list:
         _, props = find_peaks(slice,
             width=self.PEAK_WIDTH if not thick_lines else self.PEAK_WIDTH_THICK,
             prominence=prominence,
-            rel_height=self.PEAK_REL_HEIGHT,
             distance=self.PEAK_PERIOD if not thick_lines else self.PEAK_PERIOD_THICK
         )
-        peaks_indexes = props['left_ips'] + (props['right_ips'] - props['left_ips']) / 2
+        peaks_indexes = (props['right_ips'] + props['left_ips']) / 2
         return [round(peak) for peak in peaks_indexes]
 
     def __defineClusterProperties(self, clusters) -> list:
@@ -310,7 +293,6 @@ class LaneTracker:
                 cluster_properties.append('Continuous')
 
             cluster_properties.extend([cluster.calculate_centroid(),
-                                       cluster.verify_val,
                                        cluster.calculate_endpoints_slope()])
             properties.append(cluster_properties)
         return properties
@@ -318,7 +300,7 @@ class LaneTracker:
     def __assignByCenter(self, properties) -> tuple:
         left_candidate = right_candidate = None
         if len(properties) == 1:
-            drift = properties[0][3] * self.CENTER_DRIFT_FROM_SLOPE_CONV_COEF
+            drift = properties[0][2] * self.CENTER_DRIFT_FROM_SLOPE_CONV_COEF
             if properties[0][1] < self.__center - drift:
                 left_candidate = properties[0]
             elif properties[0][1] > self.__center - drift:
@@ -326,7 +308,7 @@ class LaneTracker:
             return left_candidate, right_candidate
 
         closest_left_diff = closest_right_diff = self.__center
-        for status, value, _, slope in properties:
+        for status, value, slope in properties:
             if value < self.__center:
                 diff = self.__center - value
                 if diff < closest_left_diff:

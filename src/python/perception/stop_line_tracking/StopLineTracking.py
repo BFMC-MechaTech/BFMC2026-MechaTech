@@ -8,18 +8,18 @@ from perception.stop_line_tracking.StopLineCluster import Cluster
 class StopLineDetector:
     SLICE_PER = 5
     PEAK_WIDTH = [3, 12]
-    PEAK_PROMINENCE = 68
-    PEAK_REL_HEIGHT = 0.5
+    PEAK_PROMINENCE = 65
     PEAK_PERIOD = 10
 
-    CLUSTER_MAX_DIST = 5
+    CLUSTER_APPEND_SCORE = 2
+    DIRECTION_REL_INFLUENCE = 0.75
     CLUSTER_MAX_SKIPS = 2
     CLUSTER_MIN_SAMPLES = 8
     CLUSTER_MAX_SAMPLES = 135 // SLICE_PER
 
     MAXIMUM_SLOPE = 12
 
-    LANE_CLEARANCE = 5
+    LANE_CLEARANCE = 10
     CUT_CLEARANCE = 15
 
     def __init__(self, roi_shape, roi, logger):
@@ -150,14 +150,17 @@ class StopLineDetector:
 
                 cluster.skip_count += 1
                 best_fit = None
-                smallest_diff = self.CLUSTER_MAX_DIST
+                smallest_score = None
 
+                base_direction = cluster.calculate_ybase_direction()
                 for i, peak in enumerate(slice_peaks):
                     if matched_peaks[i]:
                         continue
-                    dist = abs(cluster.points[-1][0] - peak[0])
-                    if dist <= self.CLUSTER_MAX_DIST and dist < smallest_diff:
-                        smallest_diff = dist
+                    dist = cluster.points[-1][0] - peak[0]
+                    append_score = abs(dist) - self.DIRECTION_REL_INFLUENCE * base_direction * dist
+                    if append_score <= self.CLUSTER_APPEND_SCORE and (
+                        smallest_score is None or append_score < smallest_score):
+                        smallest_score = append_score
                         best_fit = (i, peak)
 
                 if best_fit is not None:
@@ -207,7 +210,6 @@ class StopLineDetector:
         _, props = find_peaks(slice,
             width=self.PEAK_WIDTH,
             prominence=self.PEAK_PROMINENCE,
-            rel_height=self.PEAK_REL_HEIGHT,
             distance=self.PEAK_PERIOD
         )
         peaks_indexes = props['left_ips'] + (props['right_ips'] - props['left_ips']) / 2

@@ -2,7 +2,6 @@ from auxiliary.ControlBase import ControlBase
 from motion.tickers.LaneFollowing import LaneHandler
 from motion.tickers.ObstacleHandling import ObstacleHandler
 from motion.tickers.Overtaking import OvertakeHandler
-from motion.auxiliary.SpeedTransition import SpeedTransient
 from motion.auxiliary.SteeringTransition import SteeringTransient
 
 
@@ -45,7 +44,7 @@ class HighwayHandler:
             passed_dist = self.__control_base.machine.getDistance() - detect_dist
             if (self.__control_base.lane_tracker.getLaneProperties() == ['Dashed', 'Continuous']
                 ) and passed_dist >= self.ENTER_MIN_DIST:
-                SpeedTransient(final_speed=self.HIGHWAY_SPEED)
+                self.__control_base.nucleo.setSpeedSetpoint(self.HIGHWAY_SPEED)
                 return
 
     def __blockForHighwayExit(self):
@@ -65,7 +64,7 @@ class HighwayHandler:
                 else:
                     self.__control_base.logger.info(f'Sign detected: {sign}')
                     self.__exit_sign = True
-                SpeedTransient(init_speed=self.HIGHWAY_SPEED)
+                self.__control_base.nucleo.setSpeedSetpoint(self.CITY_SPEED)
                 return
             self.__overtaker.blockForOvertake(self.HIGHWAY_SPEED)
 

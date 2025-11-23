@@ -5,13 +5,11 @@
 
 class Filter {
 public:
-    Filter(const float* filt_coef);
-    Filter(const int8_t* noise_intensity, const int8_t* noise_thres);
+    Filter(float filt_coef);
+    Filter(int8_t noise_intensity, int8_t noise_thres);
 
     int8_t combinedFilter(int8_t new_val);
     void noiseCancellation(int8_t* new_val);
-
-    void setCancellationParams(float filt_coef, uint8_t max_noise_pause, int8_t overflow_val);
 
 private:
     // Filtering
@@ -27,15 +25,15 @@ private:
     uint32_t _zero_noise_count = 0;
 
     // Parameters
-    float* _filt_coef;
-    int8_t* _noise_intensity;
-    int8_t* _noise_thres;
-    float _noise_filt_coef = 0.15;
-    uint8_t _max_noise_pause = 5;
-    int8_t _ovf_val = 75;
+    float _filt_coef;
+    int8_t _noise_intensity;
+    int8_t _noise_thres;
+    const float _noise_filt_coef = 0.15;
+    const uint8_t _max_noise_pause = 5;
+    const int8_t _ovf_val = 75;
 
     void initialize(int8_t initial_val);
-    void updateNoiseAmplitude(int8_t& new_val);
+    void updateNoiseAmplitude(int8_t new_val);
     int8_t median(int8_t new_val);
     int8_t expRunningAverage(int8_t new_val);
 };

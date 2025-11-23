@@ -49,7 +49,8 @@ class SerialCommunicator:
             "front right distance": 0,
             "left distance": 0,
             "right distance": 0,
-            "rear distance": 0
+            "rear distance": 0,
+            "upper distance": 0
         }
 
     def restartNVIC(self):

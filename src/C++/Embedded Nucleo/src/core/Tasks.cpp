@@ -1,7 +1,7 @@
 #include <config/Globals.h>
 
 void beep(void* beeping_mode) {
-    int8_t mode = *(int8_t*)beeping_mode;
+    int8_t mode = (int8_t)(intptr_t)beeping_mode;
     uint16_t duration = (mode == LONG) ? LONG_BEEP : SHORT_BEEP;
 
     tone(BEEPER, BEEP_FREQ);
@@ -45,13 +45,15 @@ void updateOrientation(void*) {
 }
 
 void updateSpeeding(void*) {
+    int8_t transient_setpoint;
     for (;;) {
         int8_t setpoint = 0, speed = readSpeed();
         if (xSemaphoreTake(setpoint_lock, portMAX_DELAY)) {
-            setpoint = speed_setpoint;
+            setpoint = speed_target_setpoint;
             xSemaphoreGive(setpoint_lock);
         }
-        adjustSpeeding(&setpoint, &speed);
+        updateTransientSetpoint(setpoint, &transient_setpoint);
+        adjustSpeeding(transient_setpoint, speed);
         if (xSemaphoreTake(readings_lock, portMAX_DELAY)) {
             speed = (abs(speed) < CAR_MIN_SPEED) ? 0 : speed;
             readings[SPEED] = speed_filter.combinedFilter(speed);
@@ -122,12 +124,12 @@ void commandHandler(void*) {
     int8_t turn_ang;
     for (;;) {
         if (xQueueReceive(command_queue, &command, portMAX_DELAY)) {
-            processMode(&command[CONTROL_MODE]);
-            handleBeeper(&command[BEEPER_STATE]);
-            adjustSteering(&command[STEERING_ERROR], &turn_ang);
+            processMode(command[CONTROL_MODE]);
+            handleBeeper(command[BEEPER_STATE]);
+            adjustSteering(command[STEERING_ERROR], &turn_ang);
             updateTurningAngle(&turn_ang);
             if (xSemaphoreTake(setpoint_lock, portMAX_DELAY)) {
-                speed_setpoint = command[SPEED_SETPOINT];
+                speed_target_setpoint = command[SPEED_SETPOINT];
                 xSemaphoreGive(setpoint_lock);
             }
         }

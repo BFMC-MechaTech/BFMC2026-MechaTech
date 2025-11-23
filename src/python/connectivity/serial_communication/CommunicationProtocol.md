@@ -48,3 +48,5 @@
 - **Index 8:** `[0, 75]` - Right distance, _cm_
 
 - **Index 9:** `[0, 75]` - Rear distance, _cm_
+
+- **Index 10:** `[0, 75]` - Upper distance, _cm_

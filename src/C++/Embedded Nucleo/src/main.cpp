@@ -7,17 +7,19 @@ float kd_steer = KD_LANE;
 TwoWire I2C_front(SDA_FRONT, SCL_FRONT);
 TwoWire I2C_rear(SDA_REAR, SCL_REAR);
 
+TOF10120 tof_up(I2C_front, 0x19);
 TOF10120 tof_front_left(I2C_front, 0x20);
 TOF10120 tof_front_right(I2C_front, 0x21);
-TOF10120 tof_left(I2C_rear, 0x22);
-TOF10120 tof_right(I2C_rear, 0x18);
+TOF10120 tof_right(I2C_rear, 0x22);
+TOF10120 tof_left(I2C_rear, 0x23);
 TOF10120 tof_rear(I2C_rear, 0x24);
 
-Filter tof_fleft_filt(&noise_intensity, &noise_thres);
-Filter tof_fright_filt(&noise_intensity, &noise_thres);
-Filter tof_left_filt(&noise_intensity, &noise_thres);
-Filter tof_right_filt(&noise_intensity, &noise_thres);
-Filter tof_rear_filt(&noise_intensity, &noise_thres);
+Filter tof_up_filt(TOF_NOISE_INTENSITY, TOF_NOISE_THRES);
+Filter tof_fleft_filt(TOF_NOISE_INTENSITY, TOF_NOISE_THRES);
+Filter tof_fright_filt(TOF_NOISE_INTENSITY, TOF_NOISE_THRES);
+Filter tof_right_filt(TOF_NOISE_INTENSITY, TOF_NOISE_THRES);
+Filter tof_left_filt(TOF_NOISE_INTENSITY, TOF_NOISE_THRES);
+Filter tof_rear_filt(TOF_NOISE_INTENSITY, TOF_NOISE_THRES);
 
 Adafruit_BNO055 imus(55, 0x29, &I2C_rear);
 AS5600 enc(&I2C_rear);
@@ -25,14 +27,14 @@ AS5600 enc(&I2C_rear);
 PID steering(kp_steer, ki_steer, kd_steer, -STEER_PID_RANGE, STEER_PID_RANGE);
 PID speeding(&kp_spd, &ki_spd, &kd_spd, -SPEED_PID_RANGE, SPEED_PID_RANGE);
 
-Filter speed_filter(&speed_filt_coef);
-Filter bat_filter(&bat_lvl_filt_coef);
+Filter speed_filter(SPEED_FILT_COEF);
+Filter bat_filter(BAT_LVL_FILT_COEF);
 
 Servo esc;
 Servo servo;
 
-int8_t readings[10];
-int8_t speed_setpoint;
+int8_t readings[11];
+int8_t speed_target_setpoint;
 QueueHandle_t command_queue;
 SemaphoreHandle_t readings_lock, setpoint_lock;
 TaskHandle_t beeping_task = NULL;
@@ -40,13 +42,13 @@ TaskHandle_t beeping_task = NULL;
 TOF10120* tofs[] = {
     &tof_front_left, &tof_front_right,
     &tof_left, &tof_right,
-    &tof_rear
+    &tof_rear, &tof_up
 };
 
 Filter* tof_filters[] = {
     &tof_fleft_filt, &tof_fright_filt,
     &tof_left_filt, &tof_right_filt,
-    &tof_rear_filt
+    &tof_rear_filt, &tof_up_filt
 };
 
 

@@ -10,22 +10,22 @@ PID::PID(const float* kp_ptr, const float* ki_ptr, const float* kd_ptr,
       _kd(const_cast<float*>(kd_ptr)),
       _lower_lim(low_lim), _upper_lim(up_lim) {}
 
-int16_t PID::compute(int8_t* err, uint32_t curr_millis) {
+int16_t PID::compute(int8_t err, uint32_t curr_millis) {
     int8_t output;
 
     if (!_initial) {
         float dt = (float)(curr_millis - _last_calc) / 1000;
-        _integral += (float)(*err + _last_err) * dt / 2;
+        _integral += (float)(err + _last_err) * dt / 2;
         _integral = constrain(_integral, _lower_lim, _upper_lim);
-        float derivative = (float)(*err - _last_err) / dt;
-        output = round((float)(*_kp * *err) + (*_ki * _integral) + (*_kd * derivative));
+        float derivative = (float)(err - _last_err) / dt;
+        output = round((float)(*_kp * err) + (*_ki * _integral) + (*_kd * derivative));
     } else {
         _initial = false;
-        output = round((float)*_kp * *err);
+        output = round((float)*_kp * err);
     }
 
     _last_calc = curr_millis;
-    _last_err = *err;
+    _last_err = err;
     return constrain(output, _lower_lim, _upper_lim);
 }
 

@@ -4,7 +4,6 @@ from time import sleep, time
 from auxiliary.ControlBase import ControlBase
 from motion.tickers.LaneFollowing import LaneHandler
 from motion.tickers.ObstacleHandling import ObstacleHandler
-from motion.auxiliary.SpeedTransition import SpeedTransient
 from motion.auxiliary.SteeringTransition import SteeringTransient
 from connectivity.serial_communication.SerialCommunicator import ControlModes
 
@@ -55,7 +54,7 @@ class ParkingMaster:
         self.__right_scan = []
 
         self.__detect_dist = self.__control_base.machine.getDistance()
-        SpeedTransient(final_speed=self.PARKING_ZONE_SPEED)
+        self.__control_base.nucleo.setSpeedSetpoint(self.PARKING_ZONE_SPEED)
 
     def tickForSpot(self) -> bool:
         self.__follower.tickForLane()

@@ -10,14 +10,12 @@ from motion.tickers.Overtaking import OvertakeHandler
 from motion.tickers.AngleAligning import Aligner
 from motion.tickers.LaneFollowing import LaneHandler
 from motion.tickers.ObstacleHandling import ObstacleHandler
-from motion.auxiliary.SpeedTransition import SpeedTransient
 from motion.auxiliary.SpeedReset import SpeedResetByDistance
 
 
 class Operator:
     UPD_PER = 0.025
     CITY_SPEED = 25
-    PARKING_ZONE_SPEED = 18
     INTERS_BACKW_SPEED = -8
     STOP_RECOVERY_SPEED = 20
 
@@ -129,7 +127,7 @@ class Operator:
         if sign == 'Parking' and not self.__parking_zone_passed:
             self.__control_base.logger.info(f'Sign detected: {sign}')
             if self.__parking_succeeded:
-                SpeedTransient(init_speed=self.PARKING_ZONE_SPEED)
+                self.__control_base.nucleo.setSpeedSetpoint(self.CITY_SPEED)
                 self.__parking_zone_passed = True
                 return
             parker = ParkingMaster()

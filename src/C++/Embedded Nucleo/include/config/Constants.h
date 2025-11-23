@@ -21,6 +21,11 @@
 #define SPEED_CONV_COEF 0.0182
 #define VOLT_CONV_COEF 8.92
 
+#define BAT_LVL_FILT_COEF 0.25
+#define SPEED_FILT_COEF 0.15
+#define TOF_NOISE_THRES 5
+#define TOF_NOISE_INTENSITY 5
+
 #define COMMAND_PACK_LEN 4
 #define SERIAL_POLL_PER 5
 #define BROADCAST_PER 25
@@ -28,6 +33,8 @@
 #define ORIENT_UPD_PER 50
 #define DIST_UPD_PER 75
 #define BAT_LEVEL_UPD_PER 5000
+
+#define SPEED_RAMP_RATE_PER_S 10
 
 #define KP_LANE 0.95
 #define KI_LANE 0.35
@@ -40,10 +47,6 @@
 const float kp_spd = 0.75;
 const float ki_spd = 0.85;
 const float kd_spd = 0.015;
-const float bat_lvl_filt_coef = 0.25;
-const float speed_filt_coef = 0.15;
-const int8_t noise_thres = 5;
-const int8_t noise_intensity = 5;
 
 #define VOLT_POINTS 21
 const float voltage_map[VOLT_POINTS][2] = {
@@ -67,6 +70,7 @@ const int16_t speeds_map[SP_POINTS][2] = {
 #define SERVO_MAX (SERVO_CENTER + SERVO_SIDE_RANGE)
 #define DIVIDER ceil((float) STEER_PID_RANGE / sin(radians(SERVO_SIDE_RANGE)))
 #define TOM_MAX_DIST_MM TOF_MAX_DIST * 10
+#define SPEED_RAMP_RATE SPEED_RAMP_RATE_PER_S * SPEED_UPD_PER / 1000
 
 #define COMMAND_PACK_SIZE sizeof(int8_t) * COMMAND_PACK_LEN
 

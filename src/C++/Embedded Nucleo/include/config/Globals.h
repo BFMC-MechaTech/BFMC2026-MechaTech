@@ -48,14 +48,14 @@ extern Servo esc;
 extern Servo servo;
 
 extern float kp_steer, ki_steer, kd_steer;
-extern int8_t readings[10];
-extern int8_t speed_setpoint;
+extern int8_t readings[11];
+extern int8_t speed_target_setpoint;
 
 extern QueueHandle_t command_queue;
 extern SemaphoreHandle_t readings_lock, setpoint_lock;
 extern TaskHandle_t beeping_task;
 
-extern TOF10120* tofs[5];
-extern Filter* tof_filters[5];
+extern TOF10120* tofs[6];
+extern Filter* tof_filters[6];
 
 #endif

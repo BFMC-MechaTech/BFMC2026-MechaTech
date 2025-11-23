@@ -36,7 +36,7 @@ uint8_t readBatteryLevel() {
     return 0;
 }
 
-int16_t interpolateSpeed(int8_t& speed_setpoint) {
+int16_t interpolateSpeed(int8_t speed_setpoint) {
     if (speed_setpoint <= speeds_map[0][1]) {
         return speeds_map[0][0];
     } else if (speed_setpoint >= speeds_map[SP_POINTS - 1][1]) {
@@ -50,4 +50,23 @@ int16_t interpolateSpeed(int8_t& speed_setpoint) {
         }
     }
     return 0;
+}
+
+void updateTransientSetpoint(int8_t target_setpoint, int8_t* current_setpoint) {
+    if (target_setpoint == 0) {
+        *current_setpoint = 0;
+        return;
+    }
+    if ((*current_setpoint == 0) ||
+        ((*current_setpoint ^ target_setpoint) < 0)) {
+        *current_setpoint = target_setpoint;
+        return;
+    }
+
+    int8_t diff = target_setpoint - *current_setpoint;
+    if (abs(diff) <= SPEED_RAMP_RATE) {
+        *current_setpoint = target_setpoint;
+    } else {
+        *current_setpoint += (diff > 0) ? SPEED_RAMP_RATE : -SPEED_RAMP_RATE;
+    }
 }

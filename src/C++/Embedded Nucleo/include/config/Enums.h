@@ -27,7 +27,7 @@ enum readings_metrics {
     BATTERY_LEVEL,
     FRONT_LEFT_DIST, FRONT_RIGHT_DIST,
     LEFT_DIST, RIGHT_DIST,
-    REAR_DIST
+    REAR_DIST, UPPER_DIST
 };
 
 enum command_metrics {

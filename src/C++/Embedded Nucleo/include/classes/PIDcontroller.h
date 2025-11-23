@@ -9,7 +9,7 @@ public:
     PID(const float* kp, const float* ki, const float* kd,
         int16_t lower_limit, int16_t upper_limit);
 
-    int16_t compute(int8_t* err, uint32_t curr_millis);
+    int16_t compute(int8_t err, uint32_t curr_millis);
     void reset();
 
 private:

@@ -8,8 +8,7 @@ class ObstacleHandler:
     MIN_DIST = 15
     MAX_DIST = 70
     CAUTION_DIST = 15
-    TUNNEL_COMMON_THRES = 55
-    TUNNEL_SINGLE_THRES = 32
+    TUNNEL_MAX_REL_HEIGHT = 35
 
     STOP_VALID_TIME = 0.25
     RELEASE_VALID_TIME = 1
@@ -19,7 +18,7 @@ class ObstacleHandler:
     DEF_STOP_RISK = 6.5
     TUNNEL_BIAS = 3
     SENSOR_NAMES = [
-        'Front left', 'Front right', 'Left', 'Right', 'Rear'
+        'Front left', 'Front right', 'Left', 'Right', 'Rear', 'Upper'
         ]
 
     def __init__(self):
@@ -79,12 +78,8 @@ class ObstacleHandler:
         return round(max(min(risk, 10), 0), 1)
 
     def processTunnelState(self):
-        dists = self.__control_base.nucleo.getReadings(['left distance', 'right distance'])
-        valid_dists = [dist for dist in dists if dist > 0]
-        if not len(valid_dists):
-            return
-        if sum(valid_dists) / len(valid_dists) <= self.TUNNEL_COMMON_THRES and (
-            any(dist <= self.TUNNEL_SINGLE_THRES for dist in valid_dists)):
+        upper_dist = self.__control_base.nucleo.getReadings('upper distance')
+        if upper_dist > 0 and upper_dist < self.TUNNEL_MAX_REL_HEIGHT:
             self.__setRisks(True)
             return
         self.__setRisks()
@@ -141,7 +136,8 @@ class ObstacleHandler:
             'front right distance',
             'left distance',
             'right distance',
-            'rear distance'
+            'rear distance',
+            'upper distance'
         ])
         for index, value in enumerate(dists):
             sensor = self.SENSOR_NAMES[index]

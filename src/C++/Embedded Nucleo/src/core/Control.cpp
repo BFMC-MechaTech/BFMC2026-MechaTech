@@ -1,26 +1,26 @@
 #include <config/Globals.h>
 
-void adjustSteering(int8_t* err, int8_t* turn_ang) {
+void adjustSteering(int8_t err, int8_t* turn_ang) {
     float rel_x = (float) steering.compute(err, millis()) / DIVIDER;
     int8_t servo_deg = round(degrees((float(rel_x + (pow(rel_x, 3) / 5)))));
     *turn_ang = round(degrees(rel_x) * TURN_CONV_COEF);
     servo.write(servo_deg + SERVO_CENTER);
 }
 
-void adjustSpeeding(int8_t* setpoint, int8_t* curr_speed) {
-    if (*setpoint == 0) {
+void adjustSpeeding(int8_t setpoint, int8_t curr_speed) {
+    if (setpoint == 0) {
         esc.writeMicroseconds(ESC_CENTER);
         speeding.reset();
     } else {
-        int8_t err = *curr_speed - *setpoint;
-        int16_t pid_corr = speeding.compute(&err, millis());
-        int16_t approx_corr = interpolateSpeed(*setpoint);
+        int8_t err = curr_speed - setpoint;
+        int16_t pid_corr = speeding.compute(err, millis());
+        int16_t approx_corr = interpolateSpeed(setpoint);
         esc.writeMicroseconds(approx_corr + pid_corr + ESC_CENTER);
     }
 }
 
-void handleBeeper(int8_t* mode) {
-    switch(*mode) {
+void handleBeeper(int8_t mode) {
+    switch(mode) {
         case IDLE: break;
         case OFF:
             if (beeping_task != NULL) {
@@ -32,16 +32,16 @@ void handleBeeper(int8_t* mode) {
         case SHORT:
         case LONG:
             if (beeping_task == NULL) {
-                xTaskCreate(beep, "Beeping", 128, (void*) mode, 1, &beeping_task);
+                xTaskCreate(beep, "Beeping", 128, (void*)(intptr_t)mode, 1, &beeping_task);
             }
             break;
     }
 }
 
-void processMode(int8_t* mode) {
+void processMode(int8_t mode) {
     static int8_t prev_mode = LANE_PID;
-    if (*mode == prev_mode) return;
-    switch(*mode) {
+    if (mode == prev_mode) return;
+    switch(mode) {
         case MANUAL:
             kp_steer = 1;
             ki_steer = kd_steer = 0;
@@ -62,5 +62,5 @@ void processMode(int8_t* mode) {
             steering.reset();
             return;
     }
-    prev_mode = *mode;
+    prev_mode = mode;
 }

@@ -26,6 +26,7 @@ class ControlBase:
             return
         self.__initialized = True
         self.__button_signal = "STOP"
+        self.__control_keys = []
 
     def initialize(self, client, uart_port):
         self.logger = Logger(client)
@@ -65,3 +66,20 @@ class ControlBase:
 
     def is_start_signal(self):
         return self.__button_signal == "START"
+
+    def is_pause_signal(self):
+        return self.__button_signal == "PAUSE"
+
+    def set_control_signal(self, value):
+        control_signal = value.get("keys", [])
+        for key in control_signal:
+            if key == "W":
+                self.__control_keys.append(ControlKeys.FORWARD)
+            elif key == "A":
+                self.__control_keys.append(ControlKeys.LEFT)
+            elif key == "S":
+                self.__control_keys.append(ControlKeys.BACKWARD)
+            elif key == "D":
+                self.__control_keys.append(ControlKeys.RIGHT)
+            else:
+                self.__control_keys = control_signal

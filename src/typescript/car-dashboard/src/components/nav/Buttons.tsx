@@ -5,26 +5,26 @@ import CurcularButton from "@/components/CurcularButton";
 import { useMapContext } from "@/context/mapContext";
 import { useStompClientContext } from "@/context/stompClientContext";
 import { useTimer } from "@/context/timerContext";
+import ButtonControl from "./ButtonControl";
 
 interface ButtonsDisplayProps {
   className?: string;
 };
 
-const ButtonsDisplay: React.FC<ButtonsDisplayProps> = ({ className }) => {
+const ButtonsDisplay: React.FC<ButtonsDisplayProps> = ({ className }: ButtonsDisplayProps) => {
   const stompClient = useStompClientContext()?.stompClient;
   const [mode, setMode] = useState<"IDLE" | "RUNNING" | "PAUSED">("IDLE");
   const [showPostStartStop, setShowPostStartStop] = useState<boolean>(false);
   const { updateCanvas } = useMapContext();
   const { start, pause, resume, stop } = useTimer();
 
-  const handleButtonClick = (nextMode: "START" | "PAUSE" | "RESUME" | "STOP") => {
+  const handleButtonClick = (nextMode: "START" | "PAUSE" | "STOP") => {
     if (!stompClient || !stompClient.connected) {
       console.error("WebSocket is not connected.");
       return;
     }
 
     if (nextMode === "START") setMode("RUNNING");
-    if (nextMode === "RESUME") setMode("RUNNING");
     if (nextMode === "PAUSE") setMode("PAUSED");
     if (nextMode === "STOP") {
       setMode("IDLE");
@@ -40,6 +40,7 @@ const ButtonsDisplay: React.FC<ButtonsDisplayProps> = ({ className }) => {
 
   return (
     <div className={className}>
+      <ButtonControl enabled={mode === "PAUSED"} />
       {mode === "IDLE" && (
         <div className="relative w-[100px] h-[100px] flex items-center justify-center m-2">
           <CurcularButton
@@ -61,7 +62,7 @@ const ButtonsDisplay: React.FC<ButtonsDisplayProps> = ({ className }) => {
             animationClassName="w-[100px] h-[100px]"
             buttonClassName="bg-[#73A292]"
             onClick={() => {
-              handleButtonClick("RESUME");
+              handleButtonClick("START");
               resume();
             }}
             title="RESUME"

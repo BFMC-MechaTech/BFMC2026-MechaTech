@@ -26,6 +26,8 @@ class ControlBase:
             return
         self.__initialized = True
         self.__button_signal = "STOP"
+        self.__speed_signal = 0
+        self.__steering_signal = 0
 
     def initialize(self, client, uart_port):
         self.logger = Logger(client)
@@ -65,3 +67,18 @@ class ControlBase:
 
     def is_start_signal(self):
         return self.__button_signal == "START"
+
+    def is_pause_signal(self):
+        return self.__button_signal == "PAUSE"
+
+    def set_control_signal(self, value):
+        control_signal = value.get("keys", [])
+        for key in control_signal:
+            if key == "W":
+                self.__speed_signal += 1
+            elif key == "A":
+                self.__steering_signal += 1
+            elif key == "S":
+                self.__speed_signal -= 1
+            elif key == "D":
+                self.__steering_signal -= 1

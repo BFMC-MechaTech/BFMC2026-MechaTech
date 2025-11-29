@@ -21,7 +21,7 @@ class SteeringTransient:
         self.__control_base.logger.debug('Performing steering transient')
         for steering in self.__steerings:
             sleep(self.__step_delay)
-            self.__tickForExit()
+            self.__tickForStateChange()
             self.__control_base.nucleo.sendCommand(steering)
             if self.__obstacler is not None:
                 self.__obstacler.blockForObstacle()
@@ -36,6 +36,8 @@ class SteeringTransient:
             steer_value = init_steer + steer_diff * (i / steps_amt)
             self.__steerings.append(round(steer_value))
 
-    def __tickForExit(self):
+    def __tickForStateChange(self):
         if self.__control_base.is_stop_signal():
             self.__control_base.call_exit_handler()
+        elif self.__control_base.is_pause_signal():
+            self.__control_base.manual_control_loop()

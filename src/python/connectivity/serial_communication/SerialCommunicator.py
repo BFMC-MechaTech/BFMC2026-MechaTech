@@ -101,7 +101,7 @@ class SerialCommunicator:
 
     def getControlMode(self) -> ControlModes:
         with self.__send_lock:
-            return self.__command_data[CommandMetrics.CONTROL_MODE]
+            return self.__command_data[CommandMetrics.CONTROL_MODE.value]
 
     def startReceiving(self):
         self.__logger.debug('Reading receiving thread started')

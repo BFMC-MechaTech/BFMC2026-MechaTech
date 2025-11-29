@@ -69,7 +69,7 @@ class Intersection:
             self.__aligner.restartAligning(keep_speed=True)
             while True:
                 sleep(self.UPD_PER)
-                self.__tickForExit()
+                self.__tickForStateChange()
                 self.__aligner.tickForAlign()
                 self.__obstacler.tickForObstacle()
                 curr_dist = self.__aligner.getPassedDistance()
@@ -87,7 +87,7 @@ class Intersection:
         self.__control_base.nucleo.sendCommand(turn_steering)
         prev_dir = self.__control_base.machine.getDirection()
         while True:
-            self.__tickForExit()
+            self.__tickForStateChange()
             self.__obstacler.tickForObstacle()
             passed_dist = self.__control_base.machine.getDistance() - self.__turn_start_dist
             curr_dir = self.__control_base.machine.getDirection()
@@ -98,7 +98,7 @@ class Intersection:
 
     def __executeTurnStage2(self, turn_steering):
         while True:
-            self.__tickForExit()
+            self.__tickForStateChange()
             self.__tickForCrosswalk()
             self.__obstacler.tickForObstacle()
             passed_dist = self.__control_base.machine.getDistance() - self.__turn_start_dist
@@ -118,10 +118,12 @@ class Intersection:
             SpeedResetByDistance(self.CROSSWALK_PASS_DIST, self.CROSSWALK_SPEED)
             self.__post_crosswalk = True
 
-    def __tickForExit(self):
+    def __tickForStateChange(self):
         if self.__control_base.is_stop_signal():
             self.__del__()
             self.__control_base.call_exit_handler()
+        elif self.__control_base.is_pause_signal():
+            self.__control_base.manual_control_loop()
 
     def __del__(self):
         del self.__obstacler

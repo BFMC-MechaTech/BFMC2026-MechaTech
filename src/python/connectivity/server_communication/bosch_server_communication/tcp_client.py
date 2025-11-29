@@ -8,6 +8,8 @@ from connectivity.server_communication.subscription_manager import SubscriptionM
 class TcpClient:
     def __init__(self, logger):
         tcp_socket_sender, tcp_socket_listener = TcpConnector(logger).connect_to_server()
+        if tcp_socket_sender == None:
+            return
         self.__tcp_socket = tcp_socket_sender
         self.__subscription_manager = SubscriptionManager()
         self.__listener = TcpListener(tcp_socket_listener, self.__subscription_manager)

@@ -23,7 +23,7 @@ const ButtonControl: React.FC<ButtonControlProps> = ({ enabled }: ButtonControlP
         body: JSON.stringify({ keys }),
       });
       console.log("[ButtonControl] Sent control keys:", keys);
-    }, 100);
+    }, 25);
   };
 
   const startKeyControl = (keyChar: "W" | "A" | "S" | "D") => {

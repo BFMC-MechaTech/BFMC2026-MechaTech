@@ -38,7 +38,7 @@ class HighwayHandler:
         self.__control_base.corrector.correctAtHighway()
         detect_dist = self.__control_base.machine.getDistance()
         while True:
-            self.__tickForExit()
+            self.__tickForStateChange()
             self.__follower.tickForLane('right', thick_lines=True)
             self.__obstacler.tickForObstacle()
             passed_dist = self.__control_base.machine.getDistance() - detect_dist
@@ -51,7 +51,7 @@ class HighwayHandler:
         self.__control_base.corrector.enableCorrection()
         enter_dist = self.__control_base.machine.getDistance()
         while True:
-            self.__tickForExit()
+            self.__tickForStateChange()
             self.__follower.tickForLane(thick_lines=True)
             self.__obstacler.tickForObstacle(self.HIGHWAY_SPEED)
             sign = self.__control_base.object_detector.getSign()
@@ -75,7 +75,7 @@ class HighwayHandler:
             last_steering = self.__follower.getLastSteering()
             self.__transient.performTransient(last_steering, self.EXIT_STEER)
             while True:
-                self.__tickForExit()
+                self.__tickForStateChange()
                 self.__obstacler.tickForObstacle()
                 passed_dist = self.__control_base.machine.getDistance() - detect_dist
                 if passed_dist >= self.LANE_SWITCH_DIST:
@@ -83,10 +83,12 @@ class HighwayHandler:
                     break
         self.__control_base.corrector.enableCorrection()
 
-    def __tickForExit(self):
+    def __tickForStateChange(self):
         if self.__control_base.is_stop_signal():
             self.__del__()
             self.__control_base.call_exit_handler()
+        elif self.__control_base.is_pause_signal():
+            self.__control_base.manual_control_loop()
 
     def __del__(self):
         del self.__obstacler

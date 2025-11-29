@@ -54,6 +54,7 @@ class Operator:
         self.__follower.restartFollowing()
 
     def tickForOperation(self):
+        self.__tickForStateChange()
         self.__follower.tickForLane(opt_block=self.__stop_line)
         self.__obstacler.tickForObstacle()
         self.__obstacler.processTunnelState()
@@ -142,7 +143,7 @@ class Operator:
     def __blockForGreen(self, color):
         self.__aligner.restartAligning(self.INTERS_BACKW_SPEED)
         while color != 'Green':
-            self.__tickForExit()
+            self.__tickForStateChange()
             self.__follower.tickForStopLine()
             sign = self.__control_base.object_detector.getSign()
             color = self.__control_base.object_detector.getLightColor()
@@ -165,7 +166,7 @@ class Operator:
         if stop_line_level is not None and stop_line_level > self.STOP_LINE_REL_DIST:
             self.__follower.restartFollowing(self.STOP_RECOVERY_SPEED)
             while stop_line_level < self.STOP_LINE_REL_DIST:
-                self.__tickForExit()
+                self.__tickForStateChange()
                 self.__follower.tickForLane(opt_block=True)
                 self.__follower.tickForStopLine()
                 stop_line_level = self.__control_base.stop_detector.getStopLineLevel()
@@ -174,7 +175,7 @@ class Operator:
         light_detected = False
         while True:
             sleep(self.UPD_PER)
-            self.__tickForExit()
+            self.__tickForStateChange()
             sign = self.__control_base.object_detector.getSign()
             color = self.__control_base.object_detector.getLightColor()
             if sign == 'Light' and not light_detected:
@@ -191,7 +192,7 @@ class Operator:
         self.__aligner.restartAligning()
         while True:
             sleep(self.UPD_PER)
-            self.__tickForExit()
+            self.__tickForStateChange()
             self.__aligner.tickForAlign()
             self.__obstacler.tickForObstacle()
             curr_dist = self.__aligner.getPassedDistance()
@@ -203,6 +204,8 @@ class Operator:
         self.__control_base.lane_tracker.resetLines()
         self.__control_base.stop_detector.resetStopLine()
 
-    def __tickForExit(self):
+    def __tickForStateChange(self):
         if self.__control_base.is_stop_signal():
             self.__control_base.call_exit_handler()
+        elif self.__control_base.is_pause_signal():
+            self.__control_base.manual_control_loop()

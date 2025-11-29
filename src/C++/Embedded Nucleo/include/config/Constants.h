@@ -18,7 +18,7 @@
 #define CAR_MIN_SPEED 5
 
 #define TURN_CONV_COEF 0.68
-#define SPEED_CONV_COEF 0.0182
+#define SPEED_CONV_COEF 0.019
 #define VOLT_CONV_COEF 8.92
 
 #define BAT_LVL_FILT_COEF 0.25

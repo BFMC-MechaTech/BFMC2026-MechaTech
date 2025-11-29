@@ -43,16 +43,20 @@ void processMode(int8_t mode) {
     if (mode == prev_mode) return;
     switch(mode) {
         case MANUAL:
+            manual = true;
+        case LINEAR:
             kp_steer = 1;
             ki_steer = kd_steer = 0;
             break;
         case LANE_PID:
+            manual = false;
             kp_steer = KP_LANE;
             ki_steer = KI_LANE;
             kd_steer = KD_LANE;
             steering.reset();
             break;
         case HEADING_PID:
+            manual = false;
             kp_steer = KP_HEADING;
             ki_steer = KI_HEADING;
             kd_steer = KD_HEADING;

@@ -35,6 +35,7 @@ Servo servo;
 
 int8_t readings[11];
 int8_t speed_target_setpoint;
+bool manual = false;
 QueueHandle_t command_queue;
 SemaphoreHandle_t readings_lock, setpoint_lock;
 TaskHandle_t beeping_task = NULL;

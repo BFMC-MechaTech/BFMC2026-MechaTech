@@ -52,7 +52,7 @@ void updateSpeeding(void*) {
             setpoint = speed_target_setpoint;
             xSemaphoreGive(setpoint_lock);
         }
-        updateTransientSetpoint(setpoint, &transient_setpoint);
+        updateTransientSetpoint(manual, setpoint, &transient_setpoint);
         adjustSpeeding(transient_setpoint, speed);
         if (xSemaphoreTake(readings_lock, portMAX_DELAY)) {
             speed = (abs(speed) < CAR_MIN_SPEED) ? 0 : speed;

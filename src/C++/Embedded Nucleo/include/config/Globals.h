@@ -50,6 +50,7 @@ extern Servo servo;
 extern float kp_steer, ki_steer, kd_steer;
 extern int8_t readings[11];
 extern int8_t speed_target_setpoint;
+extern bool manual;
 
 extern QueueHandle_t command_queue;
 extern SemaphoreHandle_t readings_lock, setpoint_lock;

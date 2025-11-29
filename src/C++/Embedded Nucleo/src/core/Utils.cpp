@@ -52,12 +52,12 @@ int16_t interpolateSpeed(int8_t speed_setpoint) {
     return 0;
 }
 
-void updateTransientSetpoint(int8_t target_setpoint, int8_t* current_setpoint) {
+void updateTransientSetpoint(bool manual, int8_t target_setpoint, int8_t* current_setpoint) {
     if (target_setpoint == 0) {
         *current_setpoint = 0;
         return;
     }
-    if ((*current_setpoint == 0) ||
+    if ((*current_setpoint == 0) || manual ||
         ((*current_setpoint ^ target_setpoint) < 0)) {
         *current_setpoint = target_setpoint;
         return;

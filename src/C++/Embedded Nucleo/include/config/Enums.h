@@ -3,6 +3,7 @@
 
 enum control_modes {
     MANUAL,
+    LINEAR,
     LANE_PID,
     HEADING_PID,
     RESET_PID

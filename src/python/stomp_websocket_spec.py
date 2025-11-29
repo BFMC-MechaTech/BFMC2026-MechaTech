@@ -196,4 +196,4 @@ def udp_sniffer():
         sock.close()
 
 if __name__ == "__main__":
-    send_image_spec()
+    listen_data_spec()

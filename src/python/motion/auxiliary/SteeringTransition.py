@@ -16,7 +16,7 @@ class SteeringTransient:
         self.__steerings = []
 
     def performTransient(self, init_steering, final_steering, speed=CITY_SPEED, trans_dist=MAX_TRANS_DIST):
-        self.__control_base.nucleo.setControlMode(ControlModes.MANUAL)
+        self.__control_base.nucleo.setControlMode(ControlModes.LINEAR)
         self.__computeTransient(init_steering, final_steering, speed, trans_dist)
         self.__control_base.logger.debug('Performing steering transient')
         for steering in self.__steerings:

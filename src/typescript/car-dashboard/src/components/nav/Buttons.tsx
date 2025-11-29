@@ -13,6 +13,7 @@ interface ButtonsDisplayProps {
 const ButtonsDisplay: React.FC<ButtonsDisplayProps> = ({ className }) => {
   const stompClient = useStompClientContext()?.stompClient;
   const [mode, setMode] = useState<"IDLE" | "RUNNING" | "PAUSED">("IDLE");
+  const [showPostStartStop, setShowPostStartStop] = useState<boolean>(false);
   const { updateCanvas } = useMapContext();
   const { start, pause, resume, stop } = useTimer();
 
@@ -40,38 +41,58 @@ const ButtonsDisplay: React.FC<ButtonsDisplayProps> = ({ className }) => {
   return (
     <div className={className}>
       {mode === "IDLE" && (
-        <CurcularButton
-          animationClassName="w-[100px] h-[100px] absolute"
-          buttonClassName="bg-[#73A292]"
-          onClick={() => {
-            handleButtonClick("START");
-            updateCanvas(true);
-            start();
-          }}
-          title="START"
-        />
+        <div className="relative w-[100px] h-[100px] flex items-center justify-center m-2">
+          <CurcularButton
+            animationClassName="w-[100px] h-[100px]"
+            buttonClassName="bg-[#73A292]"
+            onClick={() => {
+              handleButtonClick("START");
+              updateCanvas(true);
+              start();
+              setShowPostStartStop(true);
+            }}
+            title="START"
+          />
+        </div>
       )}
       {mode === "PAUSED" && (
-        <CurcularButton
-          animationClassName="w-[100px] h-[100px] absolute"
-          buttonClassName="bg-[#73A292]"
-          onClick={() => {
-            handleButtonClick("RESUME");
-            resume();
-          }}
-          title="RESUME"
-        />
+        <div className="relative w-[100px] h-[100px] flex items-center justify-center m-2">
+          <CurcularButton
+            animationClassName="w-[100px] h-[100px]"
+            buttonClassName="bg-[#73A292]"
+            onClick={() => {
+              handleButtonClick("RESUME");
+              resume();
+            }}
+            title="RESUME"
+          />
+        </div>
       )}
       {mode === "RUNNING" && (
-        <CurcularButton
-          animationClassName="w-[100px] h-[100px] absolute"
-          buttonClassName="bg-[#D32F2F]"
-          onClick={() => {
-            handleButtonClick("PAUSE");
-            pause();
-          }}
-          title="PAUSE"
-        />
+        <div className="relative w-[100px] h-[100px] flex items-center justify-center m-2">
+          <CurcularButton
+            animationClassName="w-[100px] h-[100px]"
+            buttonClassName="bg-[#D32F2F]"
+            onClick={() => {
+              handleButtonClick("PAUSE");
+              pause();
+            }}
+            title="PAUSE"
+          />
+        </div>
+      )}
+      {showPostStartStop && (
+        <div className="relative w-[100px] h-[100px] flex items-center justify-center m-2">
+          <CurcularButton
+            animationClassName="w-[100px] h-[100px]"
+            buttonClassName="bg-[#D32F2F]"
+            onClick={() => {
+              handleButtonClick("STOP");
+              setShowPostStartStop(false);
+            }}
+            title="STOP"
+          />
+        </div>
       )}
     </div>
   );

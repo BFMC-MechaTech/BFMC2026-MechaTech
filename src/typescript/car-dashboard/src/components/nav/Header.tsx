@@ -15,7 +15,7 @@ function Header() {
     <header className={`w-full`}>
       <nav className="container flex items-center justify-between py-2 px-4">
         <div className="flex items-center justify-start w-1/3 gap-12">
-          <ButtonsDisplay className="relative w-[100px] h-[100px] flex items-center justify-center" />
+          <ButtonsDisplay className="relative w-[200px] h-[100px] flex items-center justify-center" />
           <Timer/>
           {currentPage === "logs" ?
             <DownloadButton/> :

@@ -133,12 +133,12 @@ def send_sensors_spec():
                 ws.send_message(Sensor(e, random.randint(0, 90)), "/app/sensors/create")
 
 def listen_data_spec():
-    destination = "/topic/buttons"
+    destination = "/topic/buttons/control"
     ws = StompWebsocketClient()
     ws.subscribe(destination, lambda x: print(x))
     print("operation started")
     i = 0
-    while i < 2:
+    while i < 10:
         i += 1
         sleep(1)
     print("operation done")

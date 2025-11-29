@@ -67,7 +67,7 @@ class OvertakeHandler:
 
     def __verifySafePosition(self, speed):
         risk = self.__obstacler.evaluateFrontRisk()
-        self.__control_base.nucleo.setControlMode(ControlModes.MANUAL)
+        self.__control_base.nucleo.setControlMode(ControlModes.LINEAR)
         if risk > self.MAX_SAFE_RISK:
             self.__control_base.logger.info('Too close to overtake. Adapting...')
             passive_speed_sign = 1 if speed == self.CITY_SPEED else -1

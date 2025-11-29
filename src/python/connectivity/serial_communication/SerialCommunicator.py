@@ -6,9 +6,10 @@ from time import sleep
 
 class ControlModes(Enum):
     MANUAL = 0
-    LANE_PID = 1
-    HEADING_PID = 2
-    RESET_PID = 3
+    LINEAR = 1
+    LANE_PID = 2
+    HEADING_PID = 3
+    RESET_PID = 4
 
 class BeepingModes(Enum):
     IDLE = 0
@@ -97,6 +98,10 @@ class SerialCommunicator:
         self.__logger.debug(f'Control mode: {control_mode.name}')
         with self.__send_lock:
             self.__command_data[CommandMetrics.CONTROL_MODE.value] = control_mode.value
+
+    def getControlMode(self) -> ControlModes:
+        with self.__send_lock:
+            return self.__command_data[CommandMetrics.CONTROL_MODE]
 
     def startReceiving(self):
         self.__logger.debug('Reading receiving thread started')

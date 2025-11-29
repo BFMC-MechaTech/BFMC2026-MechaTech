@@ -45,7 +45,7 @@ class Roundabout:
         self.__aligner.restartAligning()
         while True:
             sleep(self.UPD_PER)
-            self.__tickForExit()
+            self.__tickForStateChange()
             self.__aligner.tickForAlign()
             self.__obstacler.tickForObstacle()
             curr_dist = self.__aligner.getPassedDistance()
@@ -63,7 +63,7 @@ class Roundabout:
     def __blockForMathingExit(self, exit: Exits):
         self.__follower.restartFollowing()
         while True:
-            self.__tickForExit()
+            self.__tickForStateChange()
             self.__obstacler.tickForObstacle()
             self.__follower.tickForLane('left', self.BIAS_STEER, self.LEAN_STEER, True)
             curr_exit = self.__control_base.exits_tracker.getExitsCount()
@@ -80,17 +80,19 @@ class Roundabout:
     def __fixedSteeringWait(self, thres_dist, steering):
         detect_dist = self.__control_base.machine.getDistance()
         while True:
-            self.__tickForExit()
+            self.__tickForStateChange()
             self.__obstacler.tickForObstacle()
             passed_dist = self.__control_base.machine.getDistance() - detect_dist
             self.__control_base.augmentator.trigChevrons(passed_dist, steering)
             if passed_dist >= thres_dist:
                 return
 
-    def __tickForExit(self):
+    def __tickForStateChange(self):
         if self.__control_base.is_stop_signal():
             self.__del__()
             self.__control_base.call_exit_handler()
+        elif self.__control_base.is_pause_signal():
+            self.__control_base.manual_control_loop()
 
     def __del__(self):
         del self.__obstacler

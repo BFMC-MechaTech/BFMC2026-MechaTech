@@ -1,5 +1,4 @@
 from connectivity.serial_communication.SerialCommunicator import ControlModes
-from auxiliary.ControlBase import ControlBase
 from enum import Enum
 
 
@@ -10,15 +9,15 @@ class ControlKeys(Enum):
     RIGHT = 3
 
 
-class CarController:
-    MAX_SPEED = 35
-    MAX_SPEED_REV = -15
+class ManualController:
+    MAX_SPEED = 45
+    MAX_SPEED_REV = -25
     MAX_STEERING = 100
-    SPEED_STEP = 2
-    STEERING_STEP = 15
+    SPEED_STEP = 3
+    STEERING_STEP = 8
 
-    def __init__(self, logger):
-        self.__control_base = ControlBase()
+    def __init__(self, control_base, logger):
+        self.__control_base = control_base
         self.__logger = logger
         self.__speed = 0
         self.__steering = 0
@@ -38,8 +37,10 @@ class CarController:
 
     def enableManualControl(self):
         self.__last_speed = self.__control_base.nucleo.getSpeedSetpoint()
-        self.__last_control_mode = self.__control_base.nucleo.getControlMode()
+        self.__last_control_mode = ControlModes(self.__control_base.nucleo.getControlMode())
         self.__control_base.nucleo.setControlMode(ControlModes.MANUAL)
+        self.__control_base.nucleo.setSpeedSetpoint(0)
+        self.__control_base.nucleo.sendCommand()
         self.__logger.info('Manual control enabled')
 
     def enableAutonomousNavigation(self):

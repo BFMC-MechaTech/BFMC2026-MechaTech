@@ -119,7 +119,7 @@ class ParkingMaster:
     def __executeStage1(self):
         park_start_dist = self.__control_base.machine.getDistance()
         while True:
-            self.__tickForExit()
+            self.__tickForStateChange()
             self.__follower.tickForLane()
             self.__obstacler.tickForObstacle(self.PARKING_ZONE_SPEED)
             curr_dist = self.__control_base.machine.getDistance()
@@ -135,7 +135,7 @@ class ParkingMaster:
         start_dist = self.__control_base.machine.getDistance()
         while True:
             sleep(self.UPD_PER)
-            self.__tickForExit()
+            self.__tickForStateChange()
             rear_dist = self.__control_base.nucleo.getReadings('rear distance')
             passed_dist = self.__control_base.machine.getDistance() - start_dist
             steering = self.__computeSteeringAngle(passed_dist)
@@ -152,7 +152,7 @@ class ParkingMaster:
     def __executeStage3(self):
         self.__follower.restartFollowing(self.PARKING_SPEED)
         while True:
-            self.__tickForExit()
+            self.__tickForStateChange()
             self.__follower.tickForLane()
             self.__follower.tickForStopLine()
             front_risk = self.__obstacler.evaluateFrontRisk()
@@ -168,7 +168,7 @@ class ParkingMaster:
         start_dist = self.__control_base.machine.getDistance()
         while True:
             sleep(self.UPD_PER)
-            self.__tickForExit()
+            self.__tickForStateChange()
             curr_dist = self.__control_base.machine.getDistance() - start_dist
             steering = self.__computeSteeringAngle(self.EXIT_TRAJECT_STEP_DIST - curr_dist)
             self.__control_base.nucleo.sendCommand(steering)
@@ -193,7 +193,7 @@ class ParkingMaster:
         last_position = self.__control_base.machine.getDistance()
         while True:
             sleep(self.UPD_PER)
-            self.__tickForExit()
+            self.__tickForStateChange()
             curr_dist = self.__control_base.machine.getDistance() - last_position + self.RECOVERY_BIAS
             steering = self.__computeSteeringAngle(self.__passed_dist - curr_dist)
             self.__control_base.nucleo.sendCommand(steering)
@@ -201,16 +201,18 @@ class ParkingMaster:
                 self.__control_base.corrector.enableCorrection()
                 return False
 
-    def __tickForExit(self):
+    def __tickForStateChange(self):
         if self.__control_base.is_stop_signal():
             self.__del__()
             self.__control_base.call_exit_handler()
+        elif self.__control_base.is_pause_signal():
+            self.__control_base.manual_control_loop()
 
     def __smartWait(self, period):
         wait_start = time()
         while time() - wait_start < period:
             sleep(self.UPD_PER)
-            self.__tickForExit()
+            self.__tickForStateChange()
 
     def __fullStop(self):
         self.__control_base.nucleo.setControlMode(ControlModes.LINEAR)

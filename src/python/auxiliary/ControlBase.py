@@ -1,3 +1,4 @@
+from auxiliary.ManualControl import ManualController, ControlKeys
 from auxiliary.KinematicModel import KinematicModel
 from auxiliary.PositionCorrection import PositionCorrector
 from perception.FrameFactory import FrameFactory
@@ -9,10 +10,13 @@ from perception.object_detection.ObjectDetection import ObjectsDetector
 from connectivity.logger.logger import Logger
 from connectivity.serial_communication.SerialCommunicator import SerialCommunicator
 from connectivity.server_communication.bosch_server_communication.tcp_client import TcpClient
+from threading import Lock
+from time import sleep
 import sys
 
 
 class ControlBase:
+    CONTROL_LOOP_PER = 0.025
     __INSTANCE = None
 
     def __new__(cls):
@@ -32,6 +36,7 @@ class ControlBase:
         self.logger = Logger(client)
         self.camera = FrameFactory(self.logger, client)
         self.nucleo = SerialCommunicator(uart_port, self.logger)
+        self.manual_controller = ManualController(self, self.logger)
         self.machine = KinematicModel(self.nucleo, self.logger)
         self.corrector = PositionCorrector(self.machine, self.logger)
         self.lane_tracker = LaneTracker(self.camera.getLaneROIShape(),
@@ -44,6 +49,7 @@ class ControlBase:
         self.exits_tracker = ExitsTracker(self.camera.getLaneROIShape(), self.logger)
         self.augmentator = Augmentator(self.camera, self.object_detector, self.logger)
         self.client = TcpClient(self.logger)
+        self.__control_process_lock = Lock()
 
     def call_exit_handler(self):
         self.machine.stopStateMachine()
@@ -73,13 +79,26 @@ class ControlBase:
     def set_control_signal(self, value):
         control_signal = value.get("keys", [])
         for key in control_signal:
-            if key == "W":
-                self.__control_keys.append(ControlKeys.FORWARD)
-            elif key == "A":
-                self.__control_keys.append(ControlKeys.LEFT)
-            elif key == "S":
-                self.__control_keys.append(ControlKeys.BACKWARD)
-            elif key == "D":
-                self.__control_keys.append(ControlKeys.RIGHT)
-            else:
-                self.__control_keys = control_signal
+            with self.__control_process_lock:
+                if key == "W":
+                    self.__control_keys.append(ControlKeys.FORWARD)
+                elif key == "A":
+                    self.__control_keys.append(ControlKeys.LEFT)
+                elif key == "S":
+                    self.__control_keys.append(ControlKeys.BACKWARD)
+                elif key == "D":
+                    self.__control_keys.append(ControlKeys.RIGHT)
+            sleep(self.CONTROL_LOOP_PER)
+            with self.__control_process_lock:
+                self.__control_keys = []
+
+    def manual_control_loop(self):
+        self.manual_controller.enableManualControl()
+        while self.is_pause_signal():
+            with self.__control_process_lock:
+                control_keys = self.__control_keys.copy()
+            self.manual_controller.updateCommands(control_keys)
+            if self.is_stop_signal():
+                self.call_exit_handler()
+            sleep(self.CONTROL_LOOP_PER)
+        self.manual_controller.enableAutonomousNavigation()

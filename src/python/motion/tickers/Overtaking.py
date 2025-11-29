@@ -85,7 +85,7 @@ class OvertakeHandler:
         self.__control_base.logger.info('Lane following')
         init_dist = self.__control_base.machine.getDistance()
         while True:
-            self.__tickForExit()
+            self.__tickForStateChange()
             self.__follower.tickForLane(adherence='right')
             passed_dist = self.__control_base.machine.getDistance() - init_dist
             right_dist = self.__control_base.nucleo.getReadings('right distance')
@@ -126,7 +126,7 @@ class OvertakeHandler:
 
     def __fixedSteeringObserve(self, steering, highway):
         while True:
-            self.__tickForExit()
+            self.__tickForStateChange()
             lane_frame = self.__control_base.camera.generateLaneFrame()
             self.__control_base.lane_tracker.resetSticking(True)
             self.__control_base.lane_tracker.computeRawSteering(lane_frame, thick_lines=highway)
@@ -139,10 +139,12 @@ class OvertakeHandler:
                 self.__control_base.logger.debug('Matching lane found')
                 return
 
-    def __tickForExit(self):
+    def __tickForStateChange(self):
         if self.__control_base.is_stop_signal():
             self.__del__()
             self.__control_base.call_exit_handler()
+        elif self.__control_base.is_pause_signal():
+            self.__control_base.manual_control_loop()
 
     def __del__(self):
         del self.__obstacler

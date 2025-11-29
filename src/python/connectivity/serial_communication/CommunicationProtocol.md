@@ -7,14 +7,15 @@
 - **Index 1:** `[-60, 60]` - Speed setpoint, _cm/s_
 
 - **Index 2:** `[0, 3]` - Steering control mode / Action
+    `0, MANUAL`-  Manual steering and direct speed control
 
-    `0, MANUAL`-  Manual steering control
+    `1, LINEAR`-  Linear steering control
 
-    `1, LANE_PID` - External error based PID (optimized for LaneTracking.py)
+    `2, LANE_PID` - External error based PID (optimized for LaneTracking.py)
 
-    `2, HEADING_PID` - External error based PID (optimized for KinematicModel.py heading)
+    `3, HEADING_PID` - External error based PID (optimized for KinematicModel.py heading)
 
-    `3, RESET_PID` - PID reset
+    `4, RESET_PID` - PID reset
 
 - **Index 3:** `[0, 3]` - Beeper
 

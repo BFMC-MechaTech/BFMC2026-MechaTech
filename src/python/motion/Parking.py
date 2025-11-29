@@ -130,7 +130,7 @@ class ParkingMaster:
 
     def __executeStage2(self) -> bool:
         self.__control_base.corrector.disableCorrection()
-        self.__control_base.nucleo.setControlMode(ControlModes.MANUAL)
+        self.__control_base.nucleo.setControlMode(ControlModes.LINEAR)
         self.__control_base.nucleo.setSpeedSetpoint(-self.PARKING_SPEED)
         start_dist = self.__control_base.machine.getDistance()
         while True:
@@ -213,7 +213,7 @@ class ParkingMaster:
             self.__tickForExit()
 
     def __fullStop(self):
-        self.__control_base.nucleo.setControlMode(ControlModes.MANUAL)
+        self.__control_base.nucleo.setControlMode(ControlModes.LINEAR)
         self.__control_base.nucleo.setSpeedSetpoint(0)
         self.__control_base.nucleo.sendCommand(0)
 

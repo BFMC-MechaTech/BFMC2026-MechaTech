@@ -1,6 +1,6 @@
 import math
 import threading
-import networkx as nx
+from networkx import read_graphml
 from time import sleep
 
 from auxiliary.KinematicModel import Directions
@@ -17,10 +17,12 @@ class PositionCorrector:
     def __init__(self, kinematic_model, logger):
         self.__machine = kinematic_model
         self.__logger = logger
-        self.__track_graph = nx.read_graphml('src/python/auxiliary/TrackGraph.graphml')
+        self.__track_graph = read_graphml('src/python/auxiliary/TrackGraph.graphml')
         self.__prev_node = None
 
+        self.__new_node_callback = None
         self.__correction_thread = threading.Thread(target=self.__updatePositionCorrection)
+        self.__enable_lock = threading.Lock()
         self.__corrector_running = True
         self.__correction_enabled = True
 
@@ -41,13 +43,21 @@ class PositionCorrector:
     def enableCorrection(self, fix_approach=False):
         self.__last_pos_update = self.__machine.getDistance()
         self.__force_approach = fix_approach
-        self.__correction_enabled = True
+        with self.__enable_lock:
+            self.__correction_enabled = True
+        self.__logger.debug('Position correction enabled')
 
     def disableCorrection(self):
-        self.__correction_enabled = False
+        with self.__enable_lock:
+            self.__correction_enabled = False
+        self.__logger.debug('Position correction disabled')
+
+    def setNodeChangeListener(self, callback_function):
+        self.__new_node_callback = callback_function
 
     def correctAtHighway(self, entering=True):
-        self.__correction_enabled = False
+        with self.__enable_lock:
+            self.__correction_enabled = False
         direction = self.__machine.getDirection()
         nodes = {
             Directions.WEST: ('399', '461'),
@@ -59,15 +69,23 @@ class PositionCorrector:
             self.__machine.injectCoordinates(self.__getNodeCoordinates(node_id))
 
     def __updatePositionCorrection(self):
+        last_notified_node = None
         while self.__corrector_running:
             sleep(self.UPD_PER)
-            if self.__correction_enabled:
+            with self.__enable_lock:
+                enabled = self.__correction_enabled
+            if enabled:
                 curr_distance = self.__machine.getDistance()
                 if curr_distance - self.__last_pos_update > self.CORR_UPD_DIST_PER:
                     x, y = self.__machine.getPosition()
                     heading = self.__machine.getRawHeading()
                     self.__machine.injectCoordinates(self.__correctPosition(x, y, heading, curr_distance))
                     self.__last_pos_update = curr_distance
+
+                    if self.__prev_node is not None and self.__prev_node != last_notified_node:
+                        last_notified_node = self.__prev_node
+                        if self.__new_node_callback is not None:
+                            self.__new_node_callback(last_notified_node)
 
     def __correctPosition(self, x, y, heading, curr_distance) -> tuple:
         if self.__forced_node is not None:
@@ -88,14 +106,14 @@ class PositionCorrector:
         if self.__prev_node is None:
             self.__prev_node = self.__findClosestNode(x, y)
 
-        successors = list(self.__track_graph.successors(self.__prev_node))
+        successors = self.__successors(self.__prev_node)
         if not successors:
             return self.__prev_node, 0
 
         best_node, best_heading_error = self.__selectBestNode(successors, x, y, heading, self.__prev_node)
         if not self.__isPointOnSegment(x, y, best_node):
             closest_node = self.__findClosestNode(x, y)
-            successors = list(self.__track_graph.successors(closest_node))
+            successors = self.__successors(closest_node)
             if successors:
                 best_node, best_heading_error = self.__selectBestNode(successors, x, y, heading, closest_node)
                 self.__prev_node = closest_node
@@ -154,6 +172,9 @@ class PositionCorrector:
     def __distanceToNode(self, x, y, node) -> float:
         node_x, node_y = self.__getNodeCoordinates(node)
         return math.hypot(x - node_x, y - node_y)
+
+    def __successors(self, node):
+        return list(self.__track_graph.successors(node))
 
     @staticmethod
     def findAngleDiff(a, b) -> float:

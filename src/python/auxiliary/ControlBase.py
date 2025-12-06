@@ -1,6 +1,7 @@
 from auxiliary.ManualControl import ManualController, ControlKeys
 from auxiliary.KinematicModel import KinematicModel
 from auxiliary.PositionCorrection import PositionCorrector
+from auxiliary.SpeedOptimization import SpeedOptimizer
 from perception.FrameFactory import FrameFactory
 from perception.FrameAugmentation import Augmentator
 from perception.lane_tracking.LaneTracking import LaneTracker
@@ -39,6 +40,7 @@ class ControlBase:
         self.manual_controller = ManualController(self, self.logger)
         self.machine = KinematicModel(self.nucleo, self.logger)
         self.corrector = PositionCorrector(self.machine, self.logger)
+        self.optimizer = SpeedOptimizer(self.nucleo, self.corrector, self.logger)
         self.lane_tracker = LaneTracker(self.camera.getLaneROIShape(),
                                         self.camera.getLaneROI(),
                                         self.logger)

@@ -85,10 +85,13 @@ void broadcastReadings(void*) {
     TickType_t last_wakeup = xTaskGetTickCount();
     for (;;) {
         if (xSemaphoreTake(readings_lock, portMAX_DELAY)) {
-            for (int8_t i = 0; i < sizeof(readings); i++) {
+            uint8_t checksum = 0;
+            for (uint8_t i = 0; i < sizeof(readings); i++) {
                 Serial.print(readings[i]);
                 if (i < sizeof(readings) - 1) Serial.print(",");
+                checksum ^= (uint8_t)readings[i];
             }
+            Serial.print(","); Serial.print(checksum);
             Serial.println(";");
             xSemaphoreGive(readings_lock);
         }

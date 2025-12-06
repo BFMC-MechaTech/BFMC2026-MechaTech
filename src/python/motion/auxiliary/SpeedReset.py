@@ -14,6 +14,7 @@ class SpeedResetByDistance:
         self.__reset_speed = reset_speed
 
         self.__start_dist = self.__control_base.machine.getDistance()
+        self.__control_base.optimizer.disableSpeedOptimization()
         self.__control_base.nucleo.setSpeedSetpoint(set_speed)
         Thread(target=self.__tickReset, daemon=True).start()
 
@@ -23,4 +24,5 @@ class SpeedResetByDistance:
             curr_dist = self.__control_base.machine.getDistance()
             if curr_dist - self.__start_dist >= self.__reset_distance:
                 self.__control_base.nucleo.setSpeedSetpoint(self.__reset_speed)
+                self.__control_base.optimizer.enableSpeedOptimization()
                 return

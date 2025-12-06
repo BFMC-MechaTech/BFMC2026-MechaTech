@@ -17,6 +17,7 @@ class Exits(Enum):
 
 class Roundabout:
     UPD_PER = 0.025
+    CITY_SPEED = 25
 
     INIT_ALN_DIST = 0.34
     ENTER_DIST = 0.35
@@ -36,10 +37,13 @@ class Roundabout:
         self.__transient = SteeringTransient(self.__obstacler)
 
     def passRoundabout(self, exit: Exits):
+        self.__control_base.optimizer.disableSpeedOptimization()
+        self.__control_base.nucleo.setSpeedSetpoint(self.CITY_SPEED)
         self.__executeAlignStage(self.INIT_ALN_DIST)
         self.__executeEnteringStage()
         self.__blockForMathingExit(exit)
         self.__executeExitingStage()
+        self.__control_base.optimizer.enableSpeedOptimization()
 
     def __executeAlignStage(self, thres_dist):
         self.__aligner.restartAligning()

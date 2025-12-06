@@ -128,9 +128,10 @@ class Operator:
         if sign == 'Parking' and not self.__parking_zone_passed:
             self.__control_base.logger.info(f'Sign detected: {sign}')
             if self.__parking_succeeded:
-                self.__control_base.nucleo.setSpeedSetpoint(self.CITY_SPEED)
+                self.__control_base.optimizer.enableSpeedOptimization()
                 self.__parking_zone_passed = True
                 return
+            self.__control_base.optimizer.disableSpeedOptimization()
             parker = ParkingMaster()
             while not self.__control_base.is_stop_signal():
                 if parker.tickForSpot() and parker.executeManeuver():
@@ -141,6 +142,7 @@ class Operator:
             HighwayHandler().passHighway()
 
     def __blockForGreen(self, color):
+        self.__control_base.optimizer.disableSpeedOptimization()
         self.__aligner.restartAligning(self.INTERS_BACKW_SPEED)
         while color != 'Green':
             self.__tickForStateChange()
@@ -170,6 +172,7 @@ class Operator:
                 self.__follower.tickForLane(opt_block=True)
                 self.__follower.tickForStopLine()
                 stop_line_level = self.__control_base.stop_detector.getStopLineLevel()
+        self.__control_base.optimizer.enableSpeedOptimization()
 
     def __handleLightStart(self):
         light_detected = False

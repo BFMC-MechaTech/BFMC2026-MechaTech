@@ -6,7 +6,7 @@ from motion.auxiliary.SteeringTransition import SteeringTransient
 
 
 class HighwayHandler:
-    HIGHWAY_SPEED = 35
+    HIGHWAY_SPEED = 40
     CITY_SPEED = 25
 
     OVERTAKE_START_SAFE_DIST = 6.15
@@ -36,6 +36,7 @@ class HighwayHandler:
     def __executeEntryStage(self):
         self.__control_base.logger.info('Entering...')
         self.__control_base.corrector.correctAtHighway()
+        self.__control_base.optimizer.disableSpeedOptimization()
         detect_dist = self.__control_base.machine.getDistance()
         while True:
             self.__tickForStateChange()
@@ -82,6 +83,7 @@ class HighwayHandler:
                     self.__follower.restartFollowing(None)
                     break
         self.__control_base.corrector.enableCorrection()
+        self.__control_base.optimizer.enableSpeedOptimization()
 
     def __tickForStateChange(self):
         if self.__control_base.is_stop_signal():

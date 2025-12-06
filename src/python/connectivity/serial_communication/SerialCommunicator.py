@@ -2,6 +2,7 @@ import serial
 import threading
 from enum import Enum
 from time import sleep
+from functools import reduce
 
 
 class ControlModes(Enum):
@@ -137,9 +138,11 @@ class SerialCommunicator:
         if self.__ser.in_waiting:
             try:
                 data = self.__ser.read_until(b';').decode().strip(';')
-                values = [int(x) for x in data.split(',')]
-                if len(values) == len(self.__received_data):
-                    return values
+                nums = [int(x) for x in data.split(',')]
+                if len(nums) == len(self.__received_data) + 1:
+                    values, checksum = nums[:-1], nums[-1]
+                    if checksum == reduce(lambda a,b: a ^ (b & 0xFF), values, 0):
+                        return values
             except ValueError:
                 return None
         return None

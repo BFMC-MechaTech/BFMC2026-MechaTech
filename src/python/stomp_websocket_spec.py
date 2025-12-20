@@ -195,5 +195,10 @@ def udp_sniffer():
     finally:
         sock.close()
 
+def logger_with_debug_spec():
+    ws = StompWebsocketClient()
+    logger = Logger(ws)
+    logger.info("Hello, world!")
+
 if __name__ == "__main__":
-    listen_data_spec()
+    send_log_spec()

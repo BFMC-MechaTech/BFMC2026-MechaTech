@@ -5,7 +5,7 @@ import pyrealsense2
 from time import time
 
 
-class FrameFactory():
+class FrameFactory:
     LANE_ROI = (0, 365, 1280, 635)
     LANE_ROI_NEW_WIDTH = 250
     LANE_ROI_NEW_HEIGHT = round((LANE_ROI[3] - LANE_ROI[1]) * LANE_ROI_NEW_WIDTH /

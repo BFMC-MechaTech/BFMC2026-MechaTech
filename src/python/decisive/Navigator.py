@@ -8,48 +8,16 @@ from motion.Roundabout import Exits
 
 class Navigator:
 
-    STARTING_POINT = 'start'
-    FULL_PATH = (
-        (Turns.FORWARD, 0),
-        (None, 1),
-        (Turns.RIGHT_TURN, 4),
-        (Turns.RIGHT_TURN, 6),
-        (Turns.RIGHT_TURN, 8),
-        (Turns.LEFT_TURN, 10),
-        (Turns.RIGHT_TURN, 15),
-        (Turns.LEFT_TURN, 18),
-        (Turns.FORWARD, 25),
-        (Turns.RIGHT_TURN, 37),
-        (Turns.RIGHT_TURN, 35),
-        (Turns.LEFT_TURN, 29),
-        (Turns.LEFT_TURN, 24),
-        (Turns.LEFT_TURN, 19),
-        (Turns.FORWARD, 23),
-        (Turns.FORWARD, 41),
-        (Turns.FORWARD, 43),
-        (None, 44),
-        (Turns.FORWARD, 0),
-        (None, 1),
-        (Turns.FORWARD, 4),
-        (None, 34),
-        (Turns.FORWARD, 33),
-        (Turns.FORWARD, 32),
-        (Turns.FORWARD, 30)
-    )
-
-    ARENA_PATH = (
-        (None, 34),
-        (Turns.RIGHT_TURN, 33),
-        (Turns.RIGHT_TURN, 17),
-        (Turns.RIGHT_TURN, 14),
-        (Turns.LEFT_TURN, 9),
-        (Turns.LEFT_TURN, 7)
+    STARTING_POINT = '8'
+    TEST_PATH = (
+        (Turns.LEFT_TURN, 30),
+        (Turns.LEFT_TURN, 37),
     )
 
     def __init__(self):
         self.__control_base = ControlBase()
         self.__logger = self.__control_base.logger
-        self.__path = self.FULL_PATH
+        self.__path = self.TEST_PATH
         self.__step = 0
 
         self.__setStartingPoint()

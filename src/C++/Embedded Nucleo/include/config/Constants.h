@@ -34,7 +34,7 @@
 #define DIST_UPD_PER 75
 #define BAT_LEVEL_UPD_PER 5000
 
-#define SPEED_RAMP_RATE_PER_S 10
+#define SPEED_RAMP_RATE_PER_S 25
 
 #define KP_LANE 0.95
 #define KI_LANE 0.35

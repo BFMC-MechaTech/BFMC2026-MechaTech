@@ -38,12 +38,14 @@ class ManualController:
     def enableManualControl(self):
         self.__last_speed = self.__control_base.nucleo.getSpeedSetpoint()
         self.__last_control_mode = ControlModes(self.__control_base.nucleo.getControlMode())
+        self.__control_base.corrector.disableCorrection()
         self.__control_base.nucleo.setControlMode(ControlModes.MANUAL)
         self.__control_base.nucleo.setSpeedSetpoint(0)
         self.__control_base.nucleo.sendCommand()
         self.__logger.info('Manual control enabled')
 
     def enableAutonomousNavigation(self):
+        self.__control_base.corrector.enableCorrection()
         self.__control_base.nucleo.setSpeedSetpoint(self.__last_speed)
         self.__control_base.nucleo.setControlMode(self.__last_control_mode)
         self.__control_base.nucleo.sendCommand()

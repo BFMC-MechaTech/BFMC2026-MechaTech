@@ -1,17 +1,16 @@
 'use client';
 
 import { useMapContext } from "@/context/mapContext";
-import { useSubscribeToTopic } from "@/hooks/useSubscribeToTopic";
 import { Coordinate } from "@/model/Coordinate";
 import useCenterCanvasResizeAlignment from "@/useLayout/useCenterCanvasResizeAlignment";
 import React, { useState, useRef, useEffect, useCallback } from "react";
+import { useLiveCoordinates } from "@/hooks/useLiveCoordinates";
+import { useTrackCoordinates } from "@/hooks/useTrackCoordinates";
+import { MAP_SCALE, METER_TO_PIXELS } from "@/constant/MapConstants";
 
 interface MapProps {
   sensorsData?: Map<string, string>;
 }
-
-const METER_TO_PIXELS = 1 / 472
-const MAP_SCALE = 1 / 3.5
 
 const MapDisplay: React.FC<MapProps> = ({ sensorsData }) => {
   const { triggerUpdate, updateCanvas } = useMapContext();
@@ -20,47 +19,16 @@ const MapDisplay: React.FC<MapProps> = ({ sensorsData }) => {
 
   const [imageSize, setImageSize] = useState({ width: 0, height: 0 });
   const [backgroundShift, setBackgroundShift] = useState<Coordinate | null>(null);
-  const [coordinates, setCoordinates] = useState<Coordinate[]>([]);
   const [displayedCoordinates, setDisplayedCoordinates] = useState<Coordinate[]>([]);
+  const { coordinates } = useLiveCoordinates();
+  const { trackCoordinates } = useTrackCoordinates();
 
   const canvasCenter = useCenterCanvasResizeAlignment(canvasRef);
 
   useEffect(() => {
-    setCoordinates([]);
     setDisplayedCoordinates([]);
     updateCanvas(false);
   }, [triggerUpdate]);
-
-  useSubscribeToTopic("/topic/coordinates", (message) => {
-    const { x, y } = JSON.parse(message.body);
-    const newCoordinate: Coordinate = {
-      x: x / METER_TO_PIXELS * MAP_SCALE,
-      y: y / METER_TO_PIXELS * MAP_SCALE
-    }
-    setCoordinates((previousCoordinates) => {
-      if (coordinates.length <= 2) return [...previousCoordinates, newCoordinate];
-
-      var previousCoordinate = previousCoordinates[previousCoordinates.length - 2];
-      var currentCoordinate = previousCoordinates[previousCoordinates.length - 1];
-      var distanceBetweenPreviousAndNew = getDistanceBetweenPoints(
-        previousCoordinate.x, previousCoordinate.y,
-        newCoordinate.x, newCoordinate.y
-      );
-      var distanceBetweenCurrentAndNew = getDistanceBetweenPoints(
-        currentCoordinate.x, currentCoordinate.y,
-        newCoordinate.x,  newCoordinate.y
-      );
-      if (distanceBetweenPreviousAndNew < distanceBetweenCurrentAndNew) {
-        return previousCoordinates;
-      }
-
-      return [...previousCoordinates, newCoordinate];
-    });
-  });
-
-  function getDistanceBetweenPoints(x1: number, y1: number, x2: number, y2: number): number {
-    return Math.hypot(x2 - x1, y2 - y1);
-  }
 
   useEffect(() => {
     const img = new Image();
@@ -110,7 +78,27 @@ const MapDisplay: React.FC<MapProps> = ({ sensorsData }) => {
       index === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
     })
     ctx.stroke();
-  }, [coordinates, canvasCenter]);
+
+    // Draw track coordinates in green when available
+    if (trackCoordinates.length >= 2) {
+      const adjustedTrackCoordinates = trackCoordinates.map(({ x, y }) => {
+        const scaledX = (x / METER_TO_PIXELS) * MAP_SCALE;
+        const scaledY = (y / METER_TO_PIXELS) * MAP_SCALE;
+        return {
+          x: zero_px_by_x + (scaledX + canvas.width / 2 - coordinates[coordinates.length - 1].x),
+          y: zero_px_by_y - (scaledY + canvas.height / 2 - coordinates[coordinates.length - 1].y),
+        };
+      });
+
+      ctx.beginPath();
+      ctx.strokeStyle = "green";
+      ctx.lineWidth = 6;
+      adjustedTrackCoordinates.forEach(({ x, y }, index) => {
+        index === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+  }, [coordinates, canvasCenter, trackCoordinates]);
 
   function deCasteljauIterative(points: Coordinate[], t: number) {
     let temp = points.map(p => ({ ...p }));

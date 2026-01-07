@@ -4,6 +4,7 @@ import cv2
 
 from connectivity.logger.logger import Logger
 from connectivity.server_communication.domain.coordinate import Coordinate
+from connectivity.server_communication.domain.coordinates import Coordinates
 from connectivity.server_communication.stomp_websocket.client import StompWebsocketClient
 from connectivity.server_communication.domain.sensor import Sensor
 from connectivity.server_communication.bosch_server_communication.tcp_client import TcpClient
@@ -80,6 +81,16 @@ def send_coordinate_data_spec():
 
         ws.send_message(data, "/app/coordinates/create")
 
+def send_track_coordinates_data_spec():
+    ws = StompWebsocketClient()
+    coordinates = []
+
+    while True:
+        sleep(0.1)
+        for i in range(random.randint(1, 10)):
+            coordinates.append(Coordinate(random.randint(0, 100), random.randint(0, 100)))
+        print(coordinates)
+        ws.send_message(Coordinates(coordinates), "/app/track/coordinates/create")
 
 def send_log_spec():
 

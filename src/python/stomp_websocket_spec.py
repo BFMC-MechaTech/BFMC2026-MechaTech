@@ -9,6 +9,8 @@ from connectivity.server_communication.stomp_websocket.client import StompWebsoc
 from connectivity.server_communication.domain.sensor import Sensor
 from connectivity.server_communication.bosch_server_communication.tcp_client import TcpClient
 import socket
+from connectivity.server_communication.domain.road_objects import RoadObject
+from connectivity.server_communication.domain.road_objects_container import RoadObjects
 
 # 3 634
 
@@ -91,6 +93,21 @@ def send_track_coordinates_data_spec():
             coordinates.append(Coordinate(random.randint(0, 100), random.randint(0, 100)))
         print(coordinates)
         ws.send_message(Coordinates(coordinates), "/app/track/coordinates/create")
+
+def send_road_objects_spec():
+    ws = StompWebsocketClient()
+    i = 0
+    while True:
+        sleep(1)
+        # Example payload with one or two objects
+        objs = []
+        objs.append(RoadObject(name="StopSign", x=1.0 + i * 0.1, y=2.0 + i * 0.1))
+        if i % 2 == 0:
+            objs.append(RoadObject(name="TrafficLight", x=1.5 + i * 0.1, y=2.5 + i * 0.1))
+        payload = RoadObjects(objs)
+        print(payload.to_json())
+        ws.send_message(payload, "/app/road-object/create")
+        i += 1
 
 def send_log_spec():
 

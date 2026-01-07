@@ -1,0 +1,10 @@
+from dataclasses import dataclass, field
+
+from connectivity.server_communication.domain.base_domain import BaseDomain
+
+
+@dataclass
+class RoadObject(BaseDomain):
+    name: str
+    x: float
+    y: float

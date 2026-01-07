@@ -3,6 +3,8 @@
 import { useMapContext } from "@/context/mapContext";
 import { useSubscribeToTopic } from "@/hooks/useSubscribeToTopic";
 import { Coordinate } from "@/model/Coordinate";
+import { RoadObject } from "@/model/RoadObject";
+import { RoadObjects } from "@/model/RoadObjects";
 import useCenterCanvasResizeAlignment from "@/useLayout/useCenterCanvasResizeAlignment";
 import React, { useState, useRef, useEffect, useCallback } from "react";
 
@@ -13,21 +15,24 @@ interface MapProps {
 const METER_TO_PIXELS = 1 / 472
 const MAP_SCALE = 1 / 3.5
 
-const MapDisplay: React.FC<MapProps> = ({ sensorsData }) => {
+const MapDisplay: React.FC<MapProps> = ({ sensorsData }: MapProps) => {
   const { triggerUpdate, updateCanvas } = useMapContext();
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const roadObjectImagesRef = useRef<Map<string, HTMLImageElement>>(new Map());
 
   const [imageSize, setImageSize] = useState({ width: 0, height: 0 });
   const [backgroundShift, setBackgroundShift] = useState<Coordinate | null>(null);
   const [coordinates, setCoordinates] = useState<Coordinate[]>([]);
   const [displayedCoordinates, setDisplayedCoordinates] = useState<Coordinate[]>([]);
+  const [roadObjects, setRoadObjects] = useState<RoadObject[]>([]);
 
   const canvasCenter = useCenterCanvasResizeAlignment(canvasRef);
 
   useEffect(() => {
     setCoordinates([]);
     setDisplayedCoordinates([]);
+    setRoadObjects([]);
     updateCanvas(false);
   }, [triggerUpdate]);
 
@@ -37,7 +42,7 @@ const MapDisplay: React.FC<MapProps> = ({ sensorsData }) => {
       x: x / METER_TO_PIXELS * MAP_SCALE,
       y: y / METER_TO_PIXELS * MAP_SCALE
     }
-    setCoordinates((previousCoordinates) => {
+    setCoordinates((previousCoordinates: Coordinate[]) => {
       if (coordinates.length <= 2) return [...previousCoordinates, newCoordinate];
 
       var previousCoordinate = previousCoordinates[previousCoordinates.length - 2];
@@ -56,6 +61,29 @@ const MapDisplay: React.FC<MapProps> = ({ sensorsData }) => {
 
       return [...previousCoordinates, newCoordinate];
     });
+  });
+
+  useSubscribeToTopic("/topic/road-object", (message) => {
+    const payload = JSON.parse(message.body) as RoadObjects;
+    const normalized: RoadObject[] = payload.roadObjects.map(({ name, x, y }) => ({
+      name,
+      x: x / METER_TO_PIXELS * MAP_SCALE,
+      y: y / METER_TO_PIXELS * MAP_SCALE
+    }));
+
+    setRoadObjects((prev: RoadObject[]) => [...prev, ...normalized]);
+
+    for (const { name } of normalized) {
+      if (!roadObjectImagesRef.current.has(name)) {
+        const img = new Image();
+        img.onload = () => {
+          // trigger a re-draw when the image is ready
+          setRoadObjects((prev: RoadObject[]) => [...prev]);
+        };
+        img.src = `/road-objects/${name}.png`;
+        roadObjectImagesRef.current.set(name, img);
+      }
+    }
   });
 
   function getDistanceBetweenPoints(x1: number, y1: number, x2: number, y2: number): number {
@@ -110,7 +138,24 @@ const MapDisplay: React.FC<MapProps> = ({ sensorsData }) => {
       index === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
     })
     ctx.stroke();
+
+    drawRoadObjects(ctx, canvas);
   }, [coordinates, canvasCenter]);
+
+  const drawRoadObjects = (ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement) => {
+    if (roadObjects.length === 0) return;
+    const last = coordinates[coordinates.length - 1] ?? { x: 0, y: 0 };
+    const zero_px_by_x = 0;
+    const zero_px_by_y = canvas.height;
+    const ICON_SIZE = 32;
+    for (const obj of roadObjects) {
+      const img = roadObjectImagesRef.current.get(obj.name);
+      if (!img || !img.complete) continue;
+      const adjustedX = zero_px_by_x + (obj.x + canvas.width / 2 - last.x);
+      const adjustedY = zero_px_by_y - (obj.y + canvas.height / 2 - last.y);
+      ctx.drawImage(img, adjustedX - ICON_SIZE / 2, adjustedY - ICON_SIZE / 2, ICON_SIZE, ICON_SIZE);
+    }
+  }
 
   function deCasteljauIterative(points: Coordinate[], t: number) {
     let temp = points.map(p => ({ ...p }));
@@ -127,7 +172,7 @@ const MapDisplay: React.FC<MapProps> = ({ sensorsData }) => {
 
   useEffect(() => {
     drawPath();
-  }, [coordinates, canvasCenter]);
+  }, [coordinates, canvasCenter, roadObjects]);
 
   useEffect(() => {
     if (coordinates.length >= 2) {

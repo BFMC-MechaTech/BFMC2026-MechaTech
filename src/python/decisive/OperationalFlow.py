@@ -1,7 +1,7 @@
 from time import sleep
 
 from auxiliary.ControlBase import ControlBase
-from decisive.Navigator import Navigator
+from decisive.Navigation import Navigator
 from motion.Intersection import Intersection
 from motion.Parking import ParkingMaster
 from motion.Roundabout import Roundabout

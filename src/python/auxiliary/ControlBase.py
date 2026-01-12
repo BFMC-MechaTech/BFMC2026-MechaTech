@@ -7,7 +7,7 @@ from perception.FrameAugmentation import Augmentator
 from perception.lane_tracking.LaneTracking import LaneTracker
 from perception.stop_line_tracking.StopLineTracking import StopLineDetector
 from perception.roundabout_exits_tracking.ExitsTracking import ExitsTracker
-from perception.object_detection.ObjectDetection import ObjectsDetector
+from perception.object_detection.ObjectDetectionProcessor import ObjectDetectionProcessor
 from connectivity.logger.logger import Logger
 from connectivity.serial_communication.SerialCommunicator import SerialCommunicator
 from connectivity.server_communication.bosch_server_communication.tcp_client import TcpClient
@@ -47,7 +47,7 @@ class ControlBase:
         self.stop_detector = StopLineDetector(self.camera.getLaneROIShape(),
                                               self.camera.getLaneROI(),
                                               self.logger)
-        self.object_detector = ObjectsDetector(self.camera, self.logger)
+        self.object_detector = ObjectDetectionProcessor(self.camera, self.logger)
         self.exits_tracker = ExitsTracker(self.camera.getLaneROIShape(), self.logger)
         self.augmentator = Augmentator(self.camera, self.object_detector, self.logger)
         self.client = TcpClient(self.logger)

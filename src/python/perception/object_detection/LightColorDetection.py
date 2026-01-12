@@ -1,7 +1,7 @@
 import cv2
 
 
-class LightColor:
+class LightColorDetector:
     FRAME_DIM = 60
     EDGE_OFFSET = FRAME_DIM // 12
     THRESHOLD = 5

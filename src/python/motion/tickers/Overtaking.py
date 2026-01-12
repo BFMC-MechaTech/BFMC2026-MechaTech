@@ -11,7 +11,8 @@ class OvertakeHandler:
     UPD_PER = 0.025
 
     SWITCH_STEER = 75
-    MAX_SAFE_RISK = 4.5
+    MIN_START_DIST = 30
+    MAX_START_RISK = 4.5
     BACKWARD_SPEED = -5
 
     CATCH_CAR_MAX_DIST = 3
@@ -67,19 +68,34 @@ class OvertakeHandler:
 
     def __verifySafePosition(self, speed):
         risk = self.__obstacler.evaluateFrontRisk()
+        distance = self.__control_base.object_detector.getObstacleDistance()
         self.__control_base.nucleo.setControlMode(ControlModes.LINEAR)
-        if risk > self.MAX_SAFE_RISK:
-            self.__control_base.logger.info('Too close to overtake. Adapting...')
-            passive_speed_sign = 1 if speed == self.CITY_SPEED else -1
-            self.__obstacler.forceRelease(passive_speed_sign * self.BACKWARD_SPEED)
-            last_steering = self.__follower.getLastSteering()
-            self.__transient.performTransient(last_steering, 0, self.BACKWARD_SPEED)
-            self.__control_base.nucleo.sendCommand()
-            while True:
-                sleep(self.UPD_PER)
-                if self.__obstacler.evaluateFrontRisk() < self.MAX_SAFE_RISK:
-                    break
+        if self.__hasDepth(distance) and distance < self.MIN_START_DIST or (
+            not self.__hasDepth(distance) and risk > self.MAX_START_RISK):
+            self.__performSafetyRetreat(speed)
+            self.__waitForEnoughSpace()
         self.__control_base.nucleo.setSpeedSetpoint(speed)
+
+    def __performSafetyRetreat(self, speed):
+        self.__control_base.logger.info('Too close to overtake. Adapting...')
+        passive_speed_sign = 1 if speed == self.CITY_SPEED else -1
+        self.__obstacler.forceRelease(passive_speed_sign * self.BACKWARD_SPEED)
+
+        last_steering = self.__follower.getLastSteering()
+        self.__transient.performTransient(last_steering, 0, self.BACKWARD_SPEED)
+        self.__control_base.nucleo.sendCommand()
+
+    def __waitForEnoughSpace(self):
+        while True:
+            sleep(self.UPD_PER)
+            if self.__hasDepth(distance):
+                distance = self.__control_base.object_detector.getObstacleDistance()
+                if distance > self.MIN_START_DIST:
+                    break
+                continue
+            risk = self.__obstacler.evaluateFrontRisk()
+            if risk < self.MAX_START_RISK:
+                break
 
     def __catchUpWithVehicle(self):
         self.__control_base.logger.info('Lane following')
@@ -146,7 +162,9 @@ class OvertakeHandler:
         elif self.__control_base.is_pause_signal():
             self.__control_base.manual_control_loop()
 
+    def __hasDepth(self, depth_distance) -> bool:
+        return depth_distance is not None
+
     def __del__(self):
-        del self.__obstacler
         del self.__follower
         del self.__transient

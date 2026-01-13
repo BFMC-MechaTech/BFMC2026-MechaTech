@@ -5,22 +5,24 @@ import { RoadObject } from "@/model/RoadObject";
 
 export function adjustPointToCanvas(
   point: Coordinate,
-  last: Coordinate | undefined,
-  canvas: HTMLCanvasElement
+  last: Coordinate,
+  width: number,
+  height: number
 ): Coordinate {
   const zero_px_by_x = 0;
-  const zero_px_by_y = canvas.height;
-  const lastCoord = last ?? { x: 0, y: 0 };
+  const zero_px_by_y = height;
+  const lastCoord = last;
   return {
-    x: zero_px_by_x + (point.x + canvas.width / 2 - lastCoord.x),
-    y: zero_px_by_y - (point.y + canvas.height / 2 - lastCoord.y),
+    x: zero_px_by_x + (point.x + width / 2 - lastCoord.x),
+    y: zero_px_by_y - (point.y + height / 2 - lastCoord.y),
   };
 }
 
 export function prepareRoadObjectsToDraw(
   roadObjects: RoadObject[],
-  canvas: HTMLCanvasElement,
-  last: Coordinate | undefined,
+  width: number,
+  height: number,
+  last: Coordinate,
   images: Map<string, HTMLImageElement>,
   iconSize: number = 32
 ): Array<{ img: HTMLImageElement; x: number; y: number; size: number }> {
@@ -28,7 +30,7 @@ export function prepareRoadObjectsToDraw(
   for (const obj of roadObjects) {
     const img = images.get(obj.name);
     if (!img || !img.complete) continue;
-    const adjusted = adjustPointToCanvas({ x: obj.x, y: obj.y }, last, canvas);
+    const adjusted = adjustPointToCanvas({ x: obj.x, y: obj.y }, last, width, height);
     prepared.push({ img, x: adjusted.x, y: adjusted.y, size: iconSize });
   }
   return prepared;
@@ -45,21 +47,21 @@ export function drawRoadObjects(
 
 export function drawSignsFrame(
   ctx: CanvasRenderingContext2D,
-  canvas: HTMLCanvasElement,
+  width: number,
+  height: number,
   coordinates: Coordinate[],
   roadObjects: RoadObject[],
   images: Map<string, HTMLImageElement>,
   iconSize: number = 32
 ): void {
-  const last = coordinates[coordinates.length - 1];
+  const last = coordinates[coordinates.length - 1] ?? { x: 0, y: 0 };
   const prepared = prepareRoadObjectsToDraw(
     roadObjects,
-    canvas,
+    width,
+    height,
     last,
     images,
     iconSize
   );
   drawRoadObjects(ctx, prepared);
 }
-
-

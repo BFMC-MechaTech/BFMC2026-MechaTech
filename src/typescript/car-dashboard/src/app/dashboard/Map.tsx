@@ -46,8 +46,8 @@ const MapDisplay: React.FC<MapProps> = ({ sensorsData }: MapProps) => {
     if (!ctx) return;
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    drawPathFrame(ctx, canvas, coordinates, displayedCoordinatesRef);
-    drawSignsFrame(ctx, canvas, coordinates, roadObjects, roadObjectImagesRef.current, 32);
+    drawPathFrame(ctx, canvas.width, canvas.height, coordinates, displayedCoordinatesRef);
+    drawSignsFrame(ctx, canvas.width, canvas.height, coordinates, roadObjects, roadObjectImagesRef.current, 32);
   }, [coordinates, canvasCenter, roadObjects]);
 
   useEffect(() => {

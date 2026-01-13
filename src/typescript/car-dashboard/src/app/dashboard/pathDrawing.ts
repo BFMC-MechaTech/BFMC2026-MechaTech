@@ -1,32 +1,44 @@
 'use client';
 
 import { Coordinate } from "@/model/Coordinate";
-import { deCasteljauIterative } from "./mapDrawing";
 import type { MutableRefObject } from "react";
 
 export function adjustPointToCanvas(
   point: Coordinate,
-  last: Coordinate | undefined,
-  canvas: HTMLCanvasElement
+  last: Coordinate,
+  width: number,
+  height: number
 ): Coordinate {
   const zero_px_by_x = 0;
-  const zero_px_by_y = canvas.height;
-  const lastCoord = last ?? { x: 0, y: 0 };
+  const zero_px_by_y = height;
+  const lastCoord = last;
   return {
-    x: zero_px_by_x + (point.x + canvas.width / 2 - lastCoord.x),
-    y: zero_px_by_y - (point.y + canvas.height / 2 - lastCoord.y),
+    x: zero_px_by_x + (point.x + width / 2 - lastCoord.x),
+    y: zero_px_by_y - (point.y + height / 2 - lastCoord.y),
   };
 }
 
 export function adjustPathCoordinates(
   coordinates: Coordinate[],
-  canvas: HTMLCanvasElement
+  width: number,
+  height: number
 ): Coordinate[] {
   if (coordinates.length === 0) return [];
-  const last = coordinates[coordinates.length - 1];
+  const last = coordinates[coordinates.length - 1] ?? { x: 0, y: 0 };
   return coordinates.map(({ x, y }) =>
-    adjustPointToCanvas({ x, y }, last, canvas)
+    adjustPointToCanvas({ x, y }, last, width, height)
   );
+}
+
+function deCasteljauIterative(points: Coordinate[], t: number): Coordinate {
+  let temp = points.map(p => ({ ...p }));
+  for (let k = 1; k < points.length; k++) {
+    for (let i = 0; i < points.length - k; i++) {
+      temp[i].x = (1 - t) * temp[i].x + t * temp[i + 1].x;
+      temp[i].y = (1 - t) * temp[i].y + t * temp[i + 1].y;
+    }
+  }
+  return temp[0];
 }
 
 export function computeDisplayedCoordinates(
@@ -71,12 +83,13 @@ export function drawPath(
 
 export function drawPathFrame(
   ctx: CanvasRenderingContext2D,
-  canvas: HTMLCanvasElement,
+  width: number,
+  height: number,
   coordinates: Coordinate[],
   displayedCoordinatesRef: MutableRefObject<Coordinate[]>
 ): void {
   if (coordinates.length < 2) return;
-  const adjusted = adjustPathCoordinates(coordinates, canvas);
+  const adjusted = adjustPathCoordinates(coordinates, width, height);
   const updatedDisplayed = computeDisplayedCoordinates(adjusted, displayedCoordinatesRef.current);
   displayedCoordinatesRef.current = updatedDisplayed;
   drawPath(ctx, updatedDisplayed);

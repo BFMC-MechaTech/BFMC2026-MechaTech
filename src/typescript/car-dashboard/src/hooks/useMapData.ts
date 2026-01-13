@@ -1,19 +1,22 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
 import { useSubscribeToTopic } from "@/hooks/useSubscribeToTopic";
 import { Coordinate } from "@/model/Coordinate";
 import { RoadObject } from "@/model/RoadObject";
 import { RoadObjects } from "@/model/RoadObjects";
 import { MAP_SCALE, METER_TO_PIXELS } from "@/constant/MapConstants";
-import { getDistanceBetweenPoints } from "@/app/dashboard/mapDrawing";
 
 type UseMapDataResult = {
   coordinates: Coordinate[];
   roadObjects: RoadObject[];
-  roadObjectImagesRef: React.MutableRefObject<Map<string, HTMLImageElement>>;
+  roadObjectImagesRef: MutableRefObject<Map<string, HTMLImageElement>>;
   reset: () => void;
 };
+
+function getDistanceBetweenPoints(x1: number, y1: number, x2: number, y2: number): number {
+    return Math.hypot(x2 - x1, y2 - y1);
+}
 
 export function useMapData(resetSignal: unknown): UseMapDataResult {
   const [coordinates, setCoordinates] = useState<Coordinate[]>([]);
@@ -114,5 +117,3 @@ export function useMapData(resetSignal: unknown): UseMapDataResult {
 
   return { coordinates, roadObjects, roadObjectImagesRef, reset };
 }
-
-

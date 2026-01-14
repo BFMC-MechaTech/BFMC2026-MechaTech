@@ -64,7 +64,7 @@ export function useMapData(resetSignal: boolean): UseMapDataResult {
     });
   });
 
-  useSubscribeToTopic("/topic/road-object", (message) => {
+  useSubscribeToTopic("/topic/road-objects", (message) => {
     const payload = JSON.parse(message.body) as RoadObjects;
     const normalized: RoadObject[] = payload.roadObjects.map(({ name, x, y }) => ({
       name,

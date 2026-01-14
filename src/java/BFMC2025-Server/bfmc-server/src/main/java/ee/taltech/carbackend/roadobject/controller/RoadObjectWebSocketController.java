@@ -7,11 +7,11 @@ import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestBody;
 
 @Controller
-@MessageMapping("/road-object")
+@MessageMapping("/road-objects")
 public class RoadObjectWebSocketController {
 
   @MessageMapping("/create")
-  @SendTo("/topic/road-object")
+  @SendTo("/topic/road-objects")
   public RoadObjectsResource createRoadObject(@RequestBody RoadObjectsResource roadObjectsResource) {
     return roadObjectsResource;
   }

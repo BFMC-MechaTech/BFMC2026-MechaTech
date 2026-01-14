@@ -4,12 +4,11 @@ import { useMapContext } from "@/context/mapContext";
 import { Coordinate } from "@/model/Coordinate";
 import useCenterCanvasResizeAlignment from "@/useLayout/useCenterCanvasResizeAlignment";
 import React, { useState, useRef, useEffect, useCallback } from "react";
-import { drawPathFrame } from "./pathDrawing";
-import {
-  drawSignsFrame,
-} from "./signDrawing";
+import { computeDisplayedCoordinates } from "./pathDrawing.utils";
+import { prepareRoadObjectsToDraw } from "./signDrawing.utils";
 import { MAP_SCALE } from "@/constant/MapConstants";
 import { useMapData } from "@/hooks/useMapData";
+import CarSprite from "./CarSprite";
 
 interface MapProps {
   sensorsData?: Map<string, string>;
@@ -46,41 +45,61 @@ const MapDisplay: React.FC<MapProps> = ({ sensorsData }: MapProps) => {
     if (!ctx) return;
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    drawPathFrame(ctx, canvas.width, canvas.height, coordinates, displayedCoordinatesRef);
-    drawSignsFrame(ctx, canvas.width, canvas.height, coordinates, roadObjects, roadObjectImagesRef.current, 32);
+    if (coordinates.length >= 2) {
+      const updatedDisplayed = computeDisplayedCoordinates(coordinates, canvas.width, canvas.height, displayedCoordinatesRef.current);
+      displayedCoordinatesRef.current = updatedDisplayed;
+      
+      ctx.strokeStyle = "red";
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      updatedDisplayed.forEach(({ x, y }, idx) => {
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+
+    const last = coordinates[coordinates.length - 1] ?? { x: 0, y: 0 };
+    const placements = prepareRoadObjectsToDraw(
+      roadObjects,
+      canvas.width,
+      canvas.height,
+      last,
+      roadObjectImagesRef.current,
+      32
+    );
+    for (const { img, x, y, size } of placements) {
+      ctx.drawImage(img, x - size / 2, y - size / 2, size, size);
+    }
   }, [coordinates, canvasCenter, roadObjects]);
 
   useEffect(() => {
     drawFrame();
   }, [coordinates, canvasCenter, roadObjects, drawFrame]);
 
+  const calculateBackgroundShift = () => {
+    const zero_px_by_y = -imageSize.height * MAP_SCALE + canvasCenter.height;
+    const zero_px_by_x = canvasCenter.width;
+
+    const newShift = {
+      x: -(coordinates[coordinates.length - 1].x - zero_px_by_x),
+      y: zero_px_by_y + coordinates[coordinates.length - 1].y,
+    };
+
+    setBackgroundShift(newShift);
+  }
+
   useEffect(() => {
-    if (coordinates.length >= 2) {
-      const zero_px_by_y = -imageSize.height * MAP_SCALE + canvasCenter.height;
-      const zero_px_by_x = canvasCenter.width;
-  
-      const newShift = {
-        x: -(coordinates[coordinates.length - 1].x - zero_px_by_x),
-        y: zero_px_by_y + coordinates[coordinates.length - 1].y,
-      };
-  
-      setBackgroundShift(newShift);
-    }
+    if (coordinates.length >= 2) calculateBackgroundShift();
   }, [coordinates, imageSize, canvasCenter]);
 
   const alignPositionOfTrackWithCanvasCenter = () => {
+    if (backgroundShift) return backgroundShift;
+    
     const zero_px_by_y = -imageSize.height * MAP_SCALE + canvasCenter.height;
     const zero_px_by_x = canvasCenter.width;
-  
-    return backgroundShift ?? { x: zero_px_by_x, y: zero_px_by_y };
+    return { x: zero_px_by_x, y: zero_px_by_y };
   };
-
-  const alignCarOrientationAngle = () => {
-    const relativeAngle = Number(sensorsData?.get("relative angle") ?? 0);
-    const direction = Number(sensorsData?.get("direction") ?? 0);
-    const orientationAngle = relativeAngle + 90 * direction
-    return (orientationAngle + 180) % 360 - 180;
-  }
 
   return (
     <div className="flex items-center justify-center aspect-square h-full">
@@ -95,14 +114,7 @@ const MapDisplay: React.FC<MapProps> = ({ sensorsData }: MapProps) => {
           }}
         />
 
-        <img
-          src="/car_sensors1.png"
-          alt="sensor-point"
-          className="absolute top-1/2 left-1/2 w-[60px] h-[60px] object-contain"
-          style={{
-            transform: `translate(-50%, -50%) rotate(${alignCarOrientationAngle()}deg)`,
-          }}
-        />
+        <CarSprite sensorsData={sensorsData} />
       </div>
     </div>
   );

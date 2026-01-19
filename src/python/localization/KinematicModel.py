@@ -73,19 +73,25 @@ class KinematicModel:
         with self.__state_lock:
             return round(self.__x, 2), round(self.__y, 2)
 
-    def getRawHeading(self) -> float:
+    def getHeadingRad(self) -> float:
         with self.__state_lock:
             return self.__heading
 
+    def getHeadingDeg(self, locked=True) -> int:
+        if locked:
+            with self.__state_lock:
+                return round(math.degrees(self.__heading))
+        return round(math.degrees(self.__heading))
+
     def getRelativeHeading(self, locked=True) -> int:
-        angle = self.__getHeadingDeg(locked)
+        angle = self.getHeadingDeg(locked)
         if -135 < angle <= -45: return angle + 90
         elif -45 < angle <= 45: return angle
         elif 45 < angle <= 135: return angle - 90
         return angle - 180 if angle > 0 else angle + 180
 
     def getDirection(self) -> Directions:
-        angle = self.__getHeadingDeg()
+        angle = self.getHeadingDeg()
         if -45 < angle <= 45: return Directions.NORTH
         elif 45 < angle <= 135: return Directions.EAST
         elif -135 < angle <= -45: return Directions.WEST
@@ -140,12 +146,6 @@ class KinematicModel:
 
         absolute_angle += self.__heading_corr
         return math.radians((absolute_angle + 180) % 360 - 180)
-
-    def __getHeadingDeg(self, locked=True) -> int:
-        if locked:
-            with self.__state_lock:
-                return round(math.degrees(self.__heading))
-        return round(math.degrees(self.__heading))
 
     def __normalizeAngle(self, angle) -> float:
         return (angle + math.pi) % (2 * math.pi) - math.pi

@@ -44,8 +44,7 @@ class MiddleCommunicator:
         send_data = {key: value for key, value in sensor_data.items()}
         self.__prev_sensor_data = send_data
 
-        send_data["rotation"] = (send_data["relative angle"] + 90 * send_data["direction"] + 180) % 360 - 180
-
+        send_data["rotation"] = self.__control_base.machine.getHeadingDeg()
         for key, value in send_data.items():
             message = Sensor(sensor_name=key, value=value)
             self.__stomp_websocket_client.send_message(message, "/app/sensors/create")
@@ -63,10 +62,9 @@ class MiddleCommunicator:
         self.__stomp_websocket_client.send_message(send_data, "/app/coordinates/create")
         self.__control_base.client.send_position(*pos_data)
 
-
     def __gather_sensor_data(self) -> dict:
         gathered_data = self.__control_base.nucleo.getReadings().copy()
-        gathered_data['relative angle'] = self.__control_base.machine.getRelativeHeading()
-        gathered_data['direction'] = self.__control_base.machine.getDirection().value
         gathered_data['measured speed'] = abs(gathered_data['measured speed'])
+        del gathered_data['relative angle']
+        del gathered_data['direction']
         return gathered_data

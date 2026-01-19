@@ -1,7 +1,7 @@
 from auxiliary.ManualControl import ManualController, ControlKeys
-from auxiliary.KinematicModel import KinematicModel
-from auxiliary.PositionCorrection import PositionCorrector
-from auxiliary.SpeedOptimization import SpeedOptimizer
+from localization.KinematicModel import KinematicModel
+from localization.PositionCorrection import PositionCorrector
+from localization.SpeedOptimization import SpeedOptimizer
 from perception.FrameFactory import FrameFactory
 from perception.FrameAugmentation import Augmentator
 from perception.lane_tracking.LaneTracking import LaneTracker
@@ -33,6 +33,10 @@ class ControlBase:
         self.__button_signal = "STOP"
         self.__control_keys = []
 
+        self.__control_process_lock = Lock()
+        self.__state_variable_lock = Lock()
+        self.__is_parking_zone = False
+
     def initialize(self, client, uart_port):
         self.logger = Logger(client)
         self.camera = FrameFactory(self.logger, client)
@@ -51,7 +55,6 @@ class ControlBase:
         self.exits_tracker = ExitsTracker(self.camera.getLaneROIShape(), self.logger)
         self.augmentator = Augmentator(self.camera, self.object_detector, self.logger)
         self.client = TcpClient(self.logger)
-        self.__control_process_lock = Lock()
 
     def call_exit_handler(self):
         self.machine.stopStateMachine()
@@ -104,3 +107,11 @@ class ControlBase:
                 self.call_exit_handler()
             sleep(self.CONTROL_LOOP_PER)
         self.manual_controller.enableAutonomousNavigation()
+
+    def isParkingZone(self) -> bool:
+        with self.__state_variable_lock:
+            return self.__is_parking_zone
+
+    def setParkingZone(self, is_parking_zone):
+        with self.__state_variable_lock:
+            self.__is_parking_zone = is_parking_zone

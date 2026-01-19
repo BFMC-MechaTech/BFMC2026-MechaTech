@@ -129,9 +129,11 @@ class Operator:
             self.__control_base.logger.info(f'Sign detected: {sign}')
             if self.__parking_succeeded:
                 self.__control_base.optimizer.enableSpeedOptimization()
+                self.__control_base.setParkingZone(False)
                 self.__parking_zone_passed = True
                 return
             self.__control_base.optimizer.disableSpeedOptimization()
+            self.__control_base.setParkingZone(True)
             parker = ParkingMaster()
             while not self.__control_base.is_stop_signal():
                 if parker.tickForSpot() and parker.executeManeuver():

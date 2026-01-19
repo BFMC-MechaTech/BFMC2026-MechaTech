@@ -8,10 +8,7 @@ type CarSpriteProps = {
 
 const CarSprite: React.FC<CarSpriteProps> = ({ sensorsData }) => {
   const alignCarOrientationAngle = () => {
-    const relativeAngle = Number(sensorsData?.get("relative angle") ?? 0);
-    const direction = Number(sensorsData?.get("direction") ?? 0);
-    const orientationAngle = relativeAngle + 90 * direction
-    return (orientationAngle + 180) % 360 - 180;
+    return Number(sensorsData?.get("rotation") ?? 0);
   }
 
   return (

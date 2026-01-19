@@ -145,8 +145,7 @@ def send_sensors_spec():
         "right distance",
         "rear distance",
         "measured speed",
-        "relative angle",
-        "direction",
+        "rotation"
     ]
  
     ws = StompWebsocketClient()
@@ -155,8 +154,8 @@ def send_sensors_spec():
         sleep(1)
         for e in lista:
             sleep(0.02)
-            if e == "direction":
-                ws.send_message(Sensor(e, random.randint(0, 3)), "/app/sensors/create")
+            if e == "rotation":
+                ws.send_message(Sensor(e, random.randint(0, 360)), "/app/sensors/create")
             else:
                 ws.send_message(Sensor(e, random.randint(0, 90)), "/app/sensors/create")
  

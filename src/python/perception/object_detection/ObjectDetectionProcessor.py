@@ -104,6 +104,14 @@ class ObjectDetectionProcessor:
         with self.__data_lock:
             return self.__detections['depth']['sign']
 
+    def getRelevantObjectsData(self) -> list:
+        with self.__data_lock:
+            if self.__last_results is None:
+                return []
+            results = list(self.__last_results)
+            final_sign = self.__findMode(self.__detections['sign'])
+        return self.__collectObjectsData(final_sign, results)
+
     def getFPS(self) -> int:
         with self.__data_lock:
             return self.__fps
@@ -119,6 +127,22 @@ class ObjectDetectionProcessor:
     def stop(self):
         self.__running = False
         self.__detect_thread.join()
+
+    def __collectObjectsData(self, final_sign, results) -> list:
+        objects = []
+        sign_center_x, sign_depth = None, None
+        for box, depth in results:
+            obj = self.DETECTIONS[int(box.cls[0])]
+            if obj == 'Car' or obj == 'Lucy':
+                center_x = self.__findBBoxXCenter(box)
+                objects.append((obj, depth, center_x))
+                continue
+            if final_sign != 'None' and sign_center_x is None:
+                sign_center_x = self.__findBBoxXCenter(box)
+                sign_depth = depth
+        if final_sign != 'None':
+            objects.append((final_sign, sign_depth, sign_center_x))
+        return objects
 
     def __updateDetections(self, frame):
         detections = self.__fetchResults(frame)
@@ -137,7 +161,7 @@ class ObjectDetectionProcessor:
         if self.__last_results is not None:
             for box, depth in self.__last_results:
                 object = self.DETECTIONS[int(box.cls[0])]
-                if object != 'Car' and object != 'Lucy' and detections['sign'] == 'None':
+                if object not in ('Car', 'Lucy') and detections['sign'] == 'None':
                     detections['sign'] = object
                     detections['depth']['sign'] = depth
                     if object == 'Light':
@@ -149,13 +173,6 @@ class ObjectDetectionProcessor:
                     self.__updateObstacleDepth(detections, depth)
                     detections['lucy'] = True
         return detections
-
-    def __updateObstacleDepth(self, detections, depth):
-        if depth is None:
-            return
-        current = detections['depth']['obstacle']
-        if current is None or depth < current:
-            detections['depth']['obstacle'] = depth
 
     def __updateColor(self, frame, box):
         x1, y1, x2, y2 = map(int, box.xyxy[0])
@@ -212,14 +229,6 @@ class ObjectDetectionProcessor:
         self.__fps = round(1 / (curr_time - self.__last_detect))
         self.__last_detect = curr_time
 
-    def __findMode(self, buffer) -> str | bool:
-        if isinstance(buffer, deque) and buffer:
-            buffer = [item for item in buffer if item != 'None']
-            if buffer:
-                return mode(buffer)
-            return 'None'
-        return buffer
-
     def __drawDetection(self, frame, box, depth):
         x1, y1, x2, y2 = map(int, box.xyxy[0])
         label = self.DETECTIONS[int(box.cls[0])]
@@ -231,15 +240,9 @@ class ObjectDetectionProcessor:
         text_width, text_height = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 1.2, 2)[0]
         cv2.rectangle(frame, (x1, y1 - text_height - 12), (x1 + text_width, y1), color, -1)
         cv2.putText(frame, label, (x1, y1 - 10), cv2.FONT_HERSHEY_SIMPLEX, 1.15, (42, 30, 95), 2)
-
-    def __getClassColor(self, label):
-        if label == 'Car' or label == 'Lucy':
-            return (0, 205, 245)
-        return (255, 215, 120)
     
-    def __isParkingCar(self, box):
-        x1, _, x2, _ = map(int, box.xyxy[0])
-        center = (x1 + (x2 - x1) // 2)
+    def __isParkingCar(self, box) -> bool:
+        center = self.__findBBoxXCenter(box)
         if center < self.NO_CARE_DIST or center > self.FRAME_WIDTH - self.NO_CARE_DIST:
             return True
         return False
@@ -318,3 +321,31 @@ class ObjectDetectionProcessor:
             (self.__camera.projectDepthPointToRGB(center), depth)
             for center, depth in depth_detections
         ]
+
+    @staticmethod
+    def __findMode(buffer) -> str | bool:
+        if isinstance(buffer, deque) and buffer:
+            buffer = [item for item in buffer if item != 'None']
+            if buffer:
+                return mode(buffer)
+            return 'None'
+        return buffer
+
+    @staticmethod
+    def __updateObstacleDepth(detections, depth):
+        if depth is None:
+            return
+        current = detections['depth']['obstacle']
+        if current is None or depth < current:
+            detections['depth']['obstacle'] = depth
+
+    @staticmethod
+    def __findBBoxXCenter(box) -> int:
+        x1, _, x2, _ = map(int, box.xyxy[0])
+        return x1 + (x2 - x1) // 2
+
+    @staticmethod
+    def __getClassColor(label) -> tuple:
+        if label == 'Car' or label == 'Lucy':
+            return (0, 205, 245)
+        return (255, 215, 120)

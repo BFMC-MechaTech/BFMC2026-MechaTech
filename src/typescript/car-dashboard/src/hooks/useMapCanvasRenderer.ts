@@ -1,15 +1,15 @@
 'use client';
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type MutableRefObject } from "react";
 import { Coordinate } from "@/model/Coordinate";
 import { RoadObject } from "@/model/RoadObject";
-import { prepareRoadObjectsToDraw } from "@/app/dashboard/signDrawing.utils";
+import { adjustPointToCanvas } from "@/app/dashboard/map.utils";
 
 type Params = {
-  canvasRef: React.MutableRefObject<HTMLCanvasElement | null>;
+  canvasRef: MutableRefObject<HTMLCanvasElement | null>;
   coordinates: Coordinate[];
   roadObjects: RoadObject[];
-  roadObjectImagesRef: React.MutableRefObject<Map<string, HTMLImageElement>>;
+  roadObjectImagesRef: MutableRefObject<Map<string, HTMLImageElement>>;
   iconSize?: number;
 };
 
@@ -67,7 +67,7 @@ export function useMapCanvasRenderer({
       if (!ctx) return;
 
       const coords = latestCoordinatesRef.current;
-      const signs = latestRoadObjectsRef.current;
+      const roadObjects = latestRoadObjectsRef.current;
 
       if (coords.length >= 2 && workerRef.current && !workerBusyRef.current) {
         workerBusyRef.current = true;
@@ -96,16 +96,27 @@ export function useMapCanvasRenderer({
       }
 
       const last = coords[coords.length - 1] ?? { x: 0, y: 0 };
-      const placements = prepareRoadObjectsToDraw(
-        signs,
-        canvas.width,
-        canvas.height,
-        last,
-        roadObjectImagesRef.current,
-        iconSize
-      );
-      for (const { img, x, y, size } of placements) {
-        ctx.drawImage(img, x - size / 2, y - size / 2, size, size);
+      for (const roadObject of roadObjects) {
+        const img = roadObjectImagesRef.current.get(roadObject.name);
+        if (!img || !img.complete) continue;
+
+        const { x, y } = adjustPointToCanvas(
+          { x: roadObject.x, y: roadObject.y },
+          last,
+          canvas.width,
+          canvas.height
+        );
+
+        const headingDeg = Number.isFinite(roadObject.heading) ? roadObject.heading : 0;
+        const headingRad = (headingDeg * Math.PI) / 180;
+
+        ctx.save();
+        ctx.translate(x, y);
+        if (headingRad !== 0) {
+          ctx.rotate(headingRad);
+        }
+        ctx.drawImage(img, -iconSize / 2, -iconSize / 2, iconSize, iconSize);
+        ctx.restore();
       }
 
       dirtyRef.current = workerBusyRef.current;

@@ -1,7 +1,7 @@
 from enum import Enum
 
 
-class SignType(str, Enum):
+class RoadObjectType(str, Enum):
     CROSSWALK_SIGN = "crosswalk_sign"
     HIGHWAY_ENTRANCE_SIGN = "highway_entrance_sign"
     HIGHWAY_EXIT_SIGN = "highway_exit_sign"
@@ -11,3 +11,5 @@ class SignType(str, Enum):
     PRIORITY_SIGN = "priority_sign"
     ROUNDABOUT_SIGN = "roundabout_sign"
     STOP_SIGN = "stop_sign"
+    LUCY = "lucy"
+    CAR = "car"

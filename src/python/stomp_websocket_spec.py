@@ -10,7 +10,7 @@ from connectivity.server_communication.bosch_server_communication.tcp_client imp
 import socket
 from connectivity.server_communication.domain.road_object import RoadObject
 from connectivity.server_communication.domain.road_objects import RoadObjects
-from connectivity.server_communication.enum.sign_type import SignType
+from connectivity.server_communication.enum.road_object_type import RoadObjectType
  
 # 3 634
  
@@ -91,9 +91,9 @@ def send_road_objects_spec():
     while True:
         sleep(1)
         objs = []
-        objs.append(RoadObject(id = 1, name=SignType.STOP_SIGN.value, x=0.0 + i * 0.1, y=0.0 + i * 0.1, heading=0.0))
+        objs.append(RoadObject(id = 1, name=RoadObjectType.STOP_SIGN.value, x=0.0 + i * 0.1, y=0.0 + i * 0.1, heading=0.0))
         if i % 30 == 0:
-            objs.append(RoadObject(id = 2,name=SignType.PARKING_SIGN.value, x=1.5 + i * 0.1, y=2.5 + i * 0.1, heading=90.0))
+            objs.append(RoadObject(id = 2,name=RoadObjectType.PARKING_SIGN.value, x=1.5 + i * 0.1, y=2.5 + i * 0.1, heading=90.0))
         payload = RoadObjects(objs)
         print(payload.to_json())
         ws.send_message(payload, "/app/road-objects/create")

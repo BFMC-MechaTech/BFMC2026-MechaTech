@@ -22,7 +22,6 @@ export function useMapData(resetSignal: boolean): UseMapDataResult {
   const [coordinates, setCoordinates] = useState<Coordinate[]>([]);
   const [roadObjects, setRoadObjects] = useState<RoadObject[]>([]);
   const roadObjectImagesRef = useRef<Map<string, HTMLImageElement>>(new Map());
-  const roadObjectsTimeoutRef = useRef<number | null>(null);
 
   const reset = useCallback(() => {
     setCoordinates([]);
@@ -66,33 +65,20 @@ export function useMapData(resetSignal: boolean): UseMapDataResult {
 
   useSubscribeToTopic("/topic/road-objects", (message) => {
     const payload = JSON.parse(message.body) as RoadObjects;
-    const normalized: RoadObject[] = payload.roadObjects.map(({ name, x, y }) => ({
+    const normalized: RoadObject[] = payload.roadObjects.map(({ id, name, x, y, heading }) => ({
+      id: Number(id),
       name,
       x: (x / METER_TO_PIXELS) * MAP_SCALE,
       y: (y / METER_TO_PIXELS) * MAP_SCALE,
+      heading: Number(heading ?? 0),
     }));
 
     setRoadObjects((prev: RoadObject[]) => {
-      const combined = [...prev, ...normalized];
-      const byName = new Map<string, RoadObject[]>();
-      for (const obj of combined) {
-        const list = byName.get(obj.name) ?? [];
-        list.push(obj);
-        if (list.length > 3) {
-          list.shift();
-        }
-        byName.set(obj.name, list);
-      }
-      return Array.from(byName.values()).flat();
+      const byId = new Map<number, RoadObject>();
+      for (const obj of prev) byId.set(obj.id, obj);
+      for (const obj of normalized) byId.set(obj.id, obj);
+      return Array.from(byId.values());
     });
-
-    if (roadObjectsTimeoutRef.current !== null) {
-      clearTimeout(roadObjectsTimeoutRef.current);
-    }
-    roadObjectsTimeoutRef.current = window.setTimeout(() => {
-      setRoadObjects([]);
-      roadObjectsTimeoutRef.current = null;
-    }, 3000);
 
     for (const { name } of normalized) {
       if (!roadObjectImagesRef.current.has(name)) {
@@ -106,14 +92,6 @@ export function useMapData(resetSignal: boolean): UseMapDataResult {
       }
     }
   });
-
-  useEffect(() => {
-    return () => {
-      if (roadObjectsTimeoutRef.current !== null) {
-        clearTimeout(roadObjectsTimeoutRef.current);
-      }
-    };
-  }, []);
 
   return { coordinates, roadObjects, roadObjectImagesRef, reset };
 }

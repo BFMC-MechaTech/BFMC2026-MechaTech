@@ -3,7 +3,7 @@ import threading
 from networkx import read_graphml
 from time import sleep
 
-from auxiliary.KinematicModel import Directions
+from localization.KinematicModel import Directions
 
 
 class PositionCorrector:
@@ -17,7 +17,7 @@ class PositionCorrector:
     def __init__(self, kinematic_model, logger):
         self.__machine = kinematic_model
         self.__logger = logger
-        self.__track_graph = read_graphml('src/python/auxiliary/TrackGraph.graphml')
+        self.__track_graph = read_graphml('src/python/localization/TrackGraph.graphml')
         self.__prev_node = None
 
         self.__new_node_callback = None
@@ -65,7 +65,7 @@ class PositionCorrector:
         }
         if direction in nodes:
             node_id = nodes[direction][0 if entering else 1]
-            self.__machine.injectRelativeHeading(0)
+            # self.__machine.injectRelativeHeading(0)
             self.__machine.injectCoordinates(self.__getNodeCoordinates(node_id))
 
     def __updatePositionCorrection(self):
@@ -78,8 +78,7 @@ class PositionCorrector:
                 curr_distance = self.__machine.getDistance()
                 if curr_distance - self.__last_pos_update > self.CORR_UPD_DIST_PER:
                     x, y = self.__machine.getPosition()
-                    heading = self.__machine.getRawHeading()
-                    self.__machine.injectCoordinates(self.__correctPosition(x, y, heading, curr_distance))
+                    self.__machine.injectCoordinates(self.__correctPosition(x, y, curr_distance))
                     self.__last_pos_update = curr_distance
 
                     if self.__prev_node is not None and self.__prev_node != last_notified_node:
@@ -87,7 +86,7 @@ class PositionCorrector:
                         if self.__new_node_callback is not None:
                             self.__new_node_callback(last_notified_node)
 
-    def __correctPosition(self, x, y, heading, curr_distance) -> tuple:
+    def __correctPosition(self, x, y, curr_distance) -> tuple:
         if self.__forced_node is not None:
             proj_x, proj_y = self.__projectPointOntoSegment(x, y, self.__forced_node)
             if curr_distance - self.__forced_init_dist > self.FORCED_APPROACH_DIST:
@@ -95,14 +94,14 @@ class PositionCorrector:
                 self.__forced_node = None
             return proj_x, proj_y
 
-        best_node, heading_error = self.__estimateNextNode(x, y, heading)
+        best_node, heading_error = self.__estimateNextNode(x, y)
         if heading_error > math.radians(self.MAX_HEADING_ERROR):
             return x, y
 
         proj_x, proj_y = self.__projectPointOntoSegment(x, y, best_node)
         return proj_x, proj_y
 
-    def __estimateNextNode(self, x, y, heading) -> tuple:
+    def __estimateNextNode(self, x, y) -> tuple:
         if self.__prev_node is None:
             self.__prev_node = self.__findClosestNode(x, y)
 
@@ -110,12 +109,12 @@ class PositionCorrector:
         if not successors:
             return self.__prev_node, 0
 
-        best_node, best_heading_error = self.__selectBestNode(successors, x, y, heading, self.__prev_node)
+        best_node, best_heading_error = self.__selectBestNode(successors, x, y, self.__prev_node)
         if not self.__isPointOnSegment(x, y, best_node):
-            closest_node = self.__findClosestNode(x, y)
+            closest_node = self.__findClosestNode(x, y, best_node)
             successors = self.__successors(closest_node)
             if successors:
-                best_node, best_heading_error = self.__selectBestNode(successors, x, y, heading, closest_node)
+                best_node, best_heading_error = self.__selectBestNode(successors, x, y, closest_node)
                 self.__prev_node = closest_node
         if self.__force_approach:
             self.__forced_init_dist = self.__machine.getDistance()
@@ -124,14 +123,15 @@ class PositionCorrector:
 
         return best_node, best_heading_error
 
-    def __selectBestNode(self, successors, x, y, heading, from_node) -> tuple:
+    def __selectBestNode(self, successors, x, y, from_node) -> tuple:
         candidates = []
         for s in successors:
             segment_heading = self.findPointsHeading(
                 self.__getNodeCoordinates(from_node),
                 self.__getNodeCoordinates(s)
             )
-            heading_error = self.findAngleDiff(segment_heading, heading)
+
+            heading_error = self.findAngleDiff(segment_heading, self.__machine.getHeadingRad())
             dist_to_raw = self.__distanceToNode(x, y, s) * self.DISTANCE_PENALTY_MULT
             score = (heading_error + dist_to_raw) if not self.__force_approach else heading_error
             candidates.append((score, s, heading_error))
@@ -159,12 +159,16 @@ class PositionCorrector:
         proj_len = (x - ax) * seg_vec_x + (y - ay) * seg_vec_y
         return ax + proj_len * seg_vec_x, ay + proj_len * seg_vec_y
 
-    def __findClosestNode(self, x, y) -> str:
-        closest_node = min(
-            self.__track_graph.nodes(data=True),
-            key=lambda n: math.hypot(x - float(n[1]['x']), y - float(n[1]['y']))
-        )[0]
-        return closest_node
+    def __findClosestNode(self, x, y, next_node=None) -> str:
+
+        def dist(node_id):
+            nx, ny = self.__getNodeCoordinates(node_id)
+            return math.hypot(x - nx, y - ny)
+
+        if next_node is not None and next_node in self.__track_graph:
+            if dist(next_node) < self.CORR_UPD_DIST_PER: 
+                return next_node
+        return min(self.__track_graph.nodes, key=dist)
 
     def __getNodeCoordinates(self, node) -> tuple:
         return float(self.__track_graph.nodes[node]['x']), float(self.__track_graph.nodes[node]['y'])

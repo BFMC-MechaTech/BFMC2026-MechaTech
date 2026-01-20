@@ -7,11 +7,12 @@ from connectivity.serial_communication.SerialCommunicator import ControlModes
 
 
 class OvertakeHandler:
-    CITY_SPEED = 25
+    DEFAULT_SPEED = 30
     UPD_PER = 0.025
 
     SWITCH_STEER = 75
-    MAX_SAFE_RISK = 4.5
+    MIN_START_DIST = 30
+    MAX_START_RISK = 4.5
     BACKWARD_SPEED = -5
 
     CATCH_CAR_MAX_DIST = 3
@@ -31,7 +32,7 @@ class OvertakeHandler:
         self.__interrupted = False
         self.__detect_time = time()
 
-    def blockForOvertake(self, speed=CITY_SPEED):
+    def blockForOvertake(self, speed=DEFAULT_SPEED):
         if self.__control_base.object_detector.getCarStatus():
             curr_dist = self.__control_base.machine.getDistance()
             lines_properties = self.__control_base.lane_tracker.getLaneProperties()
@@ -51,7 +52,7 @@ class OvertakeHandler:
         self.__control_base.corrector.disableCorrection()
         self.__verifySafePosition(speed)
         self.__executeLaneSwitch(-self.SWITCH_STEER, speed)
-        if speed != self.CITY_SPEED:
+        if speed != self.DEFAULT_SPEED:
             self.__control_base.corrector.enableCorrection(True)
         self.__catchUpWithVehicle()
         curr_dist = self.__control_base.machine.getDistance()
@@ -61,25 +62,40 @@ class OvertakeHandler:
             self.__interrupted = False
         else:
             self.__interrupted = True
-        self.__control_base.corrector.enableCorrection(True if speed != self.CITY_SPEED else False)
+        self.__control_base.corrector.enableCorrection(True if speed != self.DEFAULT_SPEED else False)
         self.__obstacler.forceRelease(None)
         self.__side_car_captured = False
 
     def __verifySafePosition(self, speed):
         risk = self.__obstacler.evaluateFrontRisk()
+        distance = self.__control_base.object_detector.getObstacleDistance()
         self.__control_base.nucleo.setControlMode(ControlModes.LINEAR)
-        if risk > self.MAX_SAFE_RISK:
-            self.__control_base.logger.info('Too close to overtake. Adapting...')
-            passive_speed_sign = 1 if speed == self.CITY_SPEED else -1
-            self.__obstacler.forceRelease(passive_speed_sign * self.BACKWARD_SPEED)
-            last_steering = self.__follower.getLastSteering()
-            self.__transient.performTransient(last_steering, 0, self.BACKWARD_SPEED)
-            self.__control_base.nucleo.sendCommand()
-            while True:
-                sleep(self.UPD_PER)
-                if self.__obstacler.evaluateFrontRisk() < self.MAX_SAFE_RISK:
-                    break
+        if self.__hasDepth(distance) and distance < self.MIN_START_DIST or (
+            not self.__hasDepth(distance) and risk > self.MAX_START_RISK):
+            self.__performSafetyRetreat(speed)
+            self.__waitForEnoughSpace()
         self.__control_base.nucleo.setSpeedSetpoint(speed)
+
+    def __performSafetyRetreat(self, speed):
+        self.__control_base.logger.info('Too close to overtake. Adapting...')
+        passive_speed_sign = 1 if speed == self.DEFAULT_SPEED else -1
+        self.__obstacler.forceRelease(passive_speed_sign * self.BACKWARD_SPEED)
+
+        last_steering = self.__follower.getLastSteering()
+        self.__transient.performTransient(last_steering, 0, self.BACKWARD_SPEED)
+        self.__control_base.nucleo.sendCommand()
+
+    def __waitForEnoughSpace(self):
+        while True:
+            sleep(self.UPD_PER)
+            if self.__hasDepth(distance):
+                distance = self.__control_base.object_detector.getObstacleDistance()
+                if distance > self.MIN_START_DIST:
+                    break
+                continue
+            risk = self.__obstacler.evaluateFrontRisk()
+            if risk < self.MAX_START_RISK:
+                break
 
     def __catchUpWithVehicle(self):
         self.__control_base.logger.info('Lane following')
@@ -119,9 +135,9 @@ class OvertakeHandler:
     def __executeLaneSwitch(self, steering, speed):
         self.__control_base.logger.info('Switching lane')
         last_steering = self.__follower.getLastSteering()
-        final_steering = steering + (-1 if steering > 0 else 1) * (speed - self.CITY_SPEED)
+        final_steering = steering + (-1 if steering > 0 else 1) * (speed - self.DEFAULT_SPEED)
         self.__transient.performTransient(last_steering, final_steering, speed)
-        self.__fixedSteeringObserve(steering, True if speed != self.CITY_SPEED else False)
+        self.__fixedSteeringObserve(steering, True if speed != self.DEFAULT_SPEED else False)
         self.__control_base.nucleo.setControlMode(ControlModes.LANE_PID)
 
     def __fixedSteeringObserve(self, steering, highway):
@@ -146,7 +162,9 @@ class OvertakeHandler:
         elif self.__control_base.is_pause_signal():
             self.__control_base.manual_control_loop()
 
+    def __hasDepth(self, depth_distance) -> bool:
+        return depth_distance is not None
+
     def __del__(self):
-        del self.__obstacler
         del self.__follower
         del self.__transient

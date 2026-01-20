@@ -86,14 +86,31 @@ def send_coordinate_data_spec():
 
 def send_track_coordinates_data_spec():
     ws = StompWebsocketClient()
-    coordinates = []
+    track_coordinates = []
 
+    # Initial batch to test drawing of the green track
+    x = 0
+    y = 0
+    for _ in range(40):
+        x += random.randint(0, 10) / 50
+        y += random.randint(0, 10) / 50
+        track_coordinates.append(Coordinate(x = x, y = y))
+    print(track_coordinates)
+    ws.send_message(Coordinates(track_coordinates), "/app/track/coordinates/create")
+
+    # Start live coordinates after 10 seconds (same logic as in send_road_objects_spec)
+    sleep(10)
+    x = 0
+    y = 0
     while True:
         sleep(0.1)
-        for i in range(random.randint(1, 10)):
-            coordinates.append(Coordinate(random.randint(0, 100), random.randint(0, 100)))
-        print(coordinates)
-        ws.send_message(Coordinates(coordinates), "/app/track/coordinates/create")
+        data = Coordinate(x, y, 0)
+        print(data.to_json())
+        x += random.randint(1, 2) / 15
+        x -= random.randint(0, 1) / random.randint(2, 150)
+        y += random.randint(1, 4) / 15
+
+        ws.send_message(data, "/app/coordinates/create")
 
 def send_road_objects_spec():
     ws = StompWebsocketClient()

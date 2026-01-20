@@ -18,7 +18,7 @@ const MapDisplay: React.FC<MapProps> = ({ sensorsData }: MapProps) => {
   const { triggerUpdate, updateCanvas } = useMapContext();
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const { coordinates, roadObjects, roadObjectImagesRef, reset } = useMapData(triggerUpdate);
+  const { coordinates, trackCoordinates, roadObjects, roadObjectImagesRef, reset } = useMapData(triggerUpdate);
 
   const canvasCenter = useCenterCanvasResizeAlignment(canvasRef);
   const imageSize = useImageSize("/track.png");
@@ -32,6 +32,7 @@ const MapDisplay: React.FC<MapProps> = ({ sensorsData }: MapProps) => {
   useMapCanvasRenderer({
     canvasRef,
     coordinates,
+    trackCoordinates,
     roadObjects,
     roadObjectImagesRef,
     iconSize: 32,

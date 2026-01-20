@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
 import { useSubscribeToTopic } from "@/hooks/useSubscribeToTopic";
 import { Coordinate } from "@/model/Coordinate";
+import { Coordinates as CoordinatesPayload } from "@/model/Coordinates";
 import { RoadObject } from "@/model/RoadObject";
 import { RoadObjects } from "@/model/RoadObjects";
 import { MAP_SCALE, METER_TO_PIXELS } from "@/constant/MapConstants";
 
 type UseMapDataResult = {
   coordinates: Coordinate[];
+  trackCoordinates: Coordinate[];
   roadObjects: RoadObject[];
   roadObjectImagesRef: MutableRefObject<Map<string, HTMLImageElement>>;
   reset: () => void;
@@ -20,11 +22,13 @@ function getDistanceBetweenPoints(x1: number, y1: number, x2: number, y2: number
 
 export function useMapData(resetSignal: boolean): UseMapDataResult {
   const [coordinates, setCoordinates] = useState<Coordinate[]>([]);
+  const [trackCoordinates, setTrackCoordinates] = useState<Coordinate[]>([]);
   const [roadObjects, setRoadObjects] = useState<RoadObject[]>([]);
   const roadObjectImagesRef = useRef<Map<string, HTMLImageElement>>(new Map());
 
   const reset = useCallback(() => {
     setCoordinates([]);
+    setTrackCoordinates([]);
     setRoadObjects([]);
   }, []);
 
@@ -63,6 +67,15 @@ export function useMapData(resetSignal: boolean): UseMapDataResult {
     });
   });
 
+  useSubscribeToTopic("/topic/track/coordinates", (message) => {
+    const payload = JSON.parse(message.body) as CoordinatesPayload;
+    const normalized = (payload.coordinates ?? []).map(({ x, y }) => ({
+      x: (x / METER_TO_PIXELS) * MAP_SCALE,
+      y: (y / METER_TO_PIXELS) * MAP_SCALE,
+    }));
+    setTrackCoordinates(normalized);
+  });
+
   useSubscribeToTopic("/topic/road-objects", (message) => {
     const payload = JSON.parse(message.body) as RoadObjects;
     const normalized: RoadObject[] = payload.roadObjects.map(({ id, name, x, y, heading }) => ({
@@ -93,5 +106,5 @@ export function useMapData(resetSignal: boolean): UseMapDataResult {
     }
   });
 
-  return { coordinates, roadObjects, roadObjectImagesRef, reset };
+  return { coordinates, trackCoordinates, roadObjects, roadObjectImagesRef, reset };
 }

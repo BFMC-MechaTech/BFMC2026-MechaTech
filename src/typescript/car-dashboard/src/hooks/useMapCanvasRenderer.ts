@@ -5,6 +5,74 @@ import { Coordinate } from "@/model/Coordinate";
 import { RoadObject } from "@/model/RoadObject";
 import { adjustPointToCanvas } from "@/app/dashboard/map.utils";
 
+function dist2(a: Coordinate, b: Coordinate): number {
+  const dx = a.x - b.x;
+  const dy = a.y - b.y;
+  return dx * dx + dy * dy;
+}
+
+function hasPassedWaypoint(car: Coordinate, cur: Coordinate, next: Coordinate): boolean {
+  const segX = next.x - cur.x;
+  const segY = next.y - cur.y;
+  const segLen2 = segX * segX + segY * segY;
+  if (segLen2 === 0) return false;
+  const carX = car.x - cur.x;
+  const carY = car.y - cur.y;
+  const dot = carX * segX + carY * segY;
+  return dot > segLen2;
+}
+
+function norm(v: Coordinate): Coordinate {
+  const len = Math.hypot(v.x, v.y);
+  if (len === 0) return { x: 0, y: 0 };
+  return { x: v.x / len, y: v.y / len };
+}
+
+function clamp(n: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, n));
+}
+
+function drawCarToTargetConnector(
+  ctx: CanvasRenderingContext2D,
+  canvasWidth: number,
+  canvasHeight: number,
+  carWorld: Coordinate | undefined,
+  prevCarWorld: Coordinate | undefined,
+  targetWorld: Coordinate,
+  anchorWorld: Coordinate
+) {
+  const start = { x: canvasWidth / 2, y: canvasHeight / 2 };
+  const end = adjustPointToCanvas(
+    { x: targetWorld.x, y: targetWorld.y },
+    anchorWorld,
+    canvasWidth,
+    canvasHeight
+  );
+
+  let headingWorld: Coordinate | null = null;
+  if (carWorld && prevCarWorld) {
+    const dx = carWorld.x - prevCarWorld.x;
+    const dy = carWorld.y - prevCarWorld.y;
+    if (Math.hypot(dx, dy) > 1e-6) headingWorld = { x: dx, y: dy };
+  }
+  if (!headingWorld && carWorld) {
+    headingWorld = { x: targetWorld.x - carWorld.x, y: targetWorld.y - carWorld.y };
+  }
+  const headingCanvas = headingWorld ? norm({ x: headingWorld.x, y: -headingWorld.y }) : { x: 1, y: 0 };
+
+  const toEnd = norm({ x: end.x - start.x, y: end.y - start.y });
+  const d = Math.hypot(end.x - start.x, end.y - start.y);
+  const k = clamp(d * 0.35, 30, 220);
+
+  const c1 = { x: start.x + headingCanvas.x * k, y: start.y + headingCanvas.y * k };
+  const c2 = { x: end.x - toEnd.x * k, y: end.y - toEnd.y * k };
+
+  ctx.beginPath();
+  ctx.moveTo(start.x, start.y);
+  ctx.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, end.x, end.y);
+  ctx.stroke();
+}
+
 function catmullRomPoint(p0: Coordinate, p1: Coordinate, p2: Coordinate, p3: Coordinate, t: number): Coordinate {
   const t2 = t * t;
   const t3 = t2 * t;
@@ -31,7 +99,6 @@ function drawSmoothInterpolatingPath(
 ) {
   if (points.length < 2) return;
 
-  // Duplicate endpoints for boundary conditions
   const pts: Coordinate[] = [
     points[0],
     ...points,
@@ -41,14 +108,12 @@ function drawSmoothInterpolatingPath(
   ctx.beginPath();
   ctx.moveTo(points[0].x, points[0].y);
 
-  // Segment i goes from points[i] -> points[i+1]
   for (let i = 0; i < points.length - 1; i++) {
     const p0 = pts[i];
     const p1 = pts[i + 1];
     const p2 = pts[i + 2];
     const p3 = pts[i + 3];
 
-    // t=0 is exactly p1 (already drawn); t=1 is exactly p2 (next original point)
     for (let s = 1; s <= samplesPerSegment; s++) {
       const t = s / samplesPerSegment;
       const p = catmullRomPoint(p0, p1, p2, p3, t);
@@ -78,6 +143,8 @@ export function useMapCanvasRenderer({
   const latestCoordinatesRef = useRef<Coordinate[]>([]);
   const latestTrackCoordinatesRef = useRef<Coordinate[]>([]);
   const latestRoadObjectsRef = useRef<RoadObject[]>([]);
+  const trackIndexRef = useRef<number>(0);
+  const trackSignatureRef = useRef<string>("");
   const dirtyRef = useRef<boolean>(true);
   const rafIdRef = useRef<number | null>(null);
   const workerRef = useRef<Worker | null>(null);
@@ -90,6 +157,13 @@ export function useMapCanvasRenderer({
 
   useEffect(() => {
     latestTrackCoordinatesRef.current = trackCoordinates;
+    const first = trackCoordinates[0];
+    const last = trackCoordinates[trackCoordinates.length - 1];
+    const sig = `${trackCoordinates.length}:${first?.x ?? 0}:${first?.y ?? 0}:${last?.x ?? 0}:${last?.y ?? 0}`;
+    if (sig !== trackSignatureRef.current) {
+      trackSignatureRef.current = sig;
+      trackIndexRef.current = 0;
+    }
     dirtyRef.current = true;
   }, [trackCoordinates]);
 
@@ -145,14 +219,38 @@ export function useMapCanvasRenderer({
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       if (trackCoords.length >= 2) {
-        const anchor = coords[coords.length - 1] ?? { x: 0, y: 0 };
+        const car = coords[coords.length - 1];
+        const prevCar = coords.length >= 2 ? coords[coords.length - 2] : undefined;
+        const anchor = car ?? { x: 0, y: 0 };
+
+        if (car) {
+          let idx = Math.min(trackIndexRef.current, trackCoords.length - 1);
+          while (idx < trackCoords.length - 1) {
+            const cur = trackCoords[idx];
+            const next = trackCoords[idx + 1];
+            const reach = Math.max(0.05, Math.min(0.5, Math.sqrt(dist2(cur, next)) * 0.5));
+            const reach2 = reach * reach;
+            if (dist2(car, cur) <= reach2 || hasPassedWaypoint(car, cur, next)) {
+              idx += 1;
+              continue;
+            }
+            break;
+          }
+          trackIndexRef.current = idx;
+        }
+
+        const idx = Math.min(trackIndexRef.current, trackCoords.length - 1);
+        const target = trackCoords[idx];
         ctx.strokeStyle = "#00ff00";
         ctx.lineWidth = 4;
-        // Transform world -> canvas once, then draw a smooth interpolating curve through all points
-        const canvasPoints = trackCoords.map(({ x, y }: Coordinate) =>
+
+        drawCarToTargetConnector(ctx, canvas.width, canvas.height, car, prevCar, target, anchor);
+
+        const remaining = trackCoords.slice(idx);
+        const canvasPoints = remaining.map(({ x, y }: Coordinate) =>
           adjustPointToCanvas({ x, y }, anchor, canvas.width, canvas.height)
         );
-        drawSmoothInterpolatingPath(ctx, canvasPoints, 12);
+        drawSmoothInterpolatingPath(ctx, canvasPoints, 10);
         ctx.stroke();
       }
 

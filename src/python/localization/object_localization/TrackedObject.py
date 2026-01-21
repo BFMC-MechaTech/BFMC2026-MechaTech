@@ -7,4 +7,4 @@ class TrackedObject:
     x: float
     y: float
     heading: float
-    source: Literal['depth', 'estimation']
+    source: Literal['depth', 'estimation', 'simulation']

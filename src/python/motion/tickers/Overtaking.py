@@ -40,6 +40,7 @@ class OvertakeHandler:
                 curr_dist - self.__count_start_dist <= self.__start_safe_dist)
             if safe_dist and lines_properties == ['Dashed', 'Continuous']:
                 self.__control_base.logger.info('Overtaking...')
+                self.__control_base.setOvertakeProcess(True)
                 self.__performOvertake(speed)
 
     def isInterruptedOvertake(self) -> bool:
@@ -49,12 +50,18 @@ class OvertakeHandler:
         self.__follower = LaneHandler()
         self.__transient = SteeringTransient()
 
+        self.__switchToAdjacentLane(speed)
+        self.__catchUpWithVehicle()
+        self.__switchBackToOriginalLane(speed)
+
+    def __switchToAdjacentLane(self, speed):
         self.__control_base.corrector.disableCorrection()
         self.__verifySafePosition(speed)
         self.__executeLaneSwitch(-self.SWITCH_STEER, speed)
         if speed != self.DEFAULT_SPEED:
             self.__control_base.corrector.enableCorrection(True)
-        self.__catchUpWithVehicle()
+
+    def __switchBackToOriginalLane(self, speed):
         curr_dist = self.__control_base.machine.getDistance()
         if self.__finish_safe_dist is None or curr_dist - self.__count_start_dist <= self.__finish_safe_dist:
             self.__control_base.corrector.disableCorrection()
@@ -63,6 +70,7 @@ class OvertakeHandler:
         else:
             self.__interrupted = True
         self.__control_base.corrector.enableCorrection(True if speed != self.DEFAULT_SPEED else False)
+        self.__control_base.setOvertakeProcess(False)
         self.__obstacler.forceRelease(None)
         self.__side_car_captured = False
 

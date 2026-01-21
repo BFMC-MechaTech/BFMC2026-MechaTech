@@ -4,12 +4,16 @@ from time import sleep
 from auxiliary.ControlBase import ControlBase
 from connectivity.server_communication.domain.sensor import Sensor
 from connectivity.server_communication.domain.coordinate import Coordinate
+from connectivity.server_communication.domain.road_objects import RoadObjects
+from localization.object_localization.ObjectsPositioning import ObjectsPositioner
 
-POLLING_PER = 0.15
 
 class MiddleCommunicator:
+    POLLING_PER = 0.15
+
     def __init__(self, websocket_client):
         self.__control_base = ControlBase()
+        self.__positioner = ObjectsPositioner()
         self.__stomp_websocket_client = websocket_client
 
         self.__sender_thread = Thread(target=self.send_to_server, daemon=True)
@@ -28,9 +32,10 @@ class MiddleCommunicator:
 
     def send_to_server(self):
         while self.__running:
-            sleep(POLLING_PER)
+            sleep(self.POLLING_PER)
             self.__send_sensor_data()
             self.__send_coordinates()
+            self.__send_objects()
 
     def __start(self):
         self.__running = True
@@ -61,6 +66,10 @@ class MiddleCommunicator:
         send_data = Coordinate(*pos_data)
         self.__stomp_websocket_client.send_message(send_data, "/app/coordinates/create")
         self.__control_base.client.send_position(*pos_data)
+
+    def __send_objects(self):
+        objects = RoadObjects(self.__positioner.getRoadObjects())
+        self.__stomp_websocket_client.send_message(objects, "/app/road-objects/create")
 
     def __gather_sensor_data(self) -> dict:
         gathered_data = self.__control_base.nucleo.getReadings().copy()

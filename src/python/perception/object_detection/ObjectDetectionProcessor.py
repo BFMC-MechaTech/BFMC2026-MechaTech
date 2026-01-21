@@ -5,6 +5,7 @@ from time import time, sleep
 import threading
 import cv2
 
+from perception.object_detection.ObstacleSpeedEstimation import ObstacleSpeedEstimator
 from perception.object_detection.LightColorDetection import LightColorDetector
 from perception.object_detection.DepthObjectDetection import DepthDetector
 
@@ -42,16 +43,19 @@ class ObjectDetectionProcessor:
         'Stop' : 0.32
     }
     DETECTIONS = [
-        'Car', 'Crosswalk', 'Highway_entrance', 'Highway_exit', 'Light',
-        'Lucy', 'No-entry', 'Parking', 'Priority', 'Round-about', 'Stop'
+        'Car', 'Crosswalk', 'Highway_entrance', 'Highway_exit',
+        'Light', 'Lucy', 'No-entry', 'Parking',
+        'Priority', 'Round-about', 'Stop', 'One-way'
     ]
 
-    def __init__(self, camera, logger):
+    def __init__(self, camera, logger, nucleo):
         self.__model = YOLO('src/python/perception/object_detection/best.engine')
         self.__depth_detector = DepthDetector(camera.getDepthFrameShape())
+        self.__obs_speed_estimator = ObstacleSpeedEstimator()
         self.__clr_detector = LightColorDetector()
         self.__camera = camera
         self.__logger = logger
+        self.__nucleo = nucleo
 
         self.__running = True
         self.__data_lock = threading.Lock()
@@ -104,6 +108,10 @@ class ObjectDetectionProcessor:
         with self.__data_lock:
             return self.__detections['depth']['sign']
 
+    def getObstacleSpeed(self) -> float:
+        with self.__data_lock:
+            return self.__obs_speed_estimator.getSpeed()
+
     def getRelevantObjectsData(self) -> list:
         with self.__data_lock:
             if self.__last_results is None:
@@ -146,7 +154,9 @@ class ObjectDetectionProcessor:
 
     def __updateDetections(self, frame):
         detections = self.__fetchResults(frame)
+        speed = self.__nucleo.getReadings('measured speed')
         with self.__data_lock:
+            self.__obs_speed_estimator.update(detections['depth']['obstacle'], speed)
             if self.__fast_detect:
                 self.__detections['lucy'].append(detections['lucy'])
                 self.__detections['car'].append(detections['car'])

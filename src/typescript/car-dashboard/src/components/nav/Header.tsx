@@ -6,10 +6,32 @@ import Link from "next/link";
 import CollapsibleButton from "../CollapsibleButton";
 import DownloadButton from "../DownloadButton";
 import Timer from "./Timer";
+import { useScreenRecorder } from "@/hooks/useScreenRecorder";
 
 function Header() {
   const pathname = usePathname();
   const currentPage = pathname.split("/")[1]
+  const screenRecorder = useScreenRecorder();
+  const isRecordingOrStopping =
+    screenRecorder.state === "recording" || screenRecorder.state === "stopping";
+
+  const handleStartRecording = async () => {
+    try {
+      await screenRecorder.start();
+    } catch (e) {
+      console.error("Failed to start screen recording:", e);
+    }
+  };
+
+  const handleDownloadRecording = async () => {
+    try {
+      const blob = await screenRecorder.stop();
+      if (!blob) return;
+      screenRecorder.download(blob);
+    } catch (e) {
+      console.error("Failed to stop/download screen recording:", e);
+    }
+  };
 
   return (
     <header className={`w-full`}>
@@ -41,6 +63,25 @@ function Header() {
               <Link href="/logs" className="py-2 w-full text-center hover:text-blue-500 text-lg">
                 LOGS
               </Link>
+              <div className="w-full border-t-2 border-black border-dashed"></div>
+              <button
+                type="button"
+                className="py-2 w-full text-center hover:text-blue-500 text-lg disabled:opacity-60 disabled:cursor-not-allowed"
+                onClick={isRecordingOrStopping ? handleDownloadRecording : handleStartRecording}
+                disabled={screenRecorder.state === "stopping"}
+                title={
+                  screenRecorder.error ??
+                  (isRecordingOrStopping
+                    ? "Stop recording and download .webm"
+                    : "Start screen recording")
+                }
+              >
+                {screenRecorder.state === "stopping"
+                  ? "STOPPING..."
+                  : isRecordingOrStopping
+                    ? "DOWNLOAD RECORDING"
+                    : "START RECORDING"}
+              </button>
             </>
           }
         />

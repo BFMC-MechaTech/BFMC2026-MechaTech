@@ -10,12 +10,11 @@ function pickBestMimeType(): string {
     'video/webm;codecs=vp8',
     'video/webm'
   ];
-  for (const c of candidates) {
-    // Some browsers require MediaRecorder to exist before isTypeSupported is available.
+  for (const candidate of candidates) {
     if (typeof (window as any).MediaRecorder !== 'undefined' &&
         (window as any).MediaRecorder.isTypeSupported &&
-        (window as any).MediaRecorder.isTypeSupported(c)) {
-      return c;
+        (window as any).MediaRecorder.isTypeSupported(candidate)) {
+      return candidate;
     }
   }
   return 'video/webm';
@@ -33,7 +32,6 @@ export function useScreenRecorder() {
     if (state === 'recording') return;
     setError(null);
     try {
-      // Prompts the user to choose which screen/tab/window to capture.
       const stream = await navigator.mediaDevices.getDisplayMedia({
         video: {
           frameRate: 30
@@ -56,7 +54,7 @@ export function useScreenRecorder() {
         setState('idle');
       };
 
-      recorder.start(1000); // collect data in 1s chunks
+      recorder.start(1000);
       setState('recording');
     } catch (e: any) {
       setError(e?.message ?? 'Failed to start screen recording');
@@ -75,8 +73,7 @@ export function useScreenRecorder() {
         const blob = new Blob(chunksRef.current, {
           type: recorder?.mimeType || 'video/webm'
         });
-        // Stop all tracks to release the picker indicator
-        stream?.getTracks().forEach(t => t.stop());
+        stream?.getTracks().forEach((t) => t.stop());
         mediaRecorderRef.current = null;
         mediaStreamRef.current = null;
         chunksRef.current = [];

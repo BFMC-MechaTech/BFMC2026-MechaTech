@@ -7,4 +7,3 @@ from connectivity.server_communication.domain.base_domain import BaseDomain
 class Coordinate(BaseDomain):
     x: float
     y: float
-    quality: float = field(default=0.0)

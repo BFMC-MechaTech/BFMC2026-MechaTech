@@ -10,10 +10,12 @@ class ObstacleHandler:
     CAUTION_DIST = 15
     TUNNEL_MAX_REL_HEIGHT = 35
 
-    STOP_VALID_TIME = 0.25
+    STOP_VALID_TIME = 0.35
     RELEASE_VALID_TIME = 1
     LONG_BEEP_TIMEOUT = 5
 
+    BEEP_DEPTH = 40
+    STOP_DEPTH = 25
     DEF_BEEP_RISK = 4.5
     DEF_STOP_RISK = 6.5
     TUNNEL_BIAS = 3
@@ -38,11 +40,12 @@ class ObstacleHandler:
     def tickForObstacle(self, release_speed=CITY_SPEED):
         car = self.__control_base.object_detector.getCarStatus()
         object = self.__control_base.object_detector.getLucyStatus() or car
+        depth_distance = self.__control_base.object_detector.getObstacleDistance()
+        
         risk = self.evaluateFrontRisk()
-
-        self.__processStopConditions(risk, object)
-        self.__processBeepConditions(risk, object)
-        self.__processClearConditions(risk, object)
+        self.__processBeepConditions(depth_distance)
+        self.__processStopConditions(risk, object, depth_distance)
+        self.__processClearConditions(risk, object, depth_distance)
 
         self.__validateRelease(release_speed)
         self.__handleMalfunctions()
@@ -61,18 +64,18 @@ class ObstacleHandler:
             self.__control_base.nucleo.setSpeedSetpoint(release_speed)
 
     def evaluateFrontRisk(self) -> float:
-        dists = self.__control_base.nucleo.getReadings(['front left distance', 'front right distance'])
-        valid_dists = [dist for dist in dists if dist > 0]
+        tof_dists = self.__control_base.nucleo.getReadings(['front left distance', 'front right distance'])
+        valid_dists = [dist for dist in tof_dists if dist > 0]
         if not len(valid_dists):
             return 0
         if len(valid_dists) == 1:
             fused_distance = valid_dists[0]
         else:
-            sensor_diff = abs(dists[0] - dists[1])
+            sensor_diff = abs(tof_dists[0] - tof_dists[1])
             if sensor_diff > self.CAUTION_DIST:
-                fused_distance = min(dists)
+                fused_distance = min(tof_dists)
             else:
-                fused_distance = sum(dists) / 2
+                fused_distance = sum(tof_dists) / 2
         risk = (1 - (fused_distance - self.MIN_DIST
                      ) / (self.MAX_DIST - self.MIN_DIST)) * 10
         return round(max(min(risk, 10), 0), 1)
@@ -94,27 +97,39 @@ class ObstacleHandler:
             self.__stop_risk = self.DEF_STOP_RISK + self.TUNNEL_BIAS
             self.__beep_risk = self.DEF_BEEP_RISK + self.TUNNEL_BIAS
 
-    def __processStopConditions(self, risk, object):
+    def __processStopConditions(self, risk, object, depth_distance):
+        if self.__hasDepth(depth_distance) and depth_distance <= self.STOP_DEPTH:
+            if not self.__stop_active:
+                self.__control_base.logger.info('Blocking obstacle in front')
+                self.__control_base.nucleo.setSpeedSetpoint(0)
+                self.__stop_active = True
+                self.__stop_detect = True
+            return
         if (risk > self.__stop_risk or object) and not self.__stop_detect:
             self.__detect_time = time()
             self.__stop_detect = True
         elif (self.__stop_detect and not self.__stop_active
               ) and time() - self.__detect_time > self.STOP_VALID_TIME:
-            self.__control_base.logger.info('Obstacle detected')
+            self.__control_base.logger.warn('Obstacle emergency stop')
             self.__control_base.nucleo.setSpeedSetpoint(0)
             self.__stop_active = True
 
-    def __processBeepConditions(self, risk, object):
+    def __processBeepConditions(self, depth_distance):
         if self.__stop_detect and time() - self.__detect_time > self.LONG_BEEP_TIMEOUT:
             self.__control_base.nucleo.setBeep(BeepingModes.LONG)
             self.__detect_time = time()
-        if (risk > self.__beep_risk or object) and not self.__beep_flag and not self.__stop_detect:
-            self.__control_base.logger.info('Object detected')
-            self.__control_base.nucleo.setBeep(BeepingModes.SHORT)
-            self.__beep_flag = True
+        if self.__hasDepth(depth_distance) and depth_distance < self.BEEP_DEPTH:
+            crosswalk = self.__control_base.lane_tracker.getCrosswalkStatus()
+            sign = str(self.__control_base.object_detector.getSign())
+            if (not (sign == 'Crosswalk' or (crosswalk and sign == 'None'))
+                    and not self.__beep_flag):
+                self.__control_base.logger.info('Obstacle detected')
+                self.__control_base.nucleo.setBeep(BeepingModes.SHORT)
+                self.__beep_flag = True
 
-    def __processClearConditions(self, risk, object):
-        if risk <= self.__beep_risk and not object and (self.__beep_flag or self.__stop_detect):
+    def __processClearConditions(self, risk, object, depth_distance):
+        if risk <= self.__beep_risk and not object and (
+            not self.__hasDepth(depth_distance) and (self.__beep_flag or self.__stop_detect)):
             self.__control_base.logger.info('Obstacle vanished')
             self.__release_time = time()
             self.__stop_released = False
@@ -147,3 +162,6 @@ class ObstacleHandler:
             elif value > 0 and sensor in self.__failed_sensors:
                 self.__failed_sensors.remove(sensor)
                 self.__control_base.logger.warn(f'{sensor} sensor is back operational')
+
+    def __hasDepth(self, depth_distance) -> bool:
+        return depth_distance is not None

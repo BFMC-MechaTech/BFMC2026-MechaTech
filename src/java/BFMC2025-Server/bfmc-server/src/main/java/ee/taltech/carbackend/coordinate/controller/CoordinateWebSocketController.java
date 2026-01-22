@@ -13,7 +13,6 @@ public class CoordinateWebSocketController {
   @MessageMapping("/create")
   @SendTo("/topic/coordinates")
   public CoordinateResource createCoordinate(@RequestBody CoordinateResource coordinateResource) {
-//    System.out.println(coordinateResource);
     return coordinateResource;
   }
 }

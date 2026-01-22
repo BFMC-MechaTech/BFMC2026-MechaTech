@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 from typing import List
 
 from connectivity.server_communication.domain.base_domain import BaseDomain
-from connectivity.server_communication.domain.road_objects import RoadObject
+from connectivity.server_communication.domain.road_object import RoadObject
 
 
 @dataclass

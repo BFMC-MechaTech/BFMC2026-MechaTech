@@ -1,0 +1,252 @@
+import math
+from networkx import read_graphml
+
+from auxiliary.ControlBase import ControlBase
+from localization.object_localization.TrackedObject import TrackedObject
+from localization.object_localization.CarMovementSimulation import CarSimulator
+from localization.PositionCorrection import PositionCorrector
+from connectivity.server_communication.domain.road_object import RoadObject
+
+
+class ObjectsPositioner:
+    DIST_FROM_IMU_TO_FRONT = 230
+    CAR_HALF_LENGTH = 250
+    IMAGE_CENTER = 640
+
+    MAX_HEADING_DIFF = math.pi / 4
+    NODE_SEARCH_FALLBACK_DIST = 0.25
+    MARGIN_DXY = 0.15
+    ESTIMATION_ALLOWED_ZONE = 800
+    PROPOSED_DEPTH = 50
+
+    EST_ZONE_LEFT = IMAGE_CENTER - ESTIMATION_ALLOWED_ZONE // 2
+    EST_ZONE_RIGHT = IMAGE_CENTER + ESTIMATION_ALLOWED_ZONE // 2
+
+    def __init__(self):
+        self.__control_base = ControlBase()
+        self.__objects: dict[int, TrackedObject] = {}
+        self.__track_graph = read_graphml('src/python/localization/TrackGraph.graphml')
+        self.__simulator = CarSimulator(self.__track_graph)
+
+        self.__next_id = 0
+        self.__front_car_node = None
+
+    def getRoadObjects(self) -> list:
+        self.__localizeObjects()
+        road_objects = []
+        for obj_id, obj in self.__objects.items():
+            road_objects.append(
+                RoadObject(
+                    id=obj_id,
+                    name=obj.name[0].lower() + obj.name[1:],
+                    x=obj.x, y=obj.y,
+                    heading=obj.heading
+                )
+            )
+        return road_objects
+
+    def __localizeObjects(self):
+        self.__updateSimulatedCar()
+        present_dynamic_objects = set()
+        detections = self.__control_base.object_detector.getRelevantObjectsData()
+        for name, depth, center_x in detections:
+            if name == 'Lucy':
+                present_dynamic_objects.add('Lucy')
+                if depth is not None:
+                    self.__handleDynamicObject('Lucy', depth, center_x)
+                continue
+            if name == 'Car':
+                if self.__control_base.isParkingZone():
+                    self.__handleStaticObject('Car', depth, center_x)
+                    continue
+                present_dynamic_objects.add('Car')
+                if depth is not None:
+                    self.__handleDynamicObject('Car', depth, center_x)
+                continue
+            self.__handleStaticObject(name, depth, center_x)
+        self.__cleanupDynamicObjects(present_dynamic_objects)
+
+    def __updateSimulatedCar(self):
+        car_id = self.__simulator.getCarId()
+        if car_id is None:
+            return
+        pose = self.__simulator.update()
+        if pose is not None:
+            obj = self.__objects.get(car_id)
+            obj.x, obj.y, obj.heading = pose
+            obj.source = 'simulation'
+            return
+        if car_id in self.__objects:
+            del self.__objects[car_id]
+
+    def __handleStaticObject(self, name, depth, center_x):
+        derived = self.__derivePosition(depth, center_x, name == 'Car')
+        if derived is None:
+            return
+        x, y, source = derived
+        obj = self.__findMatchingObject(name, x, y)
+        if obj is None:
+            self.__addObject(name, x, y, source)
+            return
+        if obj.source == 'estimation' or source == 'depth':
+            obj.heading = self.__defineObjectHeading(name, x, y)
+            obj.source = source
+            obj.x = x
+            obj.y = y
+
+    def __handleDynamicObject(self, name, depth, center_x):
+        side_shift = self.__findSideShift(center_x, depth)
+        x, y = self.__findObjectCoordinates(depth, side_shift, name == 'Car')
+        obj = self.__findMatchingObject(name, x, y)
+        if obj is None:
+            self.__addObject(name, x, y, 'depth')
+            return
+        obj.heading = self.__defineObjectHeading(name, x, y)
+        obj.x = x
+        obj.y = y
+
+    def __cleanupDynamicObjects(self, present_objects):
+        for obj_id, obj in list(self.__objects.items()):
+            if obj.name not in ('Car', 'Lucy') or obj.name in present_objects:
+                continue
+            if obj.name == 'Car' and self.__control_base.isOvertakeProcess():
+                if self.__simulator.isActive():
+                    continue
+                speed = self.__control_base.object_detector.getObstacleSpeed()
+                started = self.__simulator.start(
+                    car_id=obj_id,
+                    front_car_node=self.__front_car_node,
+                    car_x=obj.x, car_y=obj.y,
+                    speed=speed
+                )
+                if started:
+                    debug_msg = f'Started car simulation with a speed of {speed * 100} cm/s'
+                    self.__control_base.logger.debug(debug_msg)
+                    continue
+            self.__simulator.stop()
+            del self.__objects[obj_id]
+
+    def __derivePosition(self, depth, center_x, parked_car) -> tuple:
+        if depth is not None:
+            side_shift = self.__findSideShift(center_x, depth)
+            return (*self.__findObjectCoordinates(depth, side_shift, parked_car), 'depth')
+        if center_x is not None:
+            in_right_zone = center_x > self.EST_ZONE_RIGHT
+            in_left_zone = parked_car and (center_x < self.EST_ZONE_LEFT)
+            if in_right_zone or in_left_zone:
+                side_shift = self.__findSideShift(center_x, self.PROPOSED_DEPTH)
+                return (*self.__findObjectCoordinates(self.PROPOSED_DEPTH, side_shift, parked_car), 'estimation')
+        return None
+
+    def __findObjectCoordinates(self, depth, side_shift, car_bias=False) -> tuple:
+        x, y = self.__control_base.machine.getPosition()
+        heading = self.__control_base.machine.getHeadingRad()
+        bias = self.CAR_HALF_LENGTH if car_bias else 0
+        total_depth = (depth + self.DIST_FROM_IMU_TO_FRONT + bias) / 1000
+
+        tip_x = x + total_depth * math.sin(heading)
+        tip_y = y + total_depth * math.cos(heading)
+
+        dx = side_shift * math.cos(heading)
+        dy = -side_shift * math.sin(heading)
+        endpoint = (round(tip_x + dx, 2), round(tip_y + dy, 2))
+        return endpoint
+
+    def __findSideShift(self, object_center_x, depth) -> float:
+        pixel_deviation = object_center_x - self.IMAGE_CENTER
+        meters_per_pixel = (1.5575e-6 * depth) + 3.584e-4
+        return pixel_deviation * meters_per_pixel
+
+    def __isWithinMargin(self, x1, y1, x2, y2) -> bool:
+        return abs(x1 - x2) <= self.MARGIN_DXY and abs(y1 - y2) <= self.MARGIN_DXY
+
+    def __findMatchingObject(self, name, x, y) -> TrackedObject:
+        for _, obj in self.__objects.items():
+            if obj.name != name:
+                continue
+            if self.__isWithinMargin(obj.x, obj.y, x, y):
+                return obj
+        return None
+
+    def __addObject(self, name, x, y, source):
+        obj_id = self.__next_id
+        self.__next_id += 1
+        self.__objects[obj_id] = TrackedObject(
+            name=name, x=x, y=y, source=source,
+            heading=self.__defineObjectHeading(name, x, y)
+        )
+        self.__control_base.logger.debug(f'New object on the map: {name}, source: {source}')
+
+    def __defineObjectHeading(self, name, x, y) -> float:
+        if name != 'Car':
+            return 0
+        if self.__control_base.isParkingZone():
+            return 90
+        return round(math.degrees(self.__estimateFrontCarHeading(x, y)))
+
+    def __estimateFrontCarHeading(self, x, y) -> float:
+        self.__updateCenterNode(x, y)
+        predecessors = list(self.__track_graph.predecessors(self.__front_car_node))
+        successors = list(self.__track_graph.successors(self.__front_car_node))
+
+        best_pred_id = self.__resolveNeighbor(predecessors, False)
+        best_succ_id = self.__resolveNeighbor(successors, True)
+        if best_pred_id is None or best_succ_id is None:
+            return self.__control_base.machine.getHeadingRad()
+
+        track_heading = PositionCorrector.findPointsHeading(self.__getNodeCoordinates(best_pred_id),
+                                                            self.__getNodeCoordinates(best_succ_id))
+        return self.__checkInternalHeadingFallback(track_heading)
+
+    def __resolveNeighbor(self, candidates, is_successor) -> str:
+        if not candidates:
+            return None
+        if len(candidates) == 1:
+            return candidates[0]
+        center_id = int(self.__front_car_node)
+        target_id = str(center_id + 1 if is_successor else center_id - 1)
+        if target_id in candidates:
+            return target_id
+        return self.__estimateBestNeighbour(candidates, is_successor)
+
+    def __estimateBestNeighbour(self, candidates, is_successor) -> str:
+        best_candidate = None
+        min_diff = float('inf')
+        current_heading = self.__control_base.machine.getHeadingRad()
+        center_coords = self.__getNodeCoordinates(self.__front_car_node)
+        for cand in candidates:
+            cand_coords = self.__getNodeCoordinates(cand)
+            if is_successor:
+                angle = PositionCorrector.findPointsHeading(center_coords, cand_coords)
+            else:
+                angle = PositionCorrector.findPointsHeading(cand_coords, center_coords)
+            diff = PositionCorrector.findAngleDiff(angle, current_heading)
+            if diff < min_diff:
+                min_diff = diff
+                best_candidate = cand
+        return best_candidate
+
+    def __checkInternalHeadingFallback(self, estimated_heading) -> float:
+        internal_heading = self.__control_base.machine.getHeadingRad()
+        diff = PositionCorrector.findAngleDiff(estimated_heading, internal_heading)
+        if diff > self.MAX_HEADING_DIFF:
+            return internal_heading
+        return (estimated_heading + math.pi) % (2 * math.pi) - math.pi
+
+    def __getNodeCoordinates(self, node) -> tuple:
+        return float(self.__track_graph.nodes[node]['x']), float(self.__track_graph.nodes[node]['y'])
+
+    def __updateCenterNode(self, x, y):
+
+        def dist(node_id):
+            nx, ny = self.__getNodeCoordinates(node_id)
+            return math.hypot(x - nx, y - ny)
+
+        if self.__front_car_node is not None and self.__front_car_node in self.__track_graph:
+            candidates = {self.__front_car_node}
+            candidates |= set(self.__track_graph.successors(self.__front_car_node))
+            best = min(candidates, key=dist)
+            if dist(best) < self.NODE_SEARCH_FALLBACK_DIST: 
+                self.__front_car_node = best
+                return
+        self.__front_car_node = min(self.__track_graph.nodes, key=dist)

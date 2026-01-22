@@ -127,4 +127,5 @@ class Intersection:
 
     def __del__(self):
         del self.__obstacler
+        del self.__transient
         del self.__aligner

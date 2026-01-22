@@ -23,5 +23,5 @@ export const useSubscribeToTopic = (topic: string, handleMessage: (message: any)
         subscription.current.unsubscribe();
       }
     };
-  }, [stompClient]);
+  }, [stompClient, topic]);
 };

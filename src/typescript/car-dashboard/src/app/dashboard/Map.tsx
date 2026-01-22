@@ -2,9 +2,8 @@
 
 import { useMapContext } from "@/context/mapContext";
 import useCenterCanvasResizeAlignment from "@/useLayout/useCenterCanvasResizeAlignment";
-import React, { useRef, useEffect } from "react";
+import { useRef, type FC } from "react";
 import { MAP_SCALE } from "@/constant/MapConstants";
-import { useMapData } from "@/hooks/useMapData";
 import CarSprite from "./CarSprite";
 import { useImageSize } from "@/hooks/useImageSize";
 import { useTrackBackgroundShift } from "@/hooks/useTrackBackgroundShift";
@@ -14,20 +13,14 @@ interface MapProps {
   sensorsData?: Map<string, string>;
 }
 
-const MapDisplay: React.FC<MapProps> = ({ sensorsData }: MapProps) => {
-  const { triggerUpdate, updateCanvas } = useMapContext();
+const MapDisplay: FC<MapProps> = ({ sensorsData }: MapProps) => {
+  const { coordinates, trackCoordinates, roadObjects, roadObjectImagesRef } = useMapContext();
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const { coordinates, trackCoordinates, roadObjects, roadObjectImagesRef, reset } = useMapData(triggerUpdate);
 
   const canvasCenter = useCenterCanvasResizeAlignment(canvasRef);
   const imageSize = useImageSize("/track.png");
   const backgroundShift = useTrackBackgroundShift(coordinates, imageSize, canvasCenter, MAP_SCALE);
-
-  useEffect(() => {
-    reset();
-    updateCanvas(false);
-  }, [triggerUpdate]);
 
   useMapCanvasRenderer({
     canvasRef,

@@ -91,7 +91,7 @@ def send_track_coordinates_data_spec():
     # Initial batch to test drawing of the green track
     x = 0
     y = 0
-    for _ in range(40):
+    for _ in range(1000):
         x += random.randint(0, 10) / 50
         y += random.randint(0, 10) / 50
         track_coordinates.append(Coordinate(x = x, y = y))
@@ -99,16 +99,16 @@ def send_track_coordinates_data_spec():
     ws.send_message(Coordinates(track_coordinates), "/app/track/coordinates/create")
 
     # Start live coordinates after 10 seconds (same logic as in send_road_objects_spec)
-    sleep(10)
+    sleep(5)
     x = 0
     y = 0
     while True:
-        sleep(0.1)
-        data = Coordinate(x, y, 0)
+        sleep(1)
+        data = Coordinate(x, y)
         print(data.to_json())
-        x += random.randint(1, 2) / 15
+        x += random.randint(1, 2) / 50
         x -= random.randint(0, 1) / random.randint(2, 150)
-        y += random.randint(1, 4) / 15
+        y += random.randint(1, 4) / 50
 
         ws.send_message(data, "/app/coordinates/create")
 
@@ -129,7 +129,7 @@ def send_road_objects_spec():
         i += 1
  
  
-        data = Coordinate(x, y, 0)
+        data = Coordinate(x, y)
         print(data.to_json())
         x += random.randint(1, 2) / 15
         x -= random.randint(0, 1) / random.randint(2, 150)

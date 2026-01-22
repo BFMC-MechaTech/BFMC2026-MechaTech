@@ -3,44 +3,47 @@
 import { useEffect, useRef, type MutableRefObject } from "react";
 import { Coordinate } from "@/model/Coordinate";
 import { RoadObject } from "@/model/RoadObject";
-import { adjustPointToCanvas } from "@/app/dashboard/map.utils";
+import {
+  adjustPointToCanvas,
+  getBezierCurvePointsDeCasteljau,
+  getCatmullRomCurvePoints,
+  getDistanceBetweenPoints,
+  isWithinRadius,
+  getLimitedValue,
+  norm,
+} from "@/utils/map/mapMath.utils";
 
-function dist2(a: Coordinate, b: Coordinate): number {
-  const dx = a.x - b.x;
-  const dy = a.y - b.y;
-  return dx * dx + dy * dy;
+function getLatestReachedWaypoint(
+  carCoordinate: Coordinate,
+  trackCoordinates: Coordinate[],
+  currentIndex: number
+): number {
+  let idx = Math.min(currentIndex, trackCoordinates.length - 1);
+  while (idx < trackCoordinates.length - 1) {
+    const cur = trackCoordinates[idx];
+    const next = trackCoordinates[idx + 1];
+    const distance = getLimitedValue(
+      getDistanceBetweenPoints(cur.x, cur.y, next.x, next.y) * 0.5,
+      0.05,
+      0.5
+    );
+    if (isWithinRadius(carCoordinate, cur, distance)) {
+      idx += 1;
+      continue;
+    }
+    break;
+  }
+  return idx;
 }
 
-function hasPassedWaypoint(car: Coordinate, cur: Coordinate, next: Coordinate): boolean {
-  const segX = next.x - cur.x;
-  const segY = next.y - cur.y;
-  const segLen2 = segX * segX + segY * segY;
-  if (segLen2 === 0) return false;
-  const carX = car.x - cur.x;
-  const carY = car.y - cur.y;
-  const dot = carX * segX + carY * segY;
-  return dot > segLen2;
-}
-
-function norm(v: Coordinate): Coordinate {
-  const len = Math.hypot(v.x, v.y);
-  if (len === 0) return { x: 0, y: 0 };
-  return { x: v.x / len, y: v.y / len };
-}
-
-function clamp(n: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, n));
-}
-
-function drawCarToTargetConnector(
-  ctx: CanvasRenderingContext2D,
+function getCarToTargetConnectorCurvePoints(
   canvasWidth: number,
   canvasHeight: number,
   carWorld: Coordinate | undefined,
   prevCarWorld: Coordinate | undefined,
   targetWorld: Coordinate,
   anchorWorld: Coordinate
-) {
+): Coordinate[] {
   const start = { x: canvasWidth / 2, y: canvasHeight / 2 };
   const end = adjustPointToCanvas(
     { x: targetWorld.x, y: targetWorld.y },
@@ -61,65 +64,14 @@ function drawCarToTargetConnector(
   const headingCanvas = headingWorld ? norm({ x: headingWorld.x, y: -headingWorld.y }) : { x: 1, y: 0 };
 
   const toEnd = norm({ x: end.x - start.x, y: end.y - start.y });
-  const d = Math.hypot(end.x - start.x, end.y - start.y);
-  const k = clamp(d * 0.35, 30, 220);
+  const distanceBetweenStartEnd = getDistanceBetweenPoints(start.x, start.y, end.x, end.y);
+  const k = getLimitedValue(distanceBetweenStartEnd * 0.35, 30, 220);
 
   const c1 = { x: start.x + headingCanvas.x * k, y: start.y + headingCanvas.y * k };
   const c2 = { x: end.x - toEnd.x * k, y: end.y - toEnd.y * k };
 
-  ctx.beginPath();
-  ctx.moveTo(start.x, start.y);
-  ctx.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, end.x, end.y);
-  ctx.stroke();
-}
-
-function catmullRomPoint(p0: Coordinate, p1: Coordinate, p2: Coordinate, p3: Coordinate, t: number): Coordinate {
-  const t2 = t * t;
-  const t3 = t2 * t;
-  return {
-    x: 0.5 * (
-      (2 * p1.x) +
-      (-p0.x + p2.x) * t +
-      (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 +
-      (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3
-    ),
-    y: 0.5 * (
-      (2 * p1.y) +
-      (-p0.y + p2.y) * t +
-      (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 +
-      (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3
-    ),
-  };
-}
-
-function drawSmoothInterpolatingPath(
-  ctx: CanvasRenderingContext2D,
-  points: Coordinate[],
-  samplesPerSegment: number
-) {
-  if (points.length < 2) return;
-
-  const pts: Coordinate[] = [
-    points[0],
-    ...points,
-    points[points.length - 1],
-  ];
-
-  ctx.beginPath();
-  ctx.moveTo(points[0].x, points[0].y);
-
-  for (let i = 0; i < points.length - 1; i++) {
-    const p0 = pts[i];
-    const p1 = pts[i + 1];
-    const p2 = pts[i + 2];
-    const p3 = pts[i + 3];
-
-    for (let s = 1; s <= samplesPerSegment; s++) {
-      const t = s / samplesPerSegment;
-      const p = catmullRomPoint(p0, p1, p2, p3, t);
-      ctx.lineTo(p.x, p.y);
-    }
-  }
+  const steps = Math.round(getLimitedValue(distanceBetweenStartEnd * 0.6, 40, 180));
+  return getBezierCurvePointsDeCasteljau([start, c1, c2, end], steps);
 }
 
 type Params = {
@@ -139,20 +91,15 @@ export function useMapCanvasRenderer({
   roadObjectImagesRef,
   iconSize = 32,
 }: Params) {
-  const displayedCoordinatesRef = useRef<Coordinate[]>([]);
   const latestCoordinatesRef = useRef<Coordinate[]>([]);
   const latestTrackCoordinatesRef = useRef<Coordinate[]>([]);
   const latestRoadObjectsRef = useRef<RoadObject[]>([]);
   const trackIndexRef = useRef<number>(0);
   const trackSignatureRef = useRef<string>("");
-  const dirtyRef = useRef<boolean>(true);
   const rafIdRef = useRef<number | null>(null);
-  const workerRef = useRef<Worker | null>(null);
-  const workerBusyRef = useRef<boolean>(false);
 
   useEffect(() => {
     latestCoordinatesRef.current = coordinates;
-    dirtyRef.current = true;
   }, [coordinates]);
 
   useEffect(() => {
@@ -164,36 +111,15 @@ export function useMapCanvasRenderer({
       trackSignatureRef.current = sig;
       trackIndexRef.current = 0;
     }
-    dirtyRef.current = true;
   }, [trackCoordinates]);
 
   useEffect(() => {
     latestRoadObjectsRef.current = roadObjects;
-    dirtyRef.current = true;
   }, [roadObjects]);
-
-  useEffect(() => {
-    const worker = new Worker(new URL("../app/dashboard/pathSmoothing.worker.ts", import.meta.url), {
-      type: "module",
-    });
-    workerRef.current = worker;
-    worker.onmessage = (event: MessageEvent<any>) => {
-      const msg = event.data;
-      if (!msg || msg.type !== "result") return;
-      displayedCoordinatesRef.current = msg.displayedCoordinates ?? [];
-      workerBusyRef.current = false;
-      dirtyRef.current = true;
-    };
-    return () => {
-      worker.terminate();
-      workerRef.current = null;
-    };
-  }, []);
 
   useEffect(() => {
     const loop = () => {
       rafIdRef.current = requestAnimationFrame(loop);
-      if (!dirtyRef.current) return;
 
       const canvas = canvasRef.current;
       if (!canvas) return;
@@ -204,63 +130,65 @@ export function useMapCanvasRenderer({
       const trackCoords = latestTrackCoordinatesRef.current;
       const roadObjects = latestRoadObjectsRef.current;
 
-      if (coords.length >= 2 && workerRef.current && !workerBusyRef.current) {
-        workerBusyRef.current = true;
-        const boundedCoords = coords.slice(Math.max(0, coords.length - 200));
-        workerRef.current.postMessage({
-          type: "compute",
-          width: canvas.width,
-          height: canvas.height,
-          coordinates: boundedCoords,
-          previousDisplayedCoordinates: displayedCoordinatesRef.current,
-        });
-      }
-
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       if (trackCoords.length >= 2) {
-        const car = coords[coords.length - 1];
-        const prevCar = coords.length >= 2 ? coords[coords.length - 2] : undefined;
-        const anchor = car ?? { x: 0, y: 0 };
+        const carCoordinate = coords[coords.length - 1];
 
-        if (car) {
-          let idx = Math.min(trackIndexRef.current, trackCoords.length - 1);
-          while (idx < trackCoords.length - 1) {
-            const cur = trackCoords[idx];
-            const next = trackCoords[idx + 1];
-            const reach = Math.max(0.05, Math.min(0.5, Math.sqrt(dist2(cur, next)) * 0.5));
-            const reach2 = reach * reach;
-            if (dist2(car, cur) <= reach2 || hasPassedWaypoint(car, cur, next)) {
-              idx += 1;
-              continue;
-            }
-            break;
-          }
-          trackIndexRef.current = idx;
-        }
+        if (carCoordinate) trackIndexRef.current = getLatestReachedWaypoint(carCoordinate, trackCoords, trackIndexRef.current);
 
         const idx = Math.min(trackIndexRef.current, trackCoords.length - 1);
         const target = trackCoords[idx];
+        const prevCar = coords.length >= 2 ? coords[coords.length - 2] : undefined;
+        const anchor = carCoordinate ?? { x: 0, y: 0 };
+
+        const connectorPoints = getCarToTargetConnectorCurvePoints(
+          canvas.width,
+          canvas.height,
+          carCoordinate,
+          prevCar,
+          target,
+          anchor
+        );
+
         ctx.strokeStyle = "#00ff00";
         ctx.lineWidth = 4;
 
-        drawCarToTargetConnector(ctx, canvas.width, canvas.height, car, prevCar, target, anchor);
+        if (connectorPoints.length >= 2) {
+          ctx.beginPath();
+          connectorPoints.forEach(({ x, y }, i) => {
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+        }
 
         const remaining = trackCoords.slice(idx);
         const canvasPoints = remaining.map(({ x, y }: Coordinate) =>
           adjustPointToCanvas({ x, y }, anchor, canvas.width, canvas.height)
         );
-        drawSmoothInterpolatingPath(ctx, canvasPoints, 10);
+        const smoothTrack = getCatmullRomCurvePoints(canvasPoints, 10);
+        ctx.beginPath();
+        smoothTrack.forEach(({ x, y }, i) => {
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
         ctx.stroke();
       }
 
-      const trail = displayedCoordinatesRef.current;
-      if (trail.length >= 2) {
+      if (coords.length >= 2) {
+        const anchor = coords[coords.length - 1] ?? { x: 0, y: 0 };
+        const bounded = coords.slice(Math.max(0, coords.length - 100));
+        const canvasTrail = bounded.map(({ x, y }: Coordinate) =>
+          adjustPointToCanvas({ x, y }, anchor, canvas.width, canvas.height)
+        );
+        const curvePoints = getBezierCurvePointsDeCasteljau(canvasTrail, 100);
+
         ctx.strokeStyle = "red";
         ctx.lineWidth = 8;
         ctx.beginPath();
-        trail.forEach(({ x, y }: Coordinate, idx: number) => {
-          if (idx === 0) ctx.moveTo(x, y);
+        curvePoints.forEach(({ x, y }, i) => {
+          if (i === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         });
         ctx.stroke();
@@ -289,8 +217,6 @@ export function useMapCanvasRenderer({
         ctx.drawImage(img, -iconSize / 2, -iconSize / 2, iconSize, iconSize);
         ctx.restore();
       }
-
-      dirtyRef.current = workerBusyRef.current;
     };
 
     rafIdRef.current = requestAnimationFrame(loop);

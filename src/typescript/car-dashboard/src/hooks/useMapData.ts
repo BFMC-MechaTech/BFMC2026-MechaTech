@@ -7,6 +7,7 @@ import { Coordinates as CoordinatesPayload } from "@/model/Coordinates";
 import { RoadObject } from "@/model/RoadObject";
 import { RoadObjects } from "@/model/RoadObjects";
 import { MAP_SCALE, METER_TO_PIXELS } from "@/constant/MapConstants";
+import { getDistanceBetweenPoints } from "@/utils/map/mapMath.utils";
 
 type UseMapDataResult = {
   coordinates: Coordinate[];
@@ -15,10 +16,6 @@ type UseMapDataResult = {
   roadObjectImagesRef: MutableRefObject<Map<string, HTMLImageElement>>;
   reset: () => void;
 };
-
-function getDistanceBetweenPoints(x1: number, y1: number, x2: number, y2: number): number {
-    return Math.hypot(x2 - x1, y2 - y1);
-}
 
 export function useMapData(resetSignal: boolean): UseMapDataResult {
   const [coordinates, setCoordinates] = useState<Coordinate[]>([]);

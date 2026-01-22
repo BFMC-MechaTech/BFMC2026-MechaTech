@@ -6,5 +6,4 @@ import lombok.Value;
 public class CoordinateResource {
   float x;
   float y;
-  float quality;
 }

@@ -3,7 +3,9 @@ from networkx import read_graphml
 
 from auxiliary.ControlBase import ControlBase
 from localization.object_localization.TrackedObject import TrackedObject
+from localization.object_localization.CarMovementSimulation import CarSimulator
 from localization.PositionCorrection import PositionCorrector
+from connectivity.server_communication.domain.road_object import RoadObject
 
 
 class ObjectsPositioner:
@@ -24,13 +26,29 @@ class ObjectsPositioner:
         self.__control_base = ControlBase()
         self.__objects: dict[int, TrackedObject] = {}
         self.__track_graph = read_graphml('src/python/localization/TrackGraph.graphml')
+        self.__simulator = CarSimulator(self.__track_graph)
 
         self.__next_id = 0
         self.__front_car_node = None
 
-    def localizeObjects(self):
-        detections = self.__control_base.object_detector.getRelevantObjectsData()
+    def getRoadObjects(self) -> list:
+        self.__localizeObjects()
+        road_objects = []
+        for obj_id, obj in self.__objects.items():
+            road_objects.append(
+                RoadObject(
+                    id=obj_id,
+                    name=obj.name[0].lower() + obj.name[1:],
+                    x=obj.x, y=obj.y,
+                    heading=obj.heading
+                )
+            )
+        return road_objects
+
+    def __localizeObjects(self):
+        self.__updateSimulatedCar()
         present_dynamic_objects = set()
+        detections = self.__control_base.object_detector.getRelevantObjectsData()
         for name, depth, center_x in detections:
             if name == 'Lucy':
                 present_dynamic_objects.add('Lucy')
@@ -48,41 +66,65 @@ class ObjectsPositioner:
             self.__handleStaticObject(name, depth, center_x)
         self.__cleanupDynamicObjects(present_dynamic_objects)
 
+    def __updateSimulatedCar(self):
+        car_id = self.__simulator.getCarId()
+        if car_id is None:
+            return
+        pose = self.__simulator.update()
+        if pose is not None:
+            obj = self.__objects.get(car_id)
+            obj.x, obj.y, obj.heading = pose
+            obj.source = 'simulation'
+            return
+        if car_id in self.__objects:
+            del self.__objects[car_id]
+
     def __handleStaticObject(self, name, depth, center_x):
         derived = self.__derivePosition(depth, center_x, name == 'Car')
         if derived is None:
             return
         x, y, source = derived
-        obj_id, obj = self.__findMatchingObject(name, x, y)
+        obj = self.__findMatchingObject(name, x, y)
         if obj is None:
             self.__addObject(name, x, y, source)
-            # add id to draw
             return
         if obj.source == 'estimation' or source == 'depth':
             obj.heading = self.__defineObjectHeading(name, x, y)
             obj.source = source
             obj.x = x
             obj.y = y
-            # add id to update
 
     def __handleDynamicObject(self, name, depth, center_x):
         side_shift = self.__findSideShift(center_x, depth)
         x, y = self.__findObjectCoordinates(depth, side_shift, name == 'Car')
-        obj_id, obj = self.__findMatchingObject(name, x, y)
+        obj = self.__findMatchingObject(name, x, y)
         if obj is None:
             self.__addObject(name, x, y, 'depth')
-            # add id to draw
             return
         obj.heading = self.__defineObjectHeading(name, x, y)
         obj.x = x
         obj.y = y
-        # add id to update
 
     def __cleanupDynamicObjects(self, present_objects):
         for obj_id, obj in list(self.__objects.items()):
-            if obj.name in ('Car', 'Lucy') and obj.name not in present_objects:
-                del self.__objects[obj_id]
-                # add id to erase
+            if obj.name not in ('Car', 'Lucy') or obj.name in present_objects:
+                continue
+            if obj.name == 'Car' and self.__control_base.isOvertakeProcess():
+                if self.__simulator.isActive():
+                    continue
+                speed = self.__control_base.object_detector.getObstacleSpeed()
+                started = self.__simulator.start(
+                    car_id=obj_id,
+                    front_car_node=self.__front_car_node,
+                    car_x=obj.x, car_y=obj.y,
+                    speed=speed
+                )
+                if started:
+                    debug_msg = f'Started car simulation with a speed of {speed * 100} cm/s'
+                    self.__control_base.logger.debug(debug_msg)
+                    continue
+            self.__simulator.stop()
+            del self.__objects[obj_id]
 
     def __derivePosition(self, depth, center_x, parked_car) -> tuple:
         if depth is not None:
@@ -118,13 +160,13 @@ class ObjectsPositioner:
     def __isWithinMargin(self, x1, y1, x2, y2) -> bool:
         return abs(x1 - x2) <= self.MARGIN_DXY and abs(y1 - y2) <= self.MARGIN_DXY
 
-    def __findMatchingObject(self, name, x, y) -> tuple:
-        for obj_id, obj in self.__objects.items():
+    def __findMatchingObject(self, name, x, y) -> TrackedObject:
+        for _, obj in self.__objects.items():
             if obj.name != name:
                 continue
             if self.__isWithinMargin(obj.x, obj.y, x, y):
-                return obj_id, obj
-        return None, None
+                return obj
+        return None
 
     def __addObject(self, name, x, y, source):
         obj_id = self.__next_id
@@ -133,6 +175,7 @@ class ObjectsPositioner:
             name=name, x=x, y=y, source=source,
             heading=self.__defineObjectHeading(name, x, y)
         )
+        self.__control_base.logger.debug(f'New object on the map: {name}, source: {source}')
 
     def __defineObjectHeading(self, name, x, y) -> float:
         if name != 'Car':

@@ -8,9 +8,9 @@ from perception.lane_tracking.LaneTracking import LaneTracker
 from perception.stop_line_tracking.StopLineTracking import StopLineDetector
 from perception.roundabout_exits_tracking.ExitsTracking import ExitsTracker
 from perception.object_detection.ObjectDetectionProcessor import ObjectDetectionProcessor
-from connectivity.logger.logger import Logger
 from connectivity.serial_communication.SerialCommunicator import SerialCommunicator
 from connectivity.server_communication.bosch_server_communication.tcp_client import TcpClient
+from connectivity.logger.logger import Logger
 from threading import Lock
 from time import sleep
 import sys
@@ -35,6 +35,7 @@ class ControlBase:
 
         self.__control_process_lock = Lock()
         self.__state_variable_lock = Lock()
+        self.__is_overtake_process = False
         self.__is_parking_zone = False
 
     def initialize(self, client, uart_port):
@@ -51,7 +52,7 @@ class ControlBase:
         self.stop_detector = StopLineDetector(self.camera.getLaneROIShape(),
                                               self.camera.getLaneROI(),
                                               self.logger)
-        self.object_detector = ObjectDetectionProcessor(self.camera, self.logger)
+        self.object_detector = ObjectDetectionProcessor(self.camera, self.logger, self.nucleo)
         self.exits_tracker = ExitsTracker(self.camera.getLaneROIShape(), self.logger)
         self.augmentator = Augmentator(self.camera, self.object_detector, self.logger)
         self.client = TcpClient(self.logger)
@@ -115,3 +116,11 @@ class ControlBase:
     def setParkingZone(self, is_parking_zone):
         with self.__state_variable_lock:
             self.__is_parking_zone = is_parking_zone
+
+    def isOvertakeProcess(self) -> bool:
+        with self.__state_variable_lock:
+            return self.__is_overtake_process
+
+    def setOvertakeProcess(self, is_overtake_process):
+        with self.__state_variable_lock:
+            self.__is_overtake_process = is_overtake_process

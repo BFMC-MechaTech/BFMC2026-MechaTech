@@ -41,7 +41,7 @@ class LaneHandler:
         if not bounded:
             arguments = (lane_frame,)
         else:
-            lane_bounds = self.__control_base.lane_tracker.getLaneBounds()
+            lane_bounds = self.__control_base.lane_tracker.getLaneCentroids()
             arguments = (lane_frame, lane_bounds, condition)
         status = self.__control_base.stop_detector.computeStopLineStatus(*arguments)
         self.__applyAugmentations(bounded)

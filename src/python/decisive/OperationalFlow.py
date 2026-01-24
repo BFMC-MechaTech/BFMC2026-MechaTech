@@ -123,6 +123,8 @@ class Operator:
         if not passive_junction_pass:
             Intersection().passIntersection(turn)
             self.__follower.restartFollowing(None)
+            return
+        self.__control_base.corrector.disableForDistance(Intersection.PASSTHROUGH_ALN_DIST)
 
     def __analyzeStraySignAndAct(self, sign):
         if sign == 'Parking' and not self.__parking_zone_passed:

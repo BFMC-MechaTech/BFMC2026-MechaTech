@@ -48,14 +48,7 @@ class Navigator:
         self.__logger.error("Direction doesn't match")
         return None, False
 
-    def turnToExit(self, turn: Turns) -> Exits:
-        return {
-            Turns.RIGHT_TURN: Exits.RIGHT_EXIT,
-            Turns.FORWARD: Exits.FORWARD_EXIT,
-            Turns.LEFT_TURN: Exits.LEFT_EXIT,
-        }.get(turn, Exits.TURNAROUND)
-
-    def __matchStopLine(self, direction, stop_line_id) -> tuple[bool, tuple | None]:
+    def __matchStopLine(self, direction, stop_line_id) -> tuple:
         result = self.__getStopLineInfo(stop_line_id)
         if not result:
             self.__logger.error(f'No data for stop line {stop_line_id}')
@@ -66,7 +59,7 @@ class Navigator:
             return True, position
         return False, position
 
-    def __getStopLineInfo(self, stop_line_id) -> tuple[Directions, tuple[float, float]] | None:
+    def __getStopLineInfo(self, stop_line_id) -> tuple:
         key = str(stop_line_id)
         if key not in self.__stop_lines:
             return None
@@ -86,3 +79,11 @@ class Navigator:
             self.__control_base.machine.initializeStartingPoint(direction, coordinates)
             self.__logger.debug(f'Coordinates initialized to {coordinates}')
             self.__logger.debug(f'Direction initialized to {direction.name}')
+
+    @staticmethod
+    def turnToExit(turn: Turns) -> Exits:
+        return {
+            Turns.RIGHT_TURN: Exits.RIGHT_EXIT,
+            Turns.FORWARD: Exits.FORWARD_EXIT,
+            Turns.LEFT_TURN: Exits.LEFT_EXIT,
+        }.get(turn, Exits.TURNAROUND)

@@ -2,6 +2,7 @@ from ultralytics import YOLO
 from collections import deque
 from statistics import mode
 from time import time, sleep
+import numpy as np
 import threading
 import cv2
 
@@ -22,15 +23,18 @@ class ObjectDetectionProcessor:
 
     MAX_AREA = 150
     MAX_RAW_DEPTH = 850
-    NO_CARE_REL_POS = 0.39
     EXCLUSION_REL_POS_Y = 0.2
     BBOX_REL_BRIM = 0.15
+    OUT_LANE_REL_POS = 0.38
+    PASSIVE_LUCY_BOUND_BIAS = 0.07
 
     DEPTH_TO_CAR_FRONT = 135
+    LANE_BOUNDS_BASE_Y = 620
     FRAME_WIDTH = 1280
     FRAME_HEIGHT = 720
 
-    NO_CARE_DIST = FRAME_WIDTH * NO_CARE_REL_POS
+    OUT_LANE_DIST = FRAME_WIDTH * OUT_LANE_REL_POS
+    LUCY_BOUND_BIAS_DIST = FRAME_WIDTH * PASSIVE_LUCY_BOUND_BIAS
     EXCLUSION_DIST_Y = FRAME_HEIGHT * EXCLUSION_REL_POS_Y
     CUSTOM_CONF = {
         'Car' : 0.55,
@@ -48,7 +52,7 @@ class ObjectDetectionProcessor:
         'Priority', 'Round-about', 'Stop', 'One-way'
     ]
 
-    def __init__(self, camera, logger, nucleo):
+    def __init__(self, camera, logger, nucleo, lane_tracker):
         self.__model = YOLO('src/python/perception/object_detection/best.engine')
         self.__depth_detector = DepthDetector(camera.getDepthFrameShape())
         self.__obs_speed_estimator = ObstacleSpeedEstimator()
@@ -56,6 +60,7 @@ class ObjectDetectionProcessor:
         self.__camera = camera
         self.__logger = logger
         self.__nucleo = nucleo
+        self.__lane_tracker = lane_tracker
 
         self.__running = True
         self.__data_lock = threading.Lock()
@@ -176,10 +181,10 @@ class ObjectDetectionProcessor:
                     detections['depth']['sign'] = depth
                     if object == 'Light':
                         self.__updateColor(frame, box)
-                if object == 'Car' and not self.__isParkingCar(box):
+                if object == 'Car' and not self.__isOutOfLaneCar(box):
                     self.__updateObstacleDepth(detections, depth)
                     detections['car'] = True
-                if object == 'Lucy':
+                if object == 'Lucy' and not self.__isPassiveLucy(box):
                     self.__updateObstacleDepth(detections, depth)
                     detections['lucy'] = True
         return detections
@@ -250,11 +255,24 @@ class ObjectDetectionProcessor:
         text_width, text_height = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 1.2, 2)[0]
         cv2.rectangle(frame, (x1, y1 - text_height - 12), (x1 + text_width, y1), color, -1)
         cv2.putText(frame, label, (x1, y1 - 10), cv2.FONT_HERSHEY_SIMPLEX, 1.15, (42, 30, 95), 2)
-    
-    def __isParkingCar(self, box) -> bool:
+
+    def __isOutOfLaneCar(self, box) -> bool:
+        cx, cy = self.__findBBoxCenter(box)
+        left, right = self.__lane_tracker.getScaledLaneBounds()
+        left_edge = self.__projectLaneEdge(*left, target_y=cy) if left else None
+        right_edge = self.__projectLaneEdge(*right, target_y=cy) if right else None
+        if left_edge is not None or right_edge is not None:
+            return (left_edge is not None and cx < left_edge) or (right_edge is not None and cx > right_edge)
+        return cx < self.OUT_LANE_DIST or cx > self.FRAME_WIDTH - self.OUT_LANE_DIST
+
+    def __isPassiveLucy(self, box) -> bool:
         center = self.__findBBoxXCenter(box)
-        if center < self.NO_CARE_DIST or center > self.FRAME_WIDTH - self.NO_CARE_DIST:
-            return True
+        lane_bounds = self.__lane_tracker.getScaledLaneBounds()
+        if lane_bounds[0] is not None and lane_bounds[1] is not None:
+            left_limit = lane_bounds[0] - self.LUCY_BOUND_BIAS_DIST
+            right_limit = lane_bounds[1] + self.LUCY_BOUND_BIAS_DIST
+            if center < left_limit or center > right_limit:
+                return True
         return False
 
     def __validateSize(self, box) -> bool:
@@ -332,6 +350,11 @@ class ObjectDetectionProcessor:
             for center, depth in depth_detections
         ]
 
+    def __projectLaneEdge(self, base_x, slope, target_y) -> int:
+        dy = target_y - self.LANE_BOUNDS_BASE_Y
+        dx = dy * np.tan(np.radians(slope))
+        return round(base_x + dx)
+
     @staticmethod
     def __findMode(buffer) -> str | bool:
         if isinstance(buffer, deque) and buffer:
@@ -353,6 +376,11 @@ class ObjectDetectionProcessor:
     def __findBBoxXCenter(box) -> int:
         x1, _, x2, _ = map(int, box.xyxy[0])
         return x1 + (x2 - x1) // 2
+
+    @staticmethod
+    def __findBBoxCenter(box) -> tuple:
+        x1, y1, x2, y2 = map(int, box.xyxy[0])
+        return x1 + (x2 - x1) // 2, y1 + (y2 - y1) // 2
 
     @staticmethod
     def __getClassColor(label) -> tuple:

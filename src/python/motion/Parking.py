@@ -10,13 +10,14 @@ from connectivity.serial_communication.SerialCommunicator import ControlModes
 
 class ParkingMaster:
     WHEELBASE = 0.263
-    SIDE_DEPTH = 0.41
+    SIDE_DEPTH = 0.38
     FORWARD_OFFSET = 1.25
     FIN_HEADING_DEG = -1
     EPSILON = 0.5
     STEPS_AMT = 150
     DISCR_STEP = 1e-2
-    AMPLIFIER = 3.25
+    AMPLIFIER_BACKWARD = 3.5
+    AMPLIFIER_FORWARD = 3.75
 
     UPD_PER = 0.025
     PARKING_PER = 5
@@ -170,7 +171,7 @@ class ParkingMaster:
             sleep(self.UPD_PER)
             self.__tickForStateChange()
             curr_dist = self.__control_base.machine.getDistance() - start_dist
-            steering = self.__computeSteeringAngle(self.EXIT_TRAJECT_STEP_DIST - curr_dist)
+            steering = self.__computeSteeringAngle(self.EXIT_TRAJECT_STEP_DIST - curr_dist, False)
             self.__control_base.nucleo.sendCommand(steering)
             if curr_dist > self.EXIT_DIST:
                 self.__control_base.logger.debug('Exiting stage 2 finished')
@@ -184,7 +185,8 @@ class ParkingMaster:
         self.__transient.performTransient(self.__follower.getLastSteering(), steering,
                                           self.PARKING_SPEED, self.EXIT_BACKWARDING_DIST)
         self.__control_base.nucleo.setSpeedSetpoint(self.PARKING_SPEED)
-        self.__transient.performTransient(steering, self.__computeSteeringAngle(self.FORWARD_OFFSET))
+        self.__transient.performTransient(steering,
+                                          self.__computeSteeringAngle(self.FORWARD_OFFSET, False))
         self.__control_base.logger.debug('Exiting stage 1 finished')
 
     def __recoverToLane(self) -> bool:
@@ -195,7 +197,7 @@ class ParkingMaster:
             sleep(self.UPD_PER)
             self.__tickForStateChange()
             curr_dist = self.__control_base.machine.getDistance() - last_position + self.RECOVERY_BIAS
-            steering = self.__computeSteeringAngle(self.__passed_dist - curr_dist)
+            steering = self.__computeSteeringAngle(self.__passed_dist - curr_dist, False)
             self.__control_base.nucleo.sendCommand(steering)
             if curr_dist > self.__passed_dist:
                 self.__control_base.corrector.enableCorrection()
@@ -244,12 +246,13 @@ class ParkingMaster:
         dy = self.__findDerivative(x)
         return -np.degrees(np.arctan(dy))
 
-    def __computeSteeringAngle(self, route_position):
+    def __computeSteeringAngle(self, route_position, backward=True):
         s_clipped = np.clip(route_position, self.DISCR_STEP, self.__arc_lengths[-1] - self.DISCR_STEP)
         theta1 = np.radians(self.__computeHeading(s_clipped - self.DISCR_STEP))
         theta2 = np.radians(self.__computeHeading(s_clipped + self.DISCR_STEP))
         curvature = (theta2 - theta1) / (2 * self.DISCR_STEP)
-        return -round(self.AMPLIFIER * np.degrees(np.arctan(self.WHEELBASE * curvature)))
+        amplifier = self.AMPLIFIER_BACKWARD if backward else self.AMPLIFIER_FORWARD
+        return -round(amplifier * np.degrees(np.arctan(self.WHEELBASE * curvature)))
 
     def __computePolynomialCoeffs(self) -> np.array:
         A = np.array([

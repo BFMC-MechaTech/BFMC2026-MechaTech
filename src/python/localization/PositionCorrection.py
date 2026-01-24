@@ -1,5 +1,5 @@
 import math
-import threading
+from threading import Thread
 from networkx import read_graphml
 from time import sleep
 
@@ -21,15 +21,15 @@ class PositionCorrector:
         self.__prev_node = None
 
         self.__new_node_callback = None
-        self.__correction_thread = threading.Thread(target=self.__updatePositionCorrection)
-        self.__enable_lock = threading.Lock()
+        self.__correction_thread = Thread(target=self.__updatePositionCorrection)
         self.__corrector_running = True
         self.__correction_enabled = True
 
         self.__force_approach = False
         self.__forced_node = None
         self.__forced_init_dist = 0
-        self.__last_pos_update = 0
+        self.__last_update_dist = 0
+        self.__disable_dist = None
 
     def startCorrection(self):
         self.__logger.debug('Position correction thread started')
@@ -41,23 +41,25 @@ class PositionCorrector:
         self.__logger.debug('Position correction thread closed')
 
     def enableCorrection(self, fix_approach=False):
-        self.__last_pos_update = self.__machine.getDistance()
+        self.__last_update_dist = self.__machine.getDistance()
         self.__force_approach = fix_approach
-        with self.__enable_lock:
-            self.__correction_enabled = True
+        self.__correction_enabled = True
+        self.__disable_dist = None
         self.__logger.debug('Position correction enabled')
 
     def disableCorrection(self):
-        with self.__enable_lock:
-            self.__correction_enabled = False
+        self.__correction_enabled = False
         self.__logger.debug('Position correction disabled')
+
+    def disableForDistance(self, distance):
+        self.disableCorrection()
+        self.__disable_dist = distance
 
     def setNodeChangeListener(self, callback_function):
         self.__new_node_callback = callback_function
 
     def correctAtHighway(self, entering=True):
-        with self.__enable_lock:
-            self.__correction_enabled = False
+        self.__correction_enabled = False
         direction = self.__machine.getDirection()
         nodes = {
             Directions.WEST: ('399', '461'),
@@ -68,23 +70,30 @@ class PositionCorrector:
             # self.__machine.injectRelativeHeading(0)
             self.__machine.injectCoordinates(self.__getNodeCoordinates(node_id))
 
+    def __tickForEnable(self):
+        if self.__disable_dist is None:
+            return
+        if self.__machine.getDistance() - self.__last_update_dist > self.__disable_dist:
+            self.__disable_dist = None
+            self.enableCorrection()
+
     def __updatePositionCorrection(self):
         last_notified_node = None
         while self.__corrector_running:
             sleep(self.UPD_PER)
-            with self.__enable_lock:
-                enabled = self.__correction_enabled
-            if enabled:
+            if self.__correction_enabled:
                 curr_distance = self.__machine.getDistance()
-                if curr_distance - self.__last_pos_update > self.CORR_UPD_DIST_PER:
+                if curr_distance - self.__last_update_dist > self.CORR_UPD_DIST_PER:
                     x, y = self.__machine.getPosition()
                     self.__machine.injectCoordinates(self.__correctPosition(x, y, curr_distance))
-                    self.__last_pos_update = curr_distance
+                    self.__last_update_dist = curr_distance
 
                     if self.__prev_node is not None and self.__prev_node != last_notified_node:
                         last_notified_node = self.__prev_node
                         if self.__new_node_callback is not None:
                             self.__new_node_callback(last_notified_node)
+                continue
+            self.__tickForEnable()
 
     def __correctPosition(self, x, y, curr_distance) -> tuple:
         if self.__forced_node is not None:

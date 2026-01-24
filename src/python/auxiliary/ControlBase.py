@@ -34,7 +34,6 @@ class ControlBase:
         self.__control_keys = []
 
         self.__control_process_lock = Lock()
-        self.__state_variable_lock = Lock()
         self.__is_overtake_process = False
         self.__is_parking_zone = False
 
@@ -52,7 +51,8 @@ class ControlBase:
         self.stop_detector = StopLineDetector(self.camera.getLaneROIShape(),
                                               self.camera.getLaneROI(),
                                               self.logger)
-        self.object_detector = ObjectDetectionProcessor(self.camera, self.logger, self.nucleo)
+        self.object_detector = ObjectDetectionProcessor(self.camera, self.logger,
+                                                        self.nucleo, self.lane_tracker)
         self.exits_tracker = ExitsTracker(self.camera.getLaneROIShape(), self.logger)
         self.augmentator = Augmentator(self.camera, self.object_detector, self.logger)
         self.client = TcpClient(self.logger)
@@ -110,17 +110,13 @@ class ControlBase:
         self.manual_controller.enableAutonomousNavigation()
 
     def isParkingZone(self) -> bool:
-        with self.__state_variable_lock:
-            return self.__is_parking_zone
+        return self.__is_parking_zone
 
     def setParkingZone(self, is_parking_zone):
-        with self.__state_variable_lock:
-            self.__is_parking_zone = is_parking_zone
+        self.__is_parking_zone = is_parking_zone
 
     def isOvertakeProcess(self) -> bool:
-        with self.__state_variable_lock:
-            return self.__is_overtake_process
+        return self.__is_overtake_process
 
     def setOvertakeProcess(self, is_overtake_process):
-        with self.__state_variable_lock:
-            self.__is_overtake_process = is_overtake_process
+        self.__is_overtake_process = is_overtake_process

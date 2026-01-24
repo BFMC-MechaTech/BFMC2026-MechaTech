@@ -1,5 +1,4 @@
 from networkx import read_graphml
-from threading import Lock
 import numpy as np
 
 
@@ -17,22 +16,17 @@ class SpeedOptimizer:
 
         self.__corrector.setNodeChangeListener(self.__updateOptimalSpeed)
         self.__optimization_enabled = True
-        self.__enable_lock = Lock()
 
     def enableSpeedOptimization(self):
-        with self.__enable_lock:
-            self.__optimization_enabled = True
+        self.__optimization_enabled = True
         self.__logger.debug('Speed optimization enabled')
 
     def disableSpeedOptimization(self):
-        with self.__enable_lock:
-            self.__optimization_enabled = False
+        self.__optimization_enabled = False
         self.__logger.debug('Speed optimization disabled')
 
     def __updateOptimalSpeed(self, current_node):
-        with self.__enable_lock:
-            enabled = self.__optimization_enabled
-        if enabled:
+        if self.__optimization_enabled:
             optimal_speed = self.__findOptimalSpeed(current_node)
             self.__logger.debug(f'Optimized speed setpoint: {optimal_speed}')
             self.__nucleo.setSpeedSetpoint(optimal_speed)

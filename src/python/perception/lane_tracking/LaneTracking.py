@@ -75,12 +75,13 @@ class LaneTracker:
         self.__line_right.updateFiltValue(right_result[1] if right_result else None)
 
         self.__updateFPS()
-        self.__lane_lines = [
+        new_lane_lines = [
             [left_result[0], round(self.__line_left.filt_val, 1), left_result[2]
              ] if left_result else ['None', None, None],
             [right_result[0], round(self.__line_right.filt_val, 1), right_result[2]
              ] if right_result else ['None', None, None]
         ]
+        self.__lane_lines = new_lane_lines
         return self.__getRawSteering(adherence, default)
 
     def optimizeProminence(self, frame_grayscale, thick_lines):
@@ -132,8 +133,18 @@ class LaneTracker:
                 return True
         return False
 
-    def getLaneBounds(self) -> list:
+    def getLaneCentroids(self) -> list:
         return [round(line[1]) if line[1] is not None else None for line in self.__lane_lines]
+
+    def getScaledLaneBounds(self) -> list:
+        bounds = []
+        current_lines = self.__lane_lines
+        for line in current_lines:
+            if line[1] is not None:
+                bounds.append([round(line[1] * self.__scale) + self.__roi[0], line[2]])
+            else:
+                bounds.append(None)
+        return bounds
 
     def resetSticking(self, silent=False):
         if not silent:

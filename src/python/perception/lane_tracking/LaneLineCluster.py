@@ -26,7 +26,7 @@ class Cluster:
         height = self.points[-1][1] - self.points[0][1]
         width = self.points[-1][0] - self.points[0][0]
         return round(np.degrees(np.arctan(width / height)))
-    
+
     def calculate_xbase_direction(self) -> int:
         if self.__len__() > self.DIRECTION_INFLUENCE_THRES:
             width = self.points[0][0] - self.points[-1][0]

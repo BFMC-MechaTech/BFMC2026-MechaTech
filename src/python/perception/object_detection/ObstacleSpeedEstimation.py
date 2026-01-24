@@ -2,12 +2,14 @@ from time import time
 
 
 class ObstacleSpeedEstimator:
+    DEFAULT_SPEED = 5
     MAX_SPEED = 0.15
+    RESET_TIMER = 5
 
     def __init__(self):
         self.__prev_depth = None
         self.__prev_time = None
-        self.__speed = None
+        self.__speed = self.DEFAULT_SPEED
 
     def update(self, depth, ego_speed):
         now = time()
@@ -35,8 +37,9 @@ class ObstacleSpeedEstimator:
 
     def __resetTemporalState(self):
         self.__prev_depth = None
-        self.__prev_time = None
-        self.__speed = None
+        if self.__prev_time is not None and time() - self.__prev_time > self.RESET_TIMER:
+            self.__prev_time = None
+            self.__speed = self.DEFAULT_SPEED
 
     def __computeRelativeSpeed(self, depth, curr_time) -> float:
         dt = curr_time - self.__prev_time

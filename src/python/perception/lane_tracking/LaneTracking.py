@@ -35,7 +35,7 @@ class LaneTracker:
     CENTER_DRIFT_FROM_SLOPE_CONV_COEF = 0.72
     ADHERENCE_REL_DIST = 0.24
 
-    WIDE_LANE_REL_DIST = 0.55
+    WIDE_LANE_REL_DIST = 0.6
     RIGHT_TRAFFIC_REL_BIAS = 0.15
     HIGHWAY_EXT_SLOPE_THRES = 50
     CROSSWALK_THRES_LINE_AMT = 3
@@ -66,10 +66,14 @@ class LaneTracker:
         self.__last_compute = time()
         self.__fps = 0
 
+        self.__context_wide_lane = False
+
     def computeRawSteering(self, grayscale_frame, adherence='best', default=0, thick_lines=False) -> list:
+        self.__updateForWideLane()
         peaks = self.__getPeaks(grayscale_frame, self.__peak_prominence, thick_lines)
         self.__lines, self.__properties = self.__getClusters(peaks, thick_lines=thick_lines)
         left_result, right_result = self.__matchCentroids(self.__properties)
+        left_result, right_result = self.__resolveMissingMarkings(left_result, right_result)
 
         self.__line_left.updateFiltValue(left_result[1] if left_result else None)
         self.__line_right.updateFiltValue(right_result[1] if right_result else None)
@@ -117,8 +121,7 @@ class LaneTracker:
     def getHighwayExitStatus(self) -> bool:
         if self.__lane_lines[1][2] is not None:
             if self.__lane_lines[0][2] is not None:
-                wide_lane = abs(self.__lane_lines[1][1] - self.__lane_lines[0][1]) > self.__wide_lane_dist
-                if wide_lane and self.__lane_lines[1][2] > self.HIGHWAY_EXT_SLOPE_THRES:
+                if self.__context_wide_lane and self.__lane_lines[1][2] > self.HIGHWAY_EXT_SLOPE_THRES:
                     return True
             if self.__lane_lines[1][2] > self.HIGHWAY_EXT_SLOPE_THRES:
                 return True
@@ -336,7 +339,7 @@ class LaneTracker:
         left_centr = self.__lane_lines[0][1]
         right_centr = self.__lane_lines[1][1]
         if adherence == 'best' and left_centr is not None and right_centr is not None:
-            if abs(left_centr - right_centr) > self.__wide_lane_dist:
+            if self.__context_wide_lane:
                 left_err_from_mid = abs(left_centr - self.__center)
                 right_err_from_mid = abs(right_centr - self.__center)
                 if left_err_from_mid < right_err_from_mid - self.__right_traffic_bias:
@@ -351,6 +354,28 @@ class LaneTracker:
             adherence == 'right' or (adherence == 'best' and left_centr is None)):
             return round((right_centr - self.__adherence_right) * self.AMPLIFIER)
         return default
+
+    def __resolveMissingMarkings(self, left_cand, right_cand):
+        trigger = all([left_cand, right_cand, self.__context_wide_lane, self.__line_right.filt_val is None])
+        if (trigger and
+            left_cand[0] == 'Continuous' and right_cand[0] == 'Dashed' and 
+            left_cand[2] <= self.HIGHWAY_EXT_SLOPE_THRES):
+            self.__logger.warn("Missing markings pattern detected")
+
+            self.__line_left.filt_val, self.__line_left.missing_counter = right_cand[1], 0
+            self.__line_right.reset()
+            left_cand, right_cand = right_cand, None
+            self.__context_wide_lane = False
+
+        return left_cand, right_cand
+
+    def __updateForWideLane(self):
+        left_centroid, right_centroid = self.__line_left.filt_val, self.__line_right.filt_val
+        if left_centroid is not None and right_centroid is not None:
+            width = abs(left_centroid - right_centroid)
+            if width > self.__wide_lane_dist:
+                self.__context_wide_lane = True
+            else: self.__context_wide_lane = False
 
     def __updateFPS(self):
         curr_time = time()

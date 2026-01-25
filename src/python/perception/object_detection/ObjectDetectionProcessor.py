@@ -27,6 +27,7 @@ class ObjectDetectionProcessor:
     BBOX_REL_BRIM = 0.15
     OUT_LANE_REL_POS = 0.38
     PASSIVE_LUCY_BOUND_BIAS = 0.07
+    BOUND_ANGLE_DISTOR_COEF = 0.8
 
     DEPTH_TO_CAR_FRONT = 135
     LANE_BOUNDS_BASE_Y = 620
@@ -352,7 +353,7 @@ class ObjectDetectionProcessor:
 
     def __projectLaneEdge(self, base_x, slope, target_y) -> int:
         dy = target_y - self.LANE_BOUNDS_BASE_Y
-        dx = dy * np.tan(np.radians(slope))
+        dx = dy * np.tan(np.radians(self.BOUND_ANGLE_DISTOR_COEF * slope))
         return round(base_x + dx)
 
     @staticmethod

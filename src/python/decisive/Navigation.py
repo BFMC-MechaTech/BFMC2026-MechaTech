@@ -1,7 +1,7 @@
 import json
 
 from auxiliary.ControlBase import ControlBase
-from python.localization.KinematicModel import Directions
+from localization.KinematicModel import Directions
 from motion.Intersection import Turns
 from motion.Roundabout import Exits
 

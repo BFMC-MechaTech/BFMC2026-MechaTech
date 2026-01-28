@@ -12,8 +12,8 @@ from perception.object_detection.DepthObjectDetection import DepthDetector
 
 
 class ObjectDetectionProcessor:
-    ECO_MODE_PER = 0.1
-    FAST_MODE_PER = 0.05
+    ECO_MODE_PER = 0.075
+    FAST_MODE_PER = 0.035
     UPD_PER = 0.015
 
     SIGN_BUFFER_SIZE = 15
@@ -40,7 +40,7 @@ class ObjectDetectionProcessor:
     CUSTOM_CONF = {
         'Car' : 0.55,
         'Lucy' : 0.58,
-        'Parking' : 0.62,
+        'Parking' : 0.68,
         'Crosswalk' : 0.38,
         'Highway_entrance' : 0.52,
         'Highway_exit' : 0.42,
@@ -54,7 +54,7 @@ class ObjectDetectionProcessor:
     ]
 
     def __init__(self, camera, logger, nucleo, lane_tracker):
-        self.__model = YOLO('src/python/perception/object_detection/best.engine')
+        self.__model = YOLO('src/python/perception/object_detection/best.engine', 'detect')
         self.__depth_detector = DepthDetector(camera.getDepthFrameShape())
         self.__obs_speed_estimator = ObstacleSpeedEstimator()
         self.__clr_detector = LightColorDetector()
@@ -268,10 +268,10 @@ class ObjectDetectionProcessor:
 
     def __isPassiveLucy(self, box) -> bool:
         center = self.__findBBoxXCenter(box)
-        lane_bounds = self.__lane_tracker.getScaledLaneBounds()
-        if lane_bounds[0] is not None and lane_bounds[1] is not None:
-            left_limit = lane_bounds[0] - self.LUCY_BOUND_BIAS_DIST
-            right_limit = lane_bounds[1] + self.LUCY_BOUND_BIAS_DIST
+        left_bound, right_bound = self.__lane_tracker.getScaledLaneBounds()
+        if left_bound is not None and right_bound is not None:
+            left_limit = left_bound[0] - self.LUCY_BOUND_BIAS_DIST
+            right_limit = right_bound[0] + self.LUCY_BOUND_BIAS_DIST
             if center < left_limit or center > right_limit:
                 return True
         return False

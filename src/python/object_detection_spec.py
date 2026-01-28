@@ -8,7 +8,7 @@ client = StompWebsocketClient("192.168.1.69")
 logger = Logger(client)
 
 camera = FrameFactory(logger, client)
-trt_model = YOLO("src/python/perception/object_detection/best.engine")
+trt_model = YOLO("src/python/perception/object_detection/best.engine", 'detect')
 
 while True:
     frame = camera.generateFullFrame()

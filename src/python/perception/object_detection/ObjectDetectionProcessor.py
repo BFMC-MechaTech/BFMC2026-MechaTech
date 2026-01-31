@@ -12,19 +12,19 @@ from perception.object_detection.DepthObjectDetection import DepthDetector
 
 
 class ObjectDetectionProcessor:
-    ECO_MODE_PER = 0.075
-    FAST_MODE_PER = 0.035
+    ECO_MODE_PER = 0.135
+    FAST_MODE_PER = 0.075
     UPD_PER = 0.015
 
     SIGN_BUFFER_SIZE = 15
     DETECT_CONFIDENCE = 0.32
     DEFAULT_CONFIDENCE = 0.45
-    NO_DEPTH_CONF_BIAS = 0.2
+    NO_DEPTH_CONF_BIAS = 0.25
 
     MAX_AREA = 150
     MAX_RAW_DEPTH = 850
     EXCLUSION_REL_POS_Y = 0.2
-    BBOX_REL_BRIM = 0.15
+    BBOX_REL_BRIM = 0.32
     OUT_LANE_REL_POS = 0.38
     PASSIVE_LUCY_BOUND_BIAS = 0.07
     BOUND_ANGLE_DISTOR_COEF = 0.8
@@ -45,6 +45,7 @@ class ObjectDetectionProcessor:
         'Highway_entrance' : 0.52,
         'Highway_exit' : 0.42,
         'No-entry' : 0.65,
+        'One-way' : 0.65,
         'Stop' : 0.32
     }
     DETECTIONS = [

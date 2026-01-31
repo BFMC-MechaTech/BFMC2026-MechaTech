@@ -5,9 +5,10 @@ from time import time
 
 
 class Augmentator:
-    PUSH_TIMEOUT = 0.075
-    MIN_FPS_PER = 0.035
+    PUSH_TIMEOUT = 0.1
+    MIN_FPS_PER = 0.065
     FPS_UPD_PER = 0.25
+    FPS_FILT_COEF = 0.2
 
     TEXT_X, TEXT_Y = 15, 15
     FPS_FONT = cv2.FONT_HERSHEY_SIMPLEX
@@ -83,12 +84,14 @@ class Augmentator:
         curr_time = time()
         if curr_time - self.__last_fps_upd >= self.FPS_UPD_PER:
             self.__last_fps_upd = curr_time
-            self.__last_nn_fps = self.__detector.getFPS()
-            self.__last_lane_fps = self.__lane_fps if self.__new_frame else 0
+            curr_nn_fps = self.__detector.getFPS()
+            curr_lane_fps = self.__lane_fps if self.__new_frame else 0
+            self.__last_nn_fps += (curr_nn_fps - self.__last_nn_fps) * self.FPS_FILT_COEF
+            self.__last_lane_fps += (curr_lane_fps - self.__last_lane_fps) * self.FPS_FILT_COEF
 
     def __drawFPS(self, frame):
-        text1 = f'Lane FPS: {self.__last_lane_fps}'
-        text2 = f'NN FPS: {self.__last_nn_fps}'
+        text1 = f'Lane FPS: {round(self.__last_lane_fps)}'
+        text2 = f'NN FPS: {round(self.__last_nn_fps)}'
 
         size1 = cv2.getTextSize(text1, self.FPS_FONT, self.FPS_SCALE, self.FPS_THICK)[0]
         size2 = cv2.getTextSize(text2, self.FPS_FONT, self.FPS_SCALE, self.FPS_THICK)[0]

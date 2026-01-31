@@ -10,7 +10,7 @@ from perception.lane_tracking.LineCentroidFilter import Filter
 class LaneTracker:
     SLICE_PER = 3
     PEAK_WIDTH = [4, 15]
-    PEAK_WIDTH_THICK = [8, 50]
+    PEAK_WIDTH_THICK = [6, 50]
     PEAK_PROMINENCE = 120
     PEAK_PERIOD = 5
     PEAK_PERIOD_THICK = 72
@@ -25,7 +25,7 @@ class LaneTracker:
     CLUSTER_APPEND_SCORE = 7
     DIRECTION_REL_INFLUENCE = 0.65
     CLUSTER_MAX_SKIPS = 4
-    CLUSTER_MAX_SKIPS_THICK = 5
+    CLUSTER_MAX_SKIPS_THICK = 9
     CLUSTER_MIN_SAMPLES = 5
 
     DASHED_LINE_REL_THRES = 0.45
@@ -140,8 +140,10 @@ class LaneTracker:
         return [round(line[1]) if line[1] is not None else None for line in self.__lane_lines]
 
     def getScaledLaneBounds(self) -> list:
-        bounds = []
         current_lines = self.__lane_lines
+        if not current_lines:
+            return [None, None]
+        bounds = []
         for line in current_lines:
             if line[1] is not None:
                 bounds.append([round(line[1] * self.__scale) + self.__roi[0], line[2]])

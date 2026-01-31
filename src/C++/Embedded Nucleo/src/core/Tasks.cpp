@@ -45,7 +45,7 @@ void updateOrientation(void*) {
 }
 
 void updateSpeeding(void*) {
-    int8_t transient_setpoint;
+    float transient_setpoint;
     for (;;) {
         int8_t setpoint = 0, speed = readSpeed();
         if (xSemaphoreTake(setpoint_lock, portMAX_DELAY)) {
@@ -53,7 +53,7 @@ void updateSpeeding(void*) {
             xSemaphoreGive(setpoint_lock);
         }
         updateTransientSetpoint(manual, setpoint, &transient_setpoint);
-        adjustSpeeding(transient_setpoint, speed);
+        adjustSpeeding((int8_t)round(transient_setpoint), speed);
         if (xSemaphoreTake(readings_lock, portMAX_DELAY)) {
             speed = (abs(speed) < CAR_MIN_SPEED) ? 0 : speed;
             readings[SPEED] = speed_filter.combinedFilter(speed);

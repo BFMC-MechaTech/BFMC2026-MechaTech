@@ -18,7 +18,7 @@
 #define CAR_MIN_SPEED 5
 
 #define TURN_CONV_COEF 0.68
-#define SPEED_CONV_COEF 0.019
+#define SPEED_CONV_COEF 0.0185
 #define VOLT_CONV_COEF 14.38
 
 #define BAT_LVL_FILT_COEF 0.25
@@ -34,7 +34,7 @@
 #define DIST_UPD_PER 75
 #define BAT_LEVEL_UPD_PER 5000
 
-#define SPEED_RAMP_RATE_PER_S 25
+#define SPEED_RAMP_RATE_PER_S 15
 
 #define KP_LANE 0.95
 #define KI_LANE 0.35
@@ -70,7 +70,7 @@ const int16_t speeds_map[SP_POINTS][2] = {
 #define SERVO_MAX (SERVO_CENTER + SERVO_SIDE_RANGE)
 #define DIVIDER ceil((float) STEER_PID_RANGE / sin(radians(SERVO_SIDE_RANGE)))
 #define TOM_MAX_DIST_MM TOF_MAX_DIST * 10
-#define SPEED_RAMP_RATE SPEED_RAMP_RATE_PER_S * SPEED_UPD_PER / 1000
+#define SPEED_RAMP_RATE (float) SPEED_RAMP_RATE_PER_S * SPEED_UPD_PER / 1000
 
 #define COMMAND_PACK_SIZE sizeof(int8_t) * COMMAND_PACK_LEN
 

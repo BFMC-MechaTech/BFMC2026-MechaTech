@@ -52,19 +52,19 @@ int16_t interpolateSpeed(int8_t speed_setpoint) {
     return 0;
 }
 
-void updateTransientSetpoint(bool manual, int8_t target_setpoint, int8_t* current_setpoint) {
+void updateTransientSetpoint(bool manual, int8_t target_setpoint, float* current_setpoint) {
     if (target_setpoint == 0) {
         *current_setpoint = 0;
         return;
     }
-    if ((*current_setpoint == 0) || manual ||
-        ((*current_setpoint ^ target_setpoint) < 0)) {
+    bool sign_changed = ((*current_setpoint > 0) != (target_setpoint > 0));
+    if ((*current_setpoint == 0) || manual || sign_changed) {
         *current_setpoint = target_setpoint;
         return;
     }
 
-    int8_t diff = target_setpoint - *current_setpoint;
-    if (abs(diff) <= SPEED_RAMP_RATE) {
+    float diff = (float) target_setpoint - *current_setpoint;
+    if (fabs(diff) <= SPEED_RAMP_RATE) {
         *current_setpoint = target_setpoint;
     } else {
         *current_setpoint += (diff > 0) ? SPEED_RAMP_RATE : -SPEED_RAMP_RATE;

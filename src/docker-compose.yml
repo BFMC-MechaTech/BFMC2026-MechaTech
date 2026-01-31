@@ -23,8 +23,7 @@ services:
     - "3000:3000"
     depends_on:
       - car-be
-    mem_limit: 512m
-    mem_reservation: 256m
+    mem_limit: 1g
 
   car-be:
     build: ./java/BFMC2025-Server

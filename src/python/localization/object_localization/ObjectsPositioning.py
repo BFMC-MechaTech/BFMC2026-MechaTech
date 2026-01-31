@@ -9,15 +9,16 @@ from connectivity.server_communication.domain.road_object import RoadObject
 
 
 class ObjectsPositioner:
+    PARKING_SPOTS_LEVELS = (0.58, 1.28)
     DIST_FROM_IMU_TO_FRONT = 230
     CAR_HALF_LENGTH = 250
     IMAGE_CENTER = 640
 
     MAX_HEADING_DIFF = math.pi / 4
     NODE_SEARCH_FALLBACK_DIST = 0.25
-    MARGIN_DXY = 0.15
+    MARGIN_DXY = 0.25
     ESTIMATION_ALLOWED_ZONE = 800
-    PROPOSED_DEPTH = 50
+    PROPOSED_DEPTH = -75
 
     EST_ZONE_LEFT = IMAGE_CENTER - ESTIMATION_ALLOWED_ZONE // 2
     EST_ZONE_RIGHT = IMAGE_CENTER + ESTIMATION_ALLOWED_ZONE // 2
@@ -80,7 +81,7 @@ class ObjectsPositioner:
             del self.__objects[car_id]
 
     def __handleStaticObject(self, name, depth, center_x):
-        derived = self.__derivePosition(depth, center_x, name == 'Car')
+        derived = self.__derivePosition(depth, center_x, name)
         if derived is None:
             return
         x, y, source = derived
@@ -109,33 +110,36 @@ class ObjectsPositioner:
         for obj_id, obj in list(self.__objects.items()):
             if obj.name not in ('Car', 'Lucy') or obj.name in present_objects:
                 continue
-            if obj.name == 'Car' and self.__control_base.isOvertakeProcess():
-                if self.__simulator.isActive():
-                    continue
-                speed = self.__control_base.object_detector.getObstacleSpeed()
-                started = self.__simulator.start(
-                    car_id=obj_id,
-                    front_car_node=self.__front_car_node,
-                    car_x=obj.x, car_y=obj.y,
-                    speed=speed
-                )
-                if started:
-                    debug_msg = f'Started car simulation with a speed of {speed * 100} cm/s'
-                    self.__control_base.logger.debug(debug_msg)
+            if obj.name == 'Car':
+                if self.__control_base.isOvertakeProcess():
+                    if self.__simulator.isActive():
+                        continue
+                    speed = self.__control_base.object_detector.getObstacleSpeed()
+                    started = self.__simulator.start(
+                        object_id=obj_id,
+                        start_node=self.__front_car_node,
+                        x=obj.x, y=obj.y,
+                        speed=speed
+                    )
+                    if started:
+                        debug_msg = f'Started car simulation with a speed of {round(speed * 100)} cm/s'
+                        self.__control_base.logger.debug(debug_msg)
+                        continue
+                if self.__control_base.isParkingZone():
                     continue
             self.__simulator.stop()
             del self.__objects[obj_id]
 
-    def __derivePosition(self, depth, center_x, parked_car) -> tuple:
-        if depth is not None:
+    def __derivePosition(self, depth, center_x, name) -> tuple:
+        if depth is not None and name != 'Parking':
             side_shift = self.__findSideShift(center_x, depth)
-            return (*self.__findObjectCoordinates(depth, side_shift, parked_car), 'depth')
+            return (*self.__findObjectCoordinates(depth, side_shift, name == 'Car'), 'depth')
         if center_x is not None:
             in_right_zone = center_x > self.EST_ZONE_RIGHT
-            in_left_zone = parked_car and (center_x < self.EST_ZONE_LEFT)
+            in_left_zone = name == 'Car' and (center_x < self.EST_ZONE_LEFT)
             if in_right_zone or in_left_zone:
                 side_shift = self.__findSideShift(center_x, self.PROPOSED_DEPTH)
-                return (*self.__findObjectCoordinates(self.PROPOSED_DEPTH, side_shift, parked_car), 'estimation')
+                return (*self.__findObjectCoordinates(self.PROPOSED_DEPTH, side_shift, name == 'Car'), 'estimation')
         return None
 
     def __findObjectCoordinates(self, depth, side_shift, car_bias=False) -> tuple:
@@ -149,12 +153,16 @@ class ObjectsPositioner:
 
         dx = side_shift * math.cos(heading)
         dy = -side_shift * math.sin(heading)
-        endpoint = (round(tip_x + dx, 2), round(tip_y + dy, 2))
-        return endpoint
+        final_x, final_y = round(tip_x + dx, 2), round(tip_y + dy, 2)
+
+        if car_bias and self.__control_base.isParkingZone():
+            level_index = 1 if side_shift > 0 else 0
+            final_y = self.PARKING_SPOTS_LEVELS[level_index]
+        return (final_x, final_y)
 
     def __findSideShift(self, object_center_x, depth) -> float:
         pixel_deviation = object_center_x - self.IMAGE_CENTER
-        meters_per_pixel = (1.5575e-6 * depth) + 3.584e-4
+        meters_per_pixel = (2.1e-6 * depth) + 4.7e-4
         return pixel_deviation * meters_per_pixel
 
     def __isWithinMargin(self, x1, y1, x2, y2) -> bool:

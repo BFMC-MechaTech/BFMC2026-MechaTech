@@ -39,9 +39,11 @@ class OvertakeHandler:
             safe_dist = self.__start_safe_dist is None or (
                 curr_dist - self.__count_start_dist <= self.__start_safe_dist)
             if safe_dist and lines_properties == ['Dashed', 'Continuous']:
-                self.__control_base.logger.info('Overtaking...')
                 self.__control_base.setOvertakeProcess(True)
-                self.__performOvertake(speed)
+                distance = self.__control_base.object_detector.getObstacleDistance()
+                if self.__hasDepth(distance):
+                    self.__control_base.logger.info('Overtaking...')
+                    self.__performOvertake(speed)
 
     def isInterruptedOvertake(self) -> bool:
         return self.__interrupted
@@ -96,8 +98,8 @@ class OvertakeHandler:
     def __waitForEnoughSpace(self):
         while True:
             sleep(self.UPD_PER)
+            distance = self.__control_base.object_detector.getObstacleDistance()
             if self.__hasDepth(distance):
-                distance = self.__control_base.object_detector.getObstacleDistance()
                 if distance > self.MIN_START_DIST:
                     break
                 continue

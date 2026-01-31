@@ -137,7 +137,7 @@ class Operator:
             self.__control_base.optimizer.disableSpeedOptimization()
             self.__control_base.setParkingZone(True)
             parker = ParkingMaster()
-            while not self.__control_base.is_stop_signal():
+            while True:
                 if parker.tickForSpot() and parker.executeManeuver():
                     self.__parking_succeeded = True
                     return

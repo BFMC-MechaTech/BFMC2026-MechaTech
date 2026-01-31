@@ -21,7 +21,7 @@ class ParkingMaster:
 
     UPD_PER = 0.025
     PARKING_PER = 5
-    PARKING_SPEED = 15
+    PARKING_SPEED = 18
     PARKING_ZONE_SPEED = 22
     REL_DIST_FROM_EDGE = 35
     POSITIONING_DIST = 0.5
@@ -34,7 +34,7 @@ class ParkingMaster:
     SPOT_SCAN_DIST = 0.55
     SCAN_PERCENTAGE = 0.2
     SCAN_START_REL_DIST = 40
-    SCAN_START_CRIT_REL_DIST = SCAN_START_REL_DIST - 15
+    SCAN_START_CRIT_REL_DIST = SCAN_START_REL_DIST - 25
     FREE_SPOT_THRES = 35
     EMERG_EXIT_REL_DIST = 0.75
 
@@ -58,6 +58,7 @@ class ParkingMaster:
         self.__control_base.nucleo.setSpeedSetpoint(self.PARKING_ZONE_SPEED)
 
     def tickForSpot(self) -> bool:
+        self.__tickForStateChange()
         self.__follower.tickForLane()
         self.__follower.tickForStopLine(False, 'unlimited')
         self.__obstacler.tickForObstacle(self.PARKING_ZONE_SPEED)

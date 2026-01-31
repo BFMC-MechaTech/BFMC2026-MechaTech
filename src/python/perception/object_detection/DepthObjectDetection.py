@@ -4,7 +4,7 @@ import numpy as np
 
 
 class DepthDetector:
-    SLICE_PER = 3
+    SLICE_PER = 2
     PEAK_WIDTH = [10, 175]
     PEAK_PERIOD = 25
     PEAK_PROMINENCE = 12
@@ -13,10 +13,10 @@ class DepthDetector:
     MIN_DEPTH = 200
     BIAS_SHADOW_DEPTH = 50
 
-    SCAN_EPS = 14
+    SCAN_EPS = 10
     SCAN_MIN_SAMPLES = 3
     OVERLAP_THRES = 0.25
-    MAX_ASPECT_RATIO = 3
+    MAX_ASPECT_RATIO = 4
 
     def __init__(self, frame_shape):
         self.__height = frame_shape[1]

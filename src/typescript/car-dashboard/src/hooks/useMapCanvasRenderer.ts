@@ -3,6 +3,7 @@
 import { useEffect, useRef, type MutableRefObject } from "react";
 import { Coordinate } from "@/model/Coordinate";
 import { RoadObject } from "@/model/RoadObject";
+import { ROAD_OBJECT_ICON_SPECS } from "@/constant/RoadObjectIconConstants";
 import {
   adjustPointToCanvas,
   getBezierCurvePointsDeCasteljau,
@@ -214,7 +215,8 @@ export function useMapCanvasRenderer({
         if (headingRad !== 0) {
           ctx.rotate(headingRad);
         }
-        ctx.drawImage(img, -iconSize / 2, -iconSize / 2, iconSize, iconSize);
+        const imageData = ROAD_OBJECT_ICON_SPECS.find(spec => spec.name === roadObject.name)!;
+        ctx.drawImage(img, -imageData.width / 2, -imageData.height / 2, imageData.width, imageData.height);
         ctx.restore();
       }
     };

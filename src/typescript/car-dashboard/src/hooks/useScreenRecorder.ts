@@ -4,20 +4,22 @@ import { useCallback, useRef, useState } from "react";
 
 export type ScreenRecorderState = 'idle' | 'recording' | 'stopping';
 
-function pickBestMimeType(): string {
+function pickBestMp4MimeType(): string | null {
   const candidates = [
-    'video/webm;codecs=vp9',
-    'video/webm;codecs=vp8',
-    'video/webm'
+    'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+    'video/mp4;codecs=avc1.42E01E',
+    'video/mp4',
   ];
   for (const candidate of candidates) {
-    if (typeof (window as any).MediaRecorder !== 'undefined' &&
-        (window as any).MediaRecorder.isTypeSupported &&
-        (window as any).MediaRecorder.isTypeSupported(candidate)) {
+    if (
+      typeof (window as any).MediaRecorder !== 'undefined' &&
+      (window as any).MediaRecorder.isTypeSupported &&
+      (window as any).MediaRecorder.isTypeSupported(candidate)
+    ) {
       return candidate;
     }
   }
-  return 'video/webm';
+  return null;
 }
 
 export function useScreenRecorder() {
@@ -41,8 +43,18 @@ export function useScreenRecorder() {
       mediaStreamRef.current = stream;
       chunksRef.current = [];
 
-      const mimeType = pickBestMimeType();
-      const recorder = new MediaRecorder(stream, { mimeType });
+      const mp4MimeType = pickBestMp4MimeType();
+      if (!mp4MimeType) {
+        stream.getTracks().forEach((t: MediaStreamTrack) => t.stop());
+        const msg =
+          "MP4 recording is not supported by this browser's MediaRecorder. Please use a browser that supports 'video/mp4' (often Safari).";
+        console.error(msg);
+        setError(msg);
+        setState('idle');
+        return;
+      }
+
+      const recorder = new MediaRecorder(stream, { mimeType: mp4MimeType });
       mediaRecorderRef.current = recorder;
 
       recorder.ondataavailable = (event: BlobEvent) => {
@@ -71,9 +83,12 @@ export function useScreenRecorder() {
     return new Promise<Blob | null>((resolve) => {
       const finalize = () => {
         const blob = new Blob(chunksRef.current, {
-          type: recorder?.mimeType || 'video/webm'
+          type: recorder?.mimeType || 'video/mp4'
         });
-        stream?.getTracks().forEach((t) => t.stop());
+        if (blob.type && !blob.type.includes("mp4")) {
+          console.error("Expected MP4 recording but got:", blob.type);
+        }
+        stream?.getTracks().forEach((t: MediaStreamTrack) => t.stop());
         mediaRecorderRef.current = null;
         mediaStreamRef.current = null;
         chunksRef.current = [];
@@ -94,7 +109,7 @@ export function useScreenRecorder() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = filename || `recording-${new Date().toISOString().replace(/[:.]/g, '-')}.webm`;
+    a.download = filename || `recording-${new Date().toISOString().replace(/[:.]/g, '-')}.mp4`;
     document.body.appendChild(a);
     a.click();
     setTimeout(() => {

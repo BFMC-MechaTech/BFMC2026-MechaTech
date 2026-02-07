@@ -3,6 +3,7 @@ import json
 from connectivity.server_communication.bosch_server_communication.tcp_listener import TcpListener
 from connectivity.server_communication.bosch_server_communication.tcp_connector import TcpConnector
 from connectivity.server_communication.subscription_manager import SubscriptionManager
+from connectivity.server_communication.bosch_server_communication.road_object_type import RoadObjectType
 
 
 class TcpClient:
@@ -35,6 +36,13 @@ class TcpClient:
     def send_speed(self, speed):
         self.__send_message("deviceSpeed", {
             "value1": speed
+        })
+
+    def send_road_object(self, road_object_id: RoadObjectType, x, y):
+        self.__send_message("historyData", {
+            "value1": road_object_id.value,
+            "value2": x,
+            "value3": y
         })
 
     def stop(self):

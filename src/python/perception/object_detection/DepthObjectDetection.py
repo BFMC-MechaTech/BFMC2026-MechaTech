@@ -18,6 +18,7 @@ class DepthDetector:
     AVG_AGRESSION = 0.75
     OVERLAP_THRES = 0.25
     MAX_ASPECT_RATIO = 4
+    IGNORE_CUT_SIZE = 20
 
     def __init__(self, frame_shape):
         self.__height = frame_shape[1]
@@ -64,7 +65,7 @@ class DepthDetector:
             return []
         lefts = props['left_ips'].astype(int)
         rights = props['right_ips'].astype(int)
-        return [(left, right, level) for left, right in zip(lefts, rights)]
+        return [(left, right, level) for left, right in zip(lefts, rights) if left > self.IGNORE_CUT_SIZE]
 
     def __clusterBoundaries(self, peaks) -> list:
         if not peaks:

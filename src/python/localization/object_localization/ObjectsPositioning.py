@@ -17,7 +17,7 @@ class ObjectsPositioner:
     MAX_HEADING_DIFF = math.pi / 4
     NODE_SEARCH_FALLBACK_DIST = 0.25
     MARGIN_DXY_HUMBLE = 0.55
-    MARGIN_DXY_FINE = 0.24
+    MARGIN_DXY_FINE = 0.32
     ESTIMATION_ALLOWED_ZONE = 800
     PROPOSED_DEPTH = -25
 
@@ -90,7 +90,8 @@ class ObjectsPositioner:
         x, y, source = derived
         obj = self.__findMatchingObject(name, x, y)
         if obj is None:
-            self.__addObject(name, x, y, source)
+            if not self.__isTakenSpace(x, y):
+                self.__addObject(name, x, y, source)
             return
         if name != 'Car' or obj.source == 'estimation' or source == 'depth':
             obj.heading = self.__defineObjectHeading(name, x, y)
@@ -179,6 +180,12 @@ class ObjectsPositioner:
             if self.__isWithinMargin(obj.x, obj.y, x, y):
                 return obj
         return None
+
+    def __isTakenSpace(self, x, y) -> bool:
+        for _, obj in self.__objects.items():
+            if self.__isWithinMargin(obj.x, obj.y, x, y):
+                return True
+        return False
 
     def __addObject(self, name, x, y, source):
         obj_id = self.__next_id

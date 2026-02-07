@@ -16,7 +16,11 @@ import { Coordinate } from "@/model/Coordinate";
 import { Coordinates as CoordinatesPayload } from "@/model/Coordinates";
 import { RoadObject } from "@/model/RoadObject";
 import { RoadObjects } from "@/model/RoadObjects";
-import { MAP_SCALE, METER_TO_PIXELS } from "@/constant/MapConstants";
+import {
+  COORDINATE_APPEND_DISTANCE_THRESHOLD,
+  MAP_SCALE,
+  METER_TO_PIXELS,
+} from "@/constant/MapConstants";
 import { getDistanceBetweenPoints } from "@/utils/map/mapMath.utils";
 
 interface MapContextType {
@@ -82,7 +86,9 @@ export const MapProvider: FC<{ children: ReactNode }> = ({ children }) => {
         newCoordinate.x,
         newCoordinate.y
       );
-      if (distanceBetweenPreviousAndNew < distanceBetweenCurrentAndNew) {
+
+      if (distanceBetweenCurrentAndNew < COORDINATE_APPEND_DISTANCE_THRESHOLD
+        && distanceBetweenPreviousAndNew < distanceBetweenCurrentAndNew) {
         return previousCoordinates;
       }
 

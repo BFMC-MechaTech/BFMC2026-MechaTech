@@ -13,7 +13,7 @@ from perception.object_detection.DepthObjectDetection import DepthDetector
 
 
 class ObjectDetectionProcessor:
-    ECO_MODE_PER = 0.135
+    ECO_MODE_PER = 0.095
     FAST_MODE_PER = 0.075
     UPD_PER = 0.015
 
@@ -28,7 +28,7 @@ class ObjectDetectionProcessor:
     BBOX_REL_BRIM = 0.32
     OUT_LANE_REL_POS = 0.38
     PASSIVE_LUCY_BOUND_BIAS = 0.07
-    BOUND_ANGLE_DISTOR_COEF = 0.8
+    BOUND_ANGLE_DISTOR_COEF = 0.92
 
     DEPTH_TO_CAR_FRONT = 135
     LANE_BOUNDS_BASE_Y = 620
@@ -350,7 +350,7 @@ class ObjectDetectionProcessor:
                 continue
             cx, cy = center
             if x1_ext <= cx <= x2_ext and y1_ext <= cy <= y2_ext:
-                return round(depth - self.DEPTH_TO_CAR_FRONT)
+                return max(round(depth - self.DEPTH_TO_CAR_FRONT), 0)
         return None
 
     def __acceptWithoutDepth(self, box) -> bool:

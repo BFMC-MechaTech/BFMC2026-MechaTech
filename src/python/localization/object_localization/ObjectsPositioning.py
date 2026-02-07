@@ -9,16 +9,17 @@ from connectivity.server_communication.domain.road_object import RoadObject
 
 
 class ObjectsPositioner:
-    PARKING_SPOTS_LEVELS = (0.58, 1.28)
+    PARKING_SPOTS_LEVELS = (0.57, 1.29)
     DIST_FROM_IMU_TO_FRONT = 230
-    CAR_HALF_LENGTH = 250
+    CAR_HALF_LENGTH = 190
     IMAGE_CENTER = 640
 
     MAX_HEADING_DIFF = math.pi / 4
     NODE_SEARCH_FALLBACK_DIST = 0.25
-    MARGIN_DXY = 0.25
+    MARGIN_DXY_HUMBLE = 0.55
+    MARGIN_DXY_FINE = 0.24
     ESTIMATION_ALLOWED_ZONE = 800
-    PROPOSED_DEPTH = -75
+    PROPOSED_DEPTH = -25
 
     EST_ZONE_LEFT = IMAGE_CENTER - ESTIMATION_ALLOWED_ZONE // 2
     EST_ZONE_RIGHT = IMAGE_CENTER + ESTIMATION_ALLOWED_ZONE // 2
@@ -31,6 +32,7 @@ class ObjectsPositioner:
 
         self.__next_id = 0
         self.__front_car_node = None
+        self.__parking_zone_active = False
 
     def getRoadObjects(self) -> list:
         self.__localizeObjects()
@@ -49,6 +51,7 @@ class ObjectsPositioner:
     def __localizeObjects(self):
         self.__updateSimulatedCar()
         present_dynamic_objects = set()
+        self.__parking_zone_active = self.__control_base.isParkingZone()
         detections = self.__control_base.object_detector.getRelevantObjectsData()
         for name, depth, center_x in detections:
             if name == 'Lucy':
@@ -57,7 +60,7 @@ class ObjectsPositioner:
                     self.__handleDynamicObject('Lucy', depth, center_x)
                 continue
             if name == 'Car':
-                if self.__control_base.isParkingZone():
+                if self.__parking_zone_active:
                     self.__handleStaticObject('Car', depth, center_x)
                     continue
                 present_dynamic_objects.add('Car')
@@ -89,7 +92,7 @@ class ObjectsPositioner:
         if obj is None:
             self.__addObject(name, x, y, source)
             return
-        if obj.source == 'estimation' or source == 'depth':
+        if name != 'Car' or obj.source == 'estimation' or source == 'depth':
             obj.heading = self.__defineObjectHeading(name, x, y)
             obj.source = source
             obj.x = x
@@ -125,7 +128,7 @@ class ObjectsPositioner:
                         debug_msg = f'Started car simulation with a speed of {round(speed * 100)} cm/s'
                         self.__control_base.logger.debug(debug_msg)
                         continue
-                if self.__control_base.isParkingZone():
+                if self.__parking_zone_active:
                     continue
             self.__simulator.stop()
             del self.__objects[obj_id]
@@ -155,8 +158,8 @@ class ObjectsPositioner:
         dy = -side_shift * math.sin(heading)
         final_x, final_y = round(tip_x + dx, 2), round(tip_y + dy, 2)
 
-        if car_bias and self.__control_base.isParkingZone():
-            level_index = 1 if side_shift > 0 else 0
+        if car_bias and self.__parking_zone_active:
+            level_index = 1 if side_shift < 0 else 0
             final_y = self.PARKING_SPOTS_LEVELS[level_index]
         return (final_x, final_y)
 
@@ -166,7 +169,8 @@ class ObjectsPositioner:
         return pixel_deviation * meters_per_pixel
 
     def __isWithinMargin(self, x1, y1, x2, y2) -> bool:
-        return abs(x1 - x2) <= self.MARGIN_DXY and abs(y1 - y2) <= self.MARGIN_DXY
+        margin = self.MARGIN_DXY_FINE if self.__parking_zone_active else self.MARGIN_DXY_HUMBLE
+        return abs(x1 - x2) <= margin and abs(y1 - y2) <= margin
 
     def __findMatchingObject(self, name, x, y) -> TrackedObject:
         for _, obj in self.__objects.items():
@@ -188,7 +192,7 @@ class ObjectsPositioner:
     def __defineObjectHeading(self, name, x, y) -> float:
         if name != 'Car':
             return 0
-        if self.__control_base.isParkingZone():
+        if self.__parking_zone_active:
             return 90
         return round(math.degrees(self.__estimateFrontCarHeading(x, y)))
 

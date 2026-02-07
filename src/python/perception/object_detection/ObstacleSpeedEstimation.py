@@ -2,7 +2,7 @@ from time import time
 
 
 class ObstacleSpeedEstimator:
-    DEFAULT_SPEED = 5
+    DEFAULT_SPEED = 7
     MAX_SPEED = 0.15
     RESET_TIMER = 5
 

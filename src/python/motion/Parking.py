@@ -31,10 +31,9 @@ class ParkingMaster:
     EXIT_STEER = 57
 
     ENTER_DIST = 0.35
-    SPOT_SCAN_DIST = 0.55
+    SPOT_SCAN_DIST = 0.52
     SCAN_PERCENTAGE = 0.2
-    SCAN_START_REL_DIST = 40
-    SCAN_START_CRIT_REL_DIST = SCAN_START_REL_DIST - 25
+    SCAN_START_WINDOW = (24, 42)
     FREE_SPOT_THRES = 35
     EMERG_EXIT_REL_DIST = 0.75
 
@@ -65,8 +64,8 @@ class ParkingMaster:
         self.__passed_dist = self.__control_base.machine.getDistance() - self.__detect_dist
         edge_level = self.__control_base.stop_detector.getStopLineLevel()
         edge_properties = self.__control_base.lane_tracker.getLaneProperties()
-        if ((edge_level is not None and edge_level < self.SCAN_START_REL_DIST
-            ) and (edge_level > self.SCAN_START_CRIT_REL_DIST
+        if ((edge_level is not None and edge_level < self.SCAN_START_WINDOW[1]
+            ) and (edge_level > self.SCAN_START_WINDOW[0]
                    ) and (set(edge_properties) == {'Dashed'}
                           ) and self.__passed_dist > self.ENTER_DIST) or self.__new_spot:
             self.__new_spot = True

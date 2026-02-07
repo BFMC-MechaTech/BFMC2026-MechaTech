@@ -11,7 +11,7 @@ class OvertakeHandler:
     UPD_PER = 0.025
 
     SWITCH_STEER = 75
-    MIN_START_DIST = 30
+    MIN_START_DIST = 37
     MAX_START_RISK = 4.5
     BACKWARD_SPEED = -5
 
@@ -52,6 +52,8 @@ class OvertakeHandler:
         self.__follower = LaneHandler()
         self.__transient = SteeringTransient()
 
+        if self.__control_base.object_detector.isFastMode():
+            self.__control_base.object_detector.switchDetectionMode()
         self.__switchToAdjacentLane(speed)
         self.__catchUpWithVehicle()
         self.__switchBackToOriginalLane(speed)

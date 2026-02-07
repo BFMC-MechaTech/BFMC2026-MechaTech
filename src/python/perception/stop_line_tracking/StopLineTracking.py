@@ -11,7 +11,7 @@ class StopLineDetector:
     PEAK_PROMINENCE = 65
     PEAK_PERIOD = 10
 
-    CLUSTER_APPEND_SCORE = 2
+    CLUSTER_APPEND_SCORE = 2.5
     DIRECTION_REL_INFLUENCE = 0.75
     CLUSTER_MAX_SKIPS = 2
     CLUSTER_MIN_SAMPLES = 8
@@ -43,8 +43,7 @@ class StopLineDetector:
             return self.__missingReset()
         normalized_bounds = self.__normalizeBounds(lane_bounds, condition)
         lane_frame = self.__cutBounds(grayscale_frame, normalized_bounds)
-        columns = self.__getColums()
-        peaks = self.__getPeaks(lane_frame, columns)
+        peaks = self.__getPeaks(lane_frame, self.__getColums())
         self.__clusters = self.__getClusters(peaks)
         self.__stop_cluster = self.__defineStopCluster(lane_bounds)
 

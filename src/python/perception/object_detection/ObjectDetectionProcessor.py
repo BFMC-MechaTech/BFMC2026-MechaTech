@@ -4,6 +4,7 @@ from statistics import mode
 from time import time, sleep
 import numpy as np
 import threading
+import queue
 import cv2
 
 from perception.object_detection.ObstacleSpeedEstimation import ObstacleSpeedEstimator
@@ -38,7 +39,6 @@ class ObjectDetectionProcessor:
     LUCY_BOUND_BIAS_DIST = FRAME_WIDTH * PASSIVE_LUCY_BOUND_BIAS
     EXCLUSION_DIST_Y = FRAME_HEIGHT * EXCLUSION_REL_POS_Y
     CUSTOM_CONF = {
-        'Car' : 0.55,
         'Lucy' : 0.58,
         'Parking' : 0.68,
         'Crosswalk' : 0.38,
@@ -66,7 +66,9 @@ class ObjectDetectionProcessor:
 
         self.__running = True
         self.__data_lock = threading.Lock()
-        self.__detect_thread = threading.Thread(target=self.__detectionThread)
+        self.__processing_queue = queue.Queue(maxsize=1)
+        self.__detect_thread = threading.Thread(target=self.__detectionLoop)
+        self.__process_thread = threading.Thread(target=self.__processingLoop)
 
         self.__fps = 0
         self.__last_detect = time()
@@ -83,6 +85,7 @@ class ObjectDetectionProcessor:
         }
 
     def startDetection(self):
+        self.__process_thread.start()
         self.__detect_thread.start()
 
     def switchDetectionMode(self):
@@ -90,6 +93,9 @@ class ObjectDetectionProcessor:
             self.__switchToEco()
             return
         self.__switchToAccelerated()
+
+    def isFastMode(self) -> bool:
+        return self.__fast_detect
 
     def getSign(self) -> str:
         with self.__data_lock:
@@ -142,6 +148,8 @@ class ObjectDetectionProcessor:
     def stop(self):
         self.__running = False
         self.__detect_thread.join()
+        self.__processing_queue.put(None)
+        self.__process_thread.join()
 
     def __collectObjectsData(self, final_sign, results) -> list:
         objects = []
@@ -197,7 +205,7 @@ class ObjectDetectionProcessor:
         with self.__data_lock:
             self.__clr_detector.updateColor(light_roi)
 
-    def __detectionThread(self):
+    def __detectionLoop(self):
         prev_det = time()
         while self.__running:
             sleep(self.UPD_PER)
@@ -205,8 +213,26 @@ class ObjectDetectionProcessor:
                 prev_det = time()
                 self.__camera.bookDepthFrame()
                 rgb_frame = self.__camera.generateFullFrame()
-                self.__detectAndValidate(rgb_frame)
-                self.__updateDetections(rgb_frame)
+                detections = self.__model.predict(rgb_frame, conf=self.DETECT_CONFIDENCE)[0]
+                depth_frame = self.__camera.generateDepthFrame()
+                self.__camera.releaseDepthFrame()
+
+                self.__updateFPS()
+                filtered_detections = self.__filterDetections(detections)
+                queue = self.__processing_queue
+                if not queue.full():
+                    queue.put_nowait((rgb_frame, filtered_detections, depth_frame))
+
+    def __processingLoop(self):
+        while True:
+            data = self.__processing_queue.get()
+            if data is None:
+                break
+            rgb_frame, filtered_detections, depth_frame = data
+            depth_augmented = self.__processDepthAndValidate(filtered_detections, depth_frame)
+            with self.__data_lock:
+                self.__last_results = depth_augmented
+            self.__updateDetections(rgb_frame)
 
     def __switchToAccelerated(self):
         self.__logger.debug('Switched to accelerated detection mode')
@@ -218,7 +244,7 @@ class ObjectDetectionProcessor:
                 'sign': deque([self.__detections['sign']], maxlen=self.SIGN_BUFFER_SIZE),
                 'depth': self.__detections['depth']
             }
-            self.__fast_detect = True
+        self.__fast_detect = True
 
     def __switchToEco(self):
         self.__logger.debug('Switched to eco detection mode')
@@ -231,15 +257,7 @@ class ObjectDetectionProcessor:
                 'sign': self.__detections['sign'][-1],
                 'depth': self.__detections['depth']
             }
-            self.__fast_detect = False
-
-    def __detectAndValidate(self, frame):
-        detections = self.__model.predict(frame, conf=self.DETECT_CONFIDENCE)[0]
-        filtered_detections = self.__filterDetections(detections)
-        depth_augmented = self.__validateWithDepth(filtered_detections)
-        with self.__data_lock:
-            self.__updateFPS()
-            self.__last_results = depth_augmented
+        self.__fast_detect = False
 
     def __updateFPS(self):
         curr_time = time()
@@ -303,26 +321,20 @@ class ObjectDetectionProcessor:
             return filtered_detections
         return None
 
-    def __validateWithDepth(self, filtered_detections) -> list:
+    def __processDepthAndValidate(self, filtered_detections, depth_frame) -> list:
         if filtered_detections is None:
-            self.__camera.releaseDepthFrame()
             return None
-        depth_detections = self.__getDepthDetections()
+        depth_detections = self.__depth_detector.detectDepthObjects(depth_frame)
+        mapped_depth_detections = self.__mapDetections(depth_detections)
         validated_results = []
         for box in filtered_detections:
-            depth = self.__matchDepthToBox(box, depth_detections)
+            depth = self.__matchDepthToBox(box, mapped_depth_detections)
             if depth is not None:
                 validated_results.append((box, depth))
             else:
                 if self.__acceptWithoutDepth(box):
                     validated_results.append((box, None))
         return validated_results
-
-    def __getDepthDetections(self) -> list:
-        depth_frame = self.__camera.generateDepthFrame()
-        self.__camera.releaseDepthFrame()
-        depth_detections = self.__depth_detector.detectDepthObjects(depth_frame)
-        return self.__mapDetections(depth_detections)
 
     def __matchDepthToBox(self, box, depth_detections) -> float:
         x1, y1, x2, y2 = map(int, box.xyxy[0])

@@ -9,8 +9,8 @@ class HighwayHandler:
     HIGHWAY_SPEED = 40
     CITY_SPEED = 25
 
-    OVERTAKE_START_SAFE_DIST = 6.15
-    OVERTAKE_RETURN_SAFE_DIST = 5.5
+    OVERTAKE_START_SAFE_DIST = 6.75
+    OVERTAKE_RETURN_SAFE_DIST = 6.25
     HIGHWAY_MIN_DIST = 6.5
     ENTER_MIN_DIST = 0.55
     LANE_SWITCH_DIST = 0.45
@@ -46,6 +46,7 @@ class HighwayHandler:
             if (self.__control_base.lane_tracker.getLaneProperties() == ['Dashed', 'Continuous']
                 ) and passed_dist >= self.ENTER_MIN_DIST:
                 self.__control_base.nucleo.setSpeedSetpoint(self.HIGHWAY_SPEED)
+                self.__control_base.object_detector.switchDetectionMode()
                 return
 
     def __blockForHighwayExit(self):
@@ -59,6 +60,8 @@ class HighwayHandler:
             convergence = self.__control_base.lane_tracker.getHighwayExitStatus()
             passed_dist = self.__control_base.machine.getDistance() - enter_dist
             if passed_dist >= self.HIGHWAY_MIN_DIST and (convergence or sign == 'Highway_exit'):
+                if self.__control_base.object_detector.isFastMode():
+                    self.__control_base.object_detector.switchDetectionMode()
                 if convergence and not self.__overtaker.isInterruptedOvertake():
                     self.__control_base.logger.info('Road convergence detected')
                     self.__control_base.logger.info('Exiting...')

@@ -10,12 +10,12 @@ class ObstacleHandler:
     CAUTION_DIST = 15
     TUNNEL_MAX_REL_HEIGHT = 35
 
-    STOP_VALID_TIME = 0.35
+    STOP_VALID_TIME = 0.25
     RELEASE_VALID_TIME = 1
     LONG_BEEP_TIMEOUT = 5
 
-    BEEP_DEPTH = 40
-    STOP_DEPTH = 25
+    BEEP_DEPTH = 45
+    STOP_DEPTH = 30
     DEF_BEEP_RISK = 4.5
     DEF_STOP_RISK = 6.5
     TUNNEL_BIAS = 3
@@ -101,11 +101,11 @@ class ObstacleHandler:
 
     def __processStopConditions(self, risk, object, depth_distance):
         if self.__hasDepth(depth_distance) and depth_distance <= self.STOP_DEPTH:
+            self.__stop_detect = True
             if not self.__stop_active:
                 self.__control_base.logger.info('Blocking obstacle in front')
                 self.__control_base.nucleo.setSpeedSetpoint(0)
                 self.__stop_active = True
-                self.__stop_detect = True
             return
         if (risk > self.__stop_risk or object) and not self.__stop_detect:
             self.__detect_time = time()
@@ -132,7 +132,6 @@ class ObstacleHandler:
     def __processClearConditions(self, risk, object, depth_distance):
         if risk <= self.__beep_risk and not object and (
             not self.__hasDepth(depth_distance) and (self.__beep_flag or self.__stop_detect)):
-            self.__control_base.logger.info('Obstacle vanished')
             self.__release_time = time()
             self.__stop_released = False
             self.__stop_detect = False
@@ -141,6 +140,7 @@ class ObstacleHandler:
     def __validateRelease(self, release_speed):
         if (not self.__stop_released and not self.__stop_detect
             ) and time() - self.__release_time > self.RELEASE_VALID_TIME:
+            self.__control_base.logger.info('Obstacle vanished')
             self.__control_base.nucleo.setBeep(BeepingModes.OFF)
             self.__control_base.nucleo.setSpeedSetpoint(release_speed)
             self.__control_base.nucleo.sendCommand()

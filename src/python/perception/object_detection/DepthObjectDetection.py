@@ -15,6 +15,7 @@ class DepthDetector:
 
     SCAN_EPS = 10
     SCAN_MIN_SAMPLES = 3
+    AVG_AGRESSION = 0.75
     OVERLAP_THRES = 0.25
     MAX_ASPECT_RATIO = 4
 
@@ -118,7 +119,8 @@ class DepthDetector:
     def __formObjects(self, clusters, depth_frame) -> list:
         objects = []
         for cluster in clusters:
-            median_depth = np.median([depth_frame[y, (left + right) // 2] for (left, right, y) in cluster])
+            depths = [depth_frame[y, (left + right) // 2] for (left, right, y) in cluster]
+            median_depth = (1 - self.AVG_AGRESSION) * np.mean(depths) + (self.AVG_AGRESSION * np.min(depths))
             p1 = (min(p[0] for p in cluster), min(p[2] for p in cluster))
             p2 = (max(p[1] for p in cluster), max(p[2] for p in cluster))
             center = (p1[0] + (p2[0] - p1[0]) // 2, p1[1] + (p2[1] - p1[1]) // 2)

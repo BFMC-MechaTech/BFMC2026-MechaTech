@@ -65,6 +65,7 @@ class Operator:
         if self.__stop_line and self.__new_stop_line:
             if self.__first_detection:
                 self.__control_base.object_detector.switchDetectionMode()
+                self.__control_base.setOvertakeProcess(False)
                 self.__first_detection = False
             stop_line_level = self.__control_base.stop_detector.getStopLineLevel()
 

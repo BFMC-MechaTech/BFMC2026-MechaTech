@@ -3,7 +3,7 @@ from time import time
 
 
 class CarSimulator:
-    MAX_SIM_DISTANCE = 5
+    MAX_SIM_DISTANCE = 3
 
     def __init__(self, track_graph):
         self.__graph = track_graph
@@ -67,7 +67,7 @@ class CarSimulator:
         x = x1 + t * (x2 - x1)
         y = y1 + t * (y2 - y1)
         heading = (math.atan2(x2 - x1, y2 - y1) + math.pi) % (2 * math.pi) - math.pi
-        return round(x, 2), round(y, 2), heading
+        return round(x, 2), round(y, 2), round(math.degrees(heading))
 
     def __calculateInitialPosition(self, start_node, next_node, prev_node, x, y):
         dist_next = self.__findDistanceToNode(next_node, x, y)

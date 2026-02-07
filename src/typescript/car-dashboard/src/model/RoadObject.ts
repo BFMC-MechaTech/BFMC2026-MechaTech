@@ -5,5 +5,3 @@ export interface RoadObject {
   y: number;
   heading: number;
 }
-
-

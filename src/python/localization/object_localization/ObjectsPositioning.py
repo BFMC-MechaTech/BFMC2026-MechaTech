@@ -20,6 +20,7 @@ class ObjectsPositioner:
     MARGIN_DXY_FINE = 0.32
     ESTIMATION_ALLOWED_ZONE = 800
     PROPOSED_DEPTH = -25
+    PROPOSED_SIDE_SHIFT = 0.21
 
     EST_ZONE_LEFT = IMAGE_CENTER - ESTIMATION_ALLOWED_ZONE // 2
     EST_ZONE_RIGHT = IMAGE_CENTER + ESTIMATION_ALLOWED_ZONE // 2
@@ -69,6 +70,20 @@ class ObjectsPositioner:
                 continue
             self.__handleStaticObject(name, depth, center_x)
         self.__cleanupDynamicObjects(present_dynamic_objects)
+        if self.__control_base.inject_parking_sign:
+            self.__injectParkingSigns()
+
+    def __injectParkingSigns(self):
+        target_shifts = [-self.PROPOSED_SIDE_SHIFT, self.PROPOSED_SIDE_SHIFT] 
+        for side_shift in target_shifts:
+            x, y = self.__findObjectCoordinates(self.PROPOSED_DEPTH, side_shift, car_bias=False)
+            existing_sign = self.__findMatchingObject('Parking', x, y)
+            if existing_sign is None:
+                self.__addObject('Parking', x, y, 'injected')
+            elif existing_sign.source == 'estimation':
+                existing_sign.x = x, existing_sign.y = y
+                existing_sign.heading = 0
+        self.__control_base.inject_parking_sign = False
 
     def __updateSimulatedCar(self):
         car_id = self.__simulator.getCarId()

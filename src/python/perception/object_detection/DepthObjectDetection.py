@@ -18,7 +18,7 @@ class DepthDetector:
     AVG_AGRESSION = 0.75
     OVERLAP_THRES = 0.25
     MAX_ASPECT_RATIO = 4
-    IGNORE_CUT_SIZE = 20
+    IGNORE_CUT_SIZE = 22
 
     def __init__(self, frame_shape):
         self.__height = frame_shape[1]

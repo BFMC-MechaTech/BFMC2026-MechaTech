@@ -28,7 +28,7 @@ class ParkingMaster:
     EXIT_BACKWARDING_DIST = 0.25
     EXIT_TRAJECT_STEP_DIST = 1.12
     EXIT_DIST = 0.85
-    EXIT_STEER = 57
+    EXIT_STEER = 62
 
     ENTER_DIST = 0.45
     SPOT_SCAN_DIST = 0.52
@@ -186,7 +186,7 @@ class ParkingMaster:
                                           self.PARKING_SPEED, self.EXIT_BACKWARDING_DIST)
         self.__control_base.nucleo.setSpeedSetpoint(self.PARKING_SPEED)
         self.__transient.performTransient(steering,
-                                          self.__computeSteeringAngle(self.FORWARD_OFFSET, False))
+                                          self.__computeSteeringAngle(self.EXIT_TRAJECT_STEP_DIST, False))
         self.__control_base.logger.debug('Exiting stage 1 finished')
 
     def __recoverToLane(self) -> bool:

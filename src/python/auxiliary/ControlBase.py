@@ -36,6 +36,7 @@ class ControlBase:
         self.__control_process_lock = Lock()
         self.__is_overtake_process = False
         self.__is_parking_zone = False
+        self.inject_parking_sign = False
 
     def initialize(self, client, uart_port):
         self.logger = Logger(client)
@@ -114,6 +115,7 @@ class ControlBase:
 
     def setParkingZone(self, is_parking_zone):
         self.__is_parking_zone = is_parking_zone
+        self.inject_parking_sign = is_parking_zone
 
     def isOvertakeProcess(self) -> bool:
         return self.__is_overtake_process

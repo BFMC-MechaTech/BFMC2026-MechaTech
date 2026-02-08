@@ -20,7 +20,8 @@ class ObjectsPositioner:
     MARGIN_DXY_FINE = 0.32
     ESTIMATION_ALLOWED_ZONE = 800
     PROPOSED_DEPTH = -25
-    PROPOSED_SIDE_SHIFT = 0.21
+    PARK_SIGN_SIDE_SHIFT = 0.21
+    PARK_SIGN_DEPTH = 375
 
     EST_ZONE_LEFT = IMAGE_CENTER - ESTIMATION_ALLOWED_ZONE // 2
     EST_ZONE_RIGHT = IMAGE_CENTER + ESTIMATION_ALLOWED_ZONE // 2
@@ -74,15 +75,11 @@ class ObjectsPositioner:
             self.__injectParkingSigns()
 
     def __injectParkingSigns(self):
-        target_shifts = [-self.PROPOSED_SIDE_SHIFT, self.PROPOSED_SIDE_SHIFT] 
+        target_shifts = [-self.PARK_SIGN_SIDE_SHIFT, self.PARK_SIGN_SIDE_SHIFT] 
         for side_shift in target_shifts:
-            x, y = self.__findObjectCoordinates(self.PROPOSED_DEPTH, side_shift, car_bias=False)
-            existing_sign = self.__findMatchingObject('Parking', x, y)
-            if existing_sign is None:
-                self.__addObject('Parking', x, y, 'injected')
-            elif existing_sign.source == 'estimation':
-                existing_sign.x = x, existing_sign.y = y
-                existing_sign.heading = 0
+            x, y = self.__findObjectCoordinates(self.PARK_SIGN_DEPTH, side_shift, car_bias=False)
+            self.__cleanSpaceAround(x, y)
+            self.__addObject('Parking', x, y, 'injected')
         self.__control_base.inject_parking_sign = False
 
     def __updateSimulatedCar(self):
@@ -108,7 +105,7 @@ class ObjectsPositioner:
             if not self.__isTakenSpace(x, y):
                 self.__addObject(name, x, y, source)
             return
-        if name != 'Car' or obj.source == 'estimation' or source == 'depth':
+        if obj.source == 'estimation' or (source == 'depth' and obj.source != 'injected'):
             obj.heading = self.__defineObjectHeading(name, x, y)
             obj.source = source
             obj.x = x
@@ -201,6 +198,11 @@ class ObjectsPositioner:
             if self.__isWithinMargin(obj.x, obj.y, x, y):
                 return True
         return False
+
+    def __cleanSpaceAround(self, x, y):
+        for obj_id, obj in list(self.__objects.items()):
+            if obj.name == 'Car' and self.__isWithinMargin(obj.x, obj.y, x, y):
+                del self.__objects[obj_id]
 
     def __addObject(self, name, x, y, source):
         obj_id = self.__next_id

@@ -9,7 +9,8 @@ from connectivity.server_communication.domain.road_object import RoadObject
 
 
 class ObjectsPositioner:
-    PARKING_SPOTS_LEVELS = (0.57, 1.29)
+    PARKING_SPOTS_LEVELS_Y = (0.57, 1.29)
+    PARKING_SPOTS_LEVELS_X = (9.42, 10.24, 11.02, 11.79, 12.57)
     DIST_FROM_IMU_TO_FRONT = 230
     CAR_HALF_LENGTH = 190
     IMAGE_CENTER = 640
@@ -18,10 +19,9 @@ class ObjectsPositioner:
     NODE_SEARCH_FALLBACK_DIST = 0.25
     MARGIN_DXY_HUMBLE = 0.55
     MARGIN_DXY_FINE = 0.32
+    MARGIN_DX_PARK_SPOT = 0.075
     ESTIMATION_ALLOWED_ZONE = 800
     PROPOSED_DEPTH = -25
-    PARK_SIGN_SIDE_SHIFT = 0.21
-    PARK_SIGN_DEPTH = 375
 
     EST_ZONE_LEFT = IMAGE_CENTER - ESTIMATION_ALLOWED_ZONE // 2
     EST_ZONE_RIGHT = IMAGE_CENTER + ESTIMATION_ALLOWED_ZONE // 2
@@ -71,16 +71,6 @@ class ObjectsPositioner:
                 continue
             self.__handleStaticObject(name, depth, center_x)
         self.__cleanupDynamicObjects(present_dynamic_objects)
-        if self.__control_base.inject_parking_sign:
-            self.__injectParkingSigns()
-
-    def __injectParkingSigns(self):
-        target_shifts = [-self.PARK_SIGN_SIDE_SHIFT, self.PARK_SIGN_SIDE_SHIFT] 
-        for side_shift in target_shifts:
-            x, y = self.__findObjectCoordinates(self.PARK_SIGN_DEPTH, side_shift, car_bias=False)
-            self.__cleanSpaceAround(x, y)
-            self.__addObject('Parking', x, y, 'injected')
-        self.__control_base.inject_parking_sign = False
 
     def __updateSimulatedCar(self):
         car_id = self.__simulator.getCarId()
@@ -100,12 +90,13 @@ class ObjectsPositioner:
         if derived is None:
             return
         x, y, source = derived
+        if name == 'Car' and not self.__isValidParkedCarPosition(x):
+            return
         obj = self.__findMatchingObject(name, x, y)
         if obj is None:
-            if not self.__isTakenSpace(x, y):
-                self.__addObject(name, x, y, source)
+            self.__addObject(name, x, y, source)
             return
-        if obj.source == 'estimation' or (source == 'depth' and obj.source != 'injected'):
+        if obj.source == 'estimation' or source == 'depth':
             obj.heading = self.__defineObjectHeading(name, x, y)
             obj.source = source
             obj.x = x
@@ -173,7 +164,7 @@ class ObjectsPositioner:
 
         if car_bias and self.__parking_zone_active:
             level_index = 1 if side_shift < 0 else 0
-            final_y = self.PARKING_SPOTS_LEVELS[level_index]
+            final_y = self.PARKING_SPOTS_LEVELS_Y[level_index]
         return (final_x, final_y)
 
     def __findSideShift(self, object_center_x, depth) -> float:
@@ -193,16 +184,11 @@ class ObjectsPositioner:
                 return obj
         return None
 
-    def __isTakenSpace(self, x, y) -> bool:
-        for _, obj in self.__objects.items():
-            if self.__isWithinMargin(obj.x, obj.y, x, y):
+    def __isValidParkedCarPosition(self, x) -> bool:
+        for level_x in self.PARKING_SPOTS_LEVELS_X:
+            if abs(x - level_x) <= self.MARGIN_DX_PARK_SPOT:
                 return True
         return False
-
-    def __cleanSpaceAround(self, x, y):
-        for obj_id, obj in list(self.__objects.items()):
-            if obj.name == 'Car' and self.__isWithinMargin(obj.x, obj.y, x, y):
-                del self.__objects[obj_id]
 
     def __addObject(self, name, x, y, source):
         obj_id = self.__next_id

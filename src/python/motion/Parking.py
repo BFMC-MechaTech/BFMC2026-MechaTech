@@ -60,7 +60,7 @@ class ParkingMaster:
         self.__tickForStateChange()
         self.__follower.tickForLane()
         self.__follower.tickForStopLine(False, 'unlimited')
-        self.__obstacler.tickForObstacle(self.PARKING_ZONE_SPEED)
+        self.__obstacler.tickForObstacle(self.PARKING_ZONE_SPEED, simple=True)
         self.__passed_dist = self.__control_base.machine.getDistance() - self.__detect_dist
         edge_level = self.__control_base.stop_detector.getStopLineLevel()
         edge_properties = self.__control_base.lane_tracker.getLaneProperties()
@@ -122,7 +122,7 @@ class ParkingMaster:
         while True:
             self.__tickForStateChange()
             self.__follower.tickForLane()
-            self.__obstacler.tickForObstacle(self.PARKING_ZONE_SPEED)
+            self.__obstacler.tickForObstacle(self.PARKING_ZONE_SPEED, simple=True)
             curr_dist = self.__control_base.machine.getDistance()
             if curr_dist - park_start_dist >= self.POSITIONING_DIST:
                 self.__control_base.logger.debug('Parking stage 1 finished')

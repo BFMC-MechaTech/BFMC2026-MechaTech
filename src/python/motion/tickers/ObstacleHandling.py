@@ -37,12 +37,15 @@ class ObstacleHandler:
         self.__release_time = time()
         self.__failed_sensors = []
 
-    def tickForObstacle(self, release_speed=CITY_SPEED):
+    def tickForObstacle(self, release_speed=CITY_SPEED, simple=False):
         if self.__control_base.isOvertakeProcess():
             return
-        car = self.__control_base.object_detector.getCarStatus()
-        object = self.__control_base.object_detector.getLucyStatus() or car
-        depth_distance = self.__control_base.object_detector.getObstacleDistance()
+        if not simple:
+            car = self.__control_base.object_detector.getCarStatus()
+            object = self.__control_base.object_detector.getLucyStatus() or car
+            depth_distance = self.__control_base.object_detector.getObstacleDistance()
+        else:
+            object, depth_distance = False, None
 
         risk = self.evaluateFrontRisk()
         self.__processBeepConditions(depth_distance)

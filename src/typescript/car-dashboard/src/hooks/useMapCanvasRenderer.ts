@@ -4,12 +4,12 @@ import { useEffect, useRef, type MutableRefObject } from "react";
 import { Coordinate } from "@/model/Coordinate";
 import { RoadObject } from "@/model/RoadObject";
 import { ROAD_OBJECT_ICON_SPECS } from "@/constant/RoadObjectIconConstants";
+import { TRACK_WAYPOINT_REACHED_RADIUS } from "@/constant/MapConstants";
 import {
   adjustPointToCanvas,
   getBezierCurvePointsDeCasteljau,
   getCatmullRomCurvePoints,
   getDistanceBetweenPoints,
-  isWithinRadius,
   getLimitedValue,
   norm,
 } from "@/utils/map/mapMath.utils";
@@ -20,19 +20,16 @@ function getLatestReachedWaypoint(
   currentIndex: number
 ): number {
   let idx = Math.min(currentIndex, trackCoordinates.length - 1);
-  while (idx < trackCoordinates.length - 1) {
-    const cur = trackCoordinates[idx];
-    const next = trackCoordinates[idx + 1];
-    const distance = getLimitedValue(
-      getDistanceBetweenPoints(cur.x, cur.y, next.x, next.y) * 0.5,
-      0.05,
-      0.5
-    );
-    if (isWithinRadius(carCoordinate, cur, distance)) {
-      idx += 1;
-      continue;
-    }
-    break;
+  while (
+    idx < trackCoordinates.length - 1 &&
+    getDistanceBetweenPoints(
+      carCoordinate.x,
+      carCoordinate.y,
+      trackCoordinates[idx].x,
+      trackCoordinates[idx].y
+    ) <= TRACK_WAYPOINT_REACHED_RADIUS
+  ) {
+    idx += 1;
   }
   return idx;
 }
@@ -143,26 +140,26 @@ export function useMapCanvasRenderer({
         const prevCar = coords.length >= 2 ? coords[coords.length - 2] : undefined;
         const anchor = carCoordinate ?? { x: 0, y: 0 };
 
-        const connectorPoints = getCarToTargetConnectorCurvePoints(
-          canvas.width,
-          canvas.height,
-          carCoordinate,
-          prevCar,
-          target,
-          anchor
-        );
+        // const connectorPoints = getCarToTargetConnectorCurvePoints(
+        //   canvas.width,
+        //   canvas.height,
+        //   carCoordinate,
+        //   prevCar,
+        //   target,
+        //   anchor
+        // );
 
         ctx.strokeStyle = "#00ff00";
         ctx.lineWidth = 4;
 
-        if (connectorPoints.length >= 2) {
-          ctx.beginPath();
-          connectorPoints.forEach(({ x, y }, i) => {
-            if (i === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-          });
-          ctx.stroke();
-        }
+        // if (connectorPoints.length >= 2) {
+        //   ctx.beginPath();
+        //   connectorPoints.forEach(({ x, y }, i) => {
+        //     if (i === 0) ctx.moveTo(x, y);
+        //     else ctx.lineTo(x, y);
+        //   });
+        //   ctx.stroke();
+        // }
 
         const remaining = trackCoords.slice(idx);
         const canvasPoints = remaining.map(({ x, y }: Coordinate) =>

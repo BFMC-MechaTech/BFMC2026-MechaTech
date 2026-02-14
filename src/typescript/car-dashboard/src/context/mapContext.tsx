@@ -107,12 +107,14 @@ export const MapProvider: FC<{ children: ReactNode }> = ({ children }) => {
 
   useSubscribeToTopic("/topic/road-objects", (message) => {
     const payload = JSON.parse(message.body) as RoadObjects;
-    const normalized: RoadObject[] = payload.roadObjects.map(({ id, name, x, y, heading }) => ({
+    const normalized: RoadObject[] = payload.roadObjects.map(
+      ({ id, name, x, y, heading, trafficLightState }) => ({
       id: Number(id),
       name,
       x: (x / METER_TO_PIXELS) * MAP_SCALE,
       y: (y / METER_TO_PIXELS) * MAP_SCALE,
       heading: Number(heading ?? 0),
+      trafficLightState: trafficLightState,
     }));
 
     setRoadObjects((prev: RoadObject[]) => {
@@ -122,15 +124,21 @@ export const MapProvider: FC<{ children: ReactNode }> = ({ children }) => {
       return Array.from(byId.values());
     });
 
-    for (const { name } of normalized) {
-      if (!roadObjectImagesRef.current.has(name)) {
+    const toTrafficLightIconKey = (obj: RoadObject): string => {
+      if (obj.name !== "traffic_light") return obj.name;
+      return `traffic_light_${String(obj.trafficLightState).toLowerCase()}`;
+    };
+
+    for (const obj of normalized) {
+      const iconKey = toTrafficLightIconKey(obj);
+      if (!roadObjectImagesRef.current.has(iconKey)) {
         const img = new Image();
         img.onload = () => {
           setRoadObjects((prev: RoadObject[]) => [...prev]);
         };
-        img.onerror = () => console.error("Missing road object icon:", name);
-        img.src = `/road-objects/${name}.png`;
-        roadObjectImagesRef.current.set(name, img);
+        img.onerror = () => console.error("Missing road object icon:", iconKey);
+        img.src = `/road-objects/${iconKey}.png`;
+        roadObjectImagesRef.current.set(iconKey, img);
       }
     }
   });

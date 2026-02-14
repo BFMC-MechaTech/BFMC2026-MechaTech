@@ -10,3 +10,4 @@ class RoadObject(BaseDomain):
     x: float
     y: float
     heading: float
+    traffic_light_state: str | None = None # "red" | "yellow" | "green" | None

@@ -4,4 +4,5 @@ export interface RoadObject {
   x: number;
   y: number;
   heading: number;
+  trafficLightState?: "red" | "yellow" | "green" | null;
 }

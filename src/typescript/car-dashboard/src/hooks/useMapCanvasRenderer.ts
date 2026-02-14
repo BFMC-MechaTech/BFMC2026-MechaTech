@@ -197,6 +197,7 @@ export function useMapCanvasRenderer({
 
       const last = coords[coords.length - 1] ?? { x: 0, y: 0 };
       for (const roadObject of roadObjects) {
+        console.log(roadObjects);
         const img = roadObjectImagesRef.current.get(roadObject.name);
         if (!img || !img.complete) continue;
 

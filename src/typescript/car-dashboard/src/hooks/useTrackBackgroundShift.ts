@@ -10,7 +10,7 @@ export function useTrackBackgroundShift(
   canvasCenter: CanvasCenter,
   mapScale: number
 ) {
-  const [backgroundShift, setBackgroundShift] = useState<Coordinate | null>(null);
+  const [backgroundShift, setBackgroundShift] = useState<Coordinate | null>(null); // { x: -100, y: -900 } for default for track1
 
   useEffect(() => {
     if (coordinates.length < 2) return;

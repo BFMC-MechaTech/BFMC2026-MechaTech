@@ -8,10 +8,10 @@ from motion.Roundabout import Exits
 
 class Navigator:
 
-    STARTING_POINT = 'start'
+    STARTING_POINT = '7'
     TEST_PATH = (
-        (None, 6),
-        (Turns.LEFT_TURN, 37),
+        (Turns.RIGHT_TURN, 13),
+        (Turns.FORWARD, 15),
     )
 
     def __init__(self):
@@ -21,11 +21,12 @@ class Navigator:
         self.__step = 0
 
         self.__setStartingPoint()
-        with open('src/python/decisive/rsc/StopLines.json') as f:
+        with open('src/python/decisive/rsc/StopLinesQ.json') as f:
             self.__stop_lines = json.load(f)
-        self.__passive_pass_stop_lines = [
-            '0', '10', '11', '23', '41', '43'
-        ]
+        # self.__passive_pass_stop_lines = [
+        #     '0', '10', '11', '23', '41', '43'
+        # ]
+        self.__passive_pass_stop_lines = ['12']
 
     def getNextTurn(self) -> Turns | None:
         direction = self.__control_base.machine.getDirection()
@@ -72,7 +73,7 @@ class Navigator:
         return False
 
     def __setStartingPoint(self):
-        with open('src/python/decisive/rsc/StartingPoints.json') as f:
+        with open('src/python/decisive/rsc/StartingPointsQ.json') as f:
             data = json.load(f).get(self.STARTING_POINT)
         if data is not None:
             direction, coordinates = Directions[data['approach']], data['position']

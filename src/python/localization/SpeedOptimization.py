@@ -12,7 +12,7 @@ class SpeedOptimizer:
         self.__nucleo = nucleo
         self.__corrector = corrector
         self.__logger = logger
-        self.__track_graph = read_graphml('src/python/localization/TrackGraph.graphml')
+        self.__track_graph = read_graphml('src/python/localization/rsc/qualification_track.graphml')
 
         self.__corrector.setNodeChangeListener(self.__updateOptimalSpeed)
         self.__optimization_enabled = True

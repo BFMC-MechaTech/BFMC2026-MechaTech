@@ -115,11 +115,8 @@ export const MapProvider: FC<{ children: ReactNode }> = ({ children }) => {
       heading: Number(heading ?? 0),
     }));
 
-    setRoadObjects((prev: RoadObject[]) => {
-      const byId = new Map<number, RoadObject>();
-      for (const obj of prev) byId.set(obj.id, obj);
-      for (const obj of normalized) byId.set(obj.id, obj);
-      return Array.from(byId.values());
+    setRoadObjects(() => {
+      return normalized;
     });
 
     for (const { name } of normalized) {

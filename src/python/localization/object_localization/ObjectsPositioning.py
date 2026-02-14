@@ -9,8 +9,8 @@ from connectivity.server_communication.domain.road_object import RoadObject
 
 
 class ObjectsPositioner:
-    PARKING_SPOTS_LEVELS_Y = (0.57, 1.29)
-    PARKING_SPOTS_LEVELS_X = (9.42, 10.24, 11.02, 11.79, 12.57)
+    PARKING_SPOTS_LEVELS_Y = (0.35, 1.1)  # (0.57, 1.29)
+    PARKING_SPOTS_LEVELS_X = (13.48, 14.27, 15.05)  # (9.42, 10.24, 11.02, 11.79, 12.57)
     DIST_FROM_IMU_TO_FRONT = 230
     CAR_HALF_LENGTH = 190
     IMAGE_CENTER = 640
@@ -29,7 +29,7 @@ class ObjectsPositioner:
     def __init__(self):
         self.__control_base = ControlBase()
         self.__objects: dict[int, TrackedObject] = {}
-        self.__track_graph = read_graphml('src/python/localization/TrackGraph.graphml')
+        self.__track_graph = read_graphml('src/python/localization/rsc/qualification_track.graphml')
         self.__simulator = CarSimulator(self.__track_graph)
 
         self.__next_id = 0

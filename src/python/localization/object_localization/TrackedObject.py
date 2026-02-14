@@ -8,3 +8,4 @@ class TrackedObject:
     y: float
     heading: float
     source: Literal['depth', 'estimation', 'simulation']
+    light_state: str | None

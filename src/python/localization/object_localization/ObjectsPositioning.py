@@ -43,9 +43,10 @@ class ObjectsPositioner:
             road_objects.append(
                 RoadObject(
                     id=obj_id,
-                    name=obj.name[0].lower() + obj.name[1:],
+                    name=self.__toLowercaseString(obj.name),
                     x=obj.x, y=obj.y,
-                    heading=obj.heading
+                    heading=obj.heading,
+                    traffic_light_state=self.__toLowercaseString(obj.light_state),
                 )
             )
         return road_objects
@@ -73,6 +74,7 @@ class ObjectsPositioner:
             if name == 'Parking' and center_x is not None:
                 self.__handleStaticObject(name, depth, abs(self.IMAGE_CENTER - center_x))
         self.__cleanupDynamicObjects(present_dynamic_objects)
+        self.__updateTrafficLightState()
         self.__erasePhantomCars()
 
     def __updateSimulatedCar(self):
@@ -88,6 +90,15 @@ class ObjectsPositioner:
         if car_id in self.__objects:
             del self.__objects[car_id]
 
+    def __updateTrafficLightState(self):
+        light_color = self.__control_base.object_detector.getLightColor()
+        if not light_color:
+            return
+        car_x, car_y = self.__control_base.machine.getPosition()
+        for obj in self.__objects.values():
+            if obj.name == 'Light' and self.__isWithinMargin(car_x, car_y, obj.x, obj.y): 
+                obj.light_state = light_color
+
     def __handleStaticObject(self, name, depth, center_x):
         derived = self.__derivePosition(depth, center_x, name)
         if derived is None:
@@ -102,8 +113,7 @@ class ObjectsPositioner:
         if self.__parking_zone_active or obj.source == 'estimation' or source == 'depth':
             obj.heading = self.__defineObjectHeading(name, x, y)
             obj.source = source
-            obj.x = x
-            obj.y = y
+            obj.x, obj.y = x, y
 
     def __handleDynamicObject(self, name, depth, center_x):
         side_shift = self.__findSideShift(center_x, depth)
@@ -205,7 +215,8 @@ class ObjectsPositioner:
         self.__next_id += 1
         self.__objects[obj_id] = TrackedObject(
             name=name, x=x, y=y, source=source,
-            heading=self.__defineObjectHeading(name, x, y)
+            heading=self.__defineObjectHeading(name, x, y),
+            light_state=None
         )
         self.__control_base.logger.debug(f'New object on the map: {name}, source: {source}')
 
@@ -282,3 +293,9 @@ class ObjectsPositioner:
                 self.__front_car_node = best
                 return
         self.__front_car_node = min(self.__track_graph.nodes, key=dist)
+
+    @staticmethod
+    def __toLowercaseString(str):
+        if str is not None:
+            return str[0].lower() + str[1:]
+        return None

@@ -41,7 +41,6 @@ class ControlBase:
         self.first_parking_detect = False
 
     def initialize(self, client, uart_port):
-        self.websocket_client = client
         self.logger = Logger(client)
         self.camera = FrameFactory(self.logger, client)
         self.nucleo = SerialCommunicator(uart_port, self.logger)
@@ -59,7 +58,8 @@ class ControlBase:
                                                         self.nucleo, self.lane_tracker)
         self.exits_tracker = ExitsTracker(self.camera.getLaneROIShape(), self.logger)
         self.augmentator = Augmentator(self.camera, self.object_detector, self.logger)
-        self.client = TcpClient(self.logger)
+        self.traffic_server_client = TcpClient(self.logger)
+        self.dashboard_client = client
 
     def call_exit_handler(self):
         self.machine.stopStateMachine()
@@ -85,9 +85,108 @@ class ControlBase:
 
     def is_pause_signal(self):
         return self.__button_signal == "PAUSE"
-    
+
     def send_route_coordinates(self):
-        track_coordinates = [
+        qualification_route = [
+            Coordinate(x=0.03, y=2.11),
+            Coordinate(x=0.35, y=2.1),
+            Coordinate(x=0.69, y=2.11),
+            Coordinate(x=1.03, y=2.11),
+            Coordinate(x=1.39, y=2.07),
+            Coordinate(x=1.65, y=1.9),
+            Coordinate(x=1.91, y=1.71),
+            Coordinate(x=2.21, y=1.71),
+            Coordinate(x=2.55, y=1.71),
+            Coordinate(x=2.9, y=1.73),
+            Coordinate(x=3.24, y=1.69),
+            Coordinate(x=3.58, y=1.62),
+            Coordinate(x=3.9, y=1.52),
+            Coordinate(x=4.24, y=1.37),
+            Coordinate(x=4.57, y=1.2),
+            Coordinate(x=4.85, y=1.01),
+            Coordinate(x=5.15, y=0.86),
+            Coordinate(x=5.44, y=0.71),
+            Coordinate(x=5.78, y=0.54),
+            Coordinate(x=6.15, y=0.43),
+            Coordinate(x=6.53, y=0.35),
+            Coordinate(x=6.93, y=0.33),
+            Coordinate(x=7.29, y=0.33),
+            Coordinate(x=7.67, y=0.3),
+            Coordinate(x=8.05, y=0.31),
+            Coordinate(x=8.44, y=0.39),
+            Coordinate(x=8.7, y=0.6),
+            Coordinate(x=9.04, y=0.72),
+            Coordinate(x=9.42, y=0.71),
+            Coordinate(x=9.79, y=0.71),
+            Coordinate(x=10.15, y=0.72),
+            Coordinate(x=10.59, y=0.72),
+            Coordinate(x=10.83, y=0.46),
+            Coordinate(x=11.14, y=0.26),
+            Coordinate(x=11.49, y=0.28),
+            Coordinate(x=11.78, y=0.46),
+            Coordinate(x=12.02, y=0.68),
+            Coordinate(x=11.97, y=0.97),
+            Coordinate(x=11.87, y=1.22),
+            Coordinate(x=11.64, y=1.48),
+            Coordinate(x=11.5, y=1.79),
+            Coordinate(x=11.49, y=2.14),
+            Coordinate(x=11.5, y=2.49),
+            Coordinate(x=11.49, y=2.79),
+            Coordinate(x=11.47, y=3.11),
+            Coordinate(x=11.47, y=3.41),
+            Coordinate(x=11.47, y=3.69),
+            Coordinate(x=11.47, y=4.02),
+            Coordinate(x=11.47, y=4.33),
+            Coordinate(x=11.47, y=4.64),
+            Coordinate(x=11.46, y=4.97),
+            Coordinate(x=11.46, y=5.18),
+            Coordinate(x=11.28, y=5.87),
+            Coordinate(x=11.51, y=6.47),
+            Coordinate(x=11.49, y=6.82),
+            Coordinate(x=11.5, y=7.13),
+            Coordinate(x=11.49, y=7.51),
+            Coordinate(x=11.31, y=8.16),
+            Coordinate(x=11.53, y=8.83),
+            Coordinate(x=11.51, y=9.11),
+            Coordinate(x=11.5, y=9.42),
+            Coordinate(x=11.5, y=9.83),
+            Coordinate(x=11.27, y=10.48),
+            Coordinate(x=11.97, y=10.31),
+            Coordinate(x=12.35, y=10.31),
+            Coordinate(x=12.72, y=10.32),
+            Coordinate(x=13.08, y=10.31),
+            Coordinate(x=13.33, y=10.32),
+            Coordinate(x=13.63, y=10.32),
+            Coordinate(x=13.95, y=10.3),
+            Coordinate(x=14.2, y=10.08),
+            Coordinate(x=14.44, y=9.83),
+            Coordinate(x=14.5, y=9.51),
+            Coordinate(x=14.5, y=9.13),
+            Coordinate(x=14.5, y=8.79),
+            Coordinate(x=14.5, y=8.49),
+            Coordinate(x=14.5, y=8.16),
+            Coordinate(x=14.5, y=7.83),
+            Coordinate(x=14.51, y=7.51),
+            Coordinate(x=14.52, y=7.17),
+            Coordinate(x=14.61, y=6.85),
+            Coordinate(x=14.77, y=6.54),
+            Coordinate(x=15.06, y=6.34),
+            Coordinate(x=15.37, y=6.2),
+            Coordinate(x=15.72, y=6.15),
+            Coordinate(x=16.06, y=6.14),
+            Coordinate(x=16.4, y=6.14),
+            Coordinate(x=16.71, y=6.2),
+            Coordinate(x=17.03, y=6.31),
+            Coordinate(x=17.29, y=6.52),
+            Coordinate(x=17.46, y=6.77),
+            Coordinate(x=17.57, y=7.07),
+            Coordinate(x=17.6, y=7.36),
+            Coordinate(x=17.6, y=7.68),
+            Coordinate(x=17.59, y=7.9),
+            Coordinate(x=17.59, y=8.22),
+            Coordinate(x=17.59, y=8.54),
+            Coordinate(x=17.59, y=8.83),
+            Coordinate(x=17.59, y=9.13),
             Coordinate(x=17.57, y=9.41),
             Coordinate(x=17.55, y=9.72),
             Coordinate(x=17.52, y=10.02),
@@ -181,9 +280,9 @@ class ControlBase:
             Coordinate(x=16.31, y=0.71),
             Coordinate(x=16.65, y=0.72),
             Coordinate(x=16.99, y=0.71),
-            Coordinate(x=17.34, y=0.72)
+            Coordinate(x=17.34, y=0.72),
         ]
-        self.websocket_client.send_message(Coordinates(track_coordinates), "/app/track/coordinates/create")
+        self.dashboard_client.send_message(Coordinates(qualification_route), "/app/track/coordinates/create")
 
     def set_control_signal(self, value):
         control_signal = value.get("keys", [])

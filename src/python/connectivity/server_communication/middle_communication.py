@@ -54,9 +54,9 @@ class MiddleCommunicator:
             message = Sensor(sensor_name=key, value=value)
             self.__stomp_websocket_client.send_message(message, "/app/sensors/create")
             if key == "rotation":
-                self.__control_base.client.send_rotation(value)
+                self.__control_base.traffic_server_client.send_rotation(value)
             elif key == "measured speed":
-                self.__control_base.client.send_speed(value)
+                self.__control_base.traffic_server_client.send_speed(value)
 
     def __send_coordinates(self):
         pos_data = self.__control_base.machine.getPosition()
@@ -65,7 +65,7 @@ class MiddleCommunicator:
         self.__prev_pos_data = pos_data
         send_data = Coordinate(*pos_data)
         self.__stomp_websocket_client.send_message(send_data, "/app/coordinates/create")
-        self.__control_base.client.send_position(*pos_data)
+        self.__control_base.traffic_server_client.send_position(*pos_data)
 
     def __send_objects(self):
         objects = RoadObjects(self.__positioner.getRoadObjects())

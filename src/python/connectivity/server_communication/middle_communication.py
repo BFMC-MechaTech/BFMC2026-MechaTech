@@ -9,7 +9,7 @@ from localization.object_localization.ObjectsPositioning import ObjectsPositione
 
 
 class MiddleCommunicator:
-    POLLING_PER = 0.15
+    POLLING_PER = 0.12
 
     def __init__(self, websocket_client):
         self.__control_base = ControlBase()

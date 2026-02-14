@@ -18,8 +18,8 @@ class ObjectsPositioner:
     MAX_HEADING_DIFF = math.pi / 4
     NODE_SEARCH_FALLBACK_DIST = 0.25
     MARGIN_DXY_HUMBLE = 0.55
-    MARGIN_DXY_FINE = 0.32
-    MARGIN_DX_PARK_SPOT = 0.075
+    MARGIN_DXY_FINE = 0.25
+    MARGIN_DX_PARK_SPOT = 0.065
     ESTIMATION_ALLOWED_ZONE = 800
     PROPOSED_DEPTH = -25
 
@@ -70,7 +70,10 @@ class ObjectsPositioner:
                     self.__handleDynamicObject('Car', depth, center_x)
                 continue
             self.__handleStaticObject(name, depth, center_x)
+            if name == 'Parking' and center_x is not None:
+                self.__handleStaticObject(name, depth, abs(self.IMAGE_CENTER - center_x))
         self.__cleanupDynamicObjects(present_dynamic_objects)
+        self.__erasePhantomCars()
 
     def __updateSimulatedCar(self):
         car_id = self.__simulator.getCarId()
@@ -96,7 +99,7 @@ class ObjectsPositioner:
         if obj is None:
             self.__addObject(name, x, y, source)
             return
-        if obj.source == 'estimation' or source == 'depth':
+        if self.__parking_zone_active or obj.source == 'estimation' or source == 'depth':
             obj.heading = self.__defineObjectHeading(name, x, y)
             obj.source = source
             obj.x = x
@@ -143,7 +146,7 @@ class ObjectsPositioner:
             return (*self.__findObjectCoordinates(depth, side_shift, name == 'Car'), 'depth')
         if center_x is not None:
             in_right_zone = center_x > self.EST_ZONE_RIGHT
-            in_left_zone = name == 'Car' and (center_x < self.EST_ZONE_LEFT)
+            in_left_zone = name in ('Car', 'Parking') and (center_x < self.EST_ZONE_LEFT)
             if in_right_zone or in_left_zone:
                 side_shift = self.__findSideShift(center_x, self.PROPOSED_DEPTH)
                 return (*self.__findObjectCoordinates(self.PROPOSED_DEPTH, side_shift, name == 'Car'), 'estimation')
@@ -189,6 +192,13 @@ class ObjectsPositioner:
             if abs(x - level_x) <= self.MARGIN_DX_PARK_SPOT:
                 return True
         return False
+
+    def __erasePhantomCars(self):
+        if self.__control_base.first_parking_detect:
+            for obj_id, obj in list(self.__objects.items()):
+                if obj.name == 'Car':
+                    del self.__objects[obj_id]
+            self.__control_base.first_parking_detect = False
 
     def __addObject(self, name, x, y, source):
         obj_id = self.__next_id

@@ -12,7 +12,6 @@ class Turns(Enum):
     LEFT_TURN = 0
     RIGHT_TURN = 1
     FORWARD = 2
-    CROSSWALK = 3
 
 
 class Intersection:

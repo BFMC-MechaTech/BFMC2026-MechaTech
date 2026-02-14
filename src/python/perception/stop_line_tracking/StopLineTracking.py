@@ -7,7 +7,7 @@ from perception.stop_line_tracking.StopLineCluster import Cluster
 
 class StopLineDetector:
     SLICE_PER = 5
-    PEAK_WIDTH = [4, 12]
+    PEAK_WIDTH = [3, 12]
     PEAK_PROMINENCE = 65
     PEAK_PERIOD = 10
 

@@ -8,8 +8,8 @@ class ExitsTracker:
     PEAK_REL_HEIGHT = 0.5
     PEAK_PERIOD = 15
 
-    ARC_MIN_CONTIN = 85
-    USEFUL_TURN = 35
+    ARC_MIN_CONTIN = 125
+    USEFUL_TURN = 12
 
     def __init__(self, roi_shape, logger):
         self.__logger = logger

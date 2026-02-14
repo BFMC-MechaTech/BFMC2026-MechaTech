@@ -39,8 +39,8 @@ class ObjectDetectionProcessor:
     LUCY_BOUND_BIAS_DIST = FRAME_WIDTH * PASSIVE_LUCY_BOUND_BIAS
     EXCLUSION_DIST_Y = FRAME_HEIGHT * EXCLUSION_REL_POS_Y
     CUSTOM_CONF = {
-        'Lucy' : 0.58,
-        'Parking' : 0.68,
+        'Lucy' : 0.45,
+        'Parking' : 0.65,
         'Crosswalk' : 0.38,
         'Highway_entrance' : 0.52,
         'Highway_exit' : 0.42,

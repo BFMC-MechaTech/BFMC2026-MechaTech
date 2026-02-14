@@ -21,12 +21,10 @@ class Roundabout:
 
     INIT_ALN_DIST = 0.34
     ENTER_DIST = 0.35
-    EXIT_DIST = 0.42
-    EXIT_TRANS_DIST = 0.12
+    EXIT_DIST = 0.55
 
     ENTER_STEER = 80
-    EXIT_STEER = 85
-    BIAS_STEER = -75
+    BIAS_STEER = -95
     LEAN_STEER = -15
 
     def __init__(self):
@@ -74,13 +72,6 @@ class Roundabout:
             if curr_exit == exit.value:
                 return
 
-    def __executeExitingStage(self):
-        self.__control_base.logger.info('Exiting...')
-        last_steering = self.__follower.getLastSteering()
-        self.__transient.performTransient(last_steering, self.EXIT_STEER, trans_dist=self.EXIT_TRANS_DIST)
-        self.__fixedSteeringWait(self.EXIT_DIST, self.EXIT_STEER)
-        self.__control_base.logger.debug('Exiting stage finished')
-
     def __fixedSteeringWait(self, thres_dist, steering):
         detect_dist = self.__control_base.machine.getDistance()
         while True:
@@ -89,6 +80,19 @@ class Roundabout:
             passed_dist = self.__control_base.machine.getDistance() - detect_dist
             self.__control_base.augmentator.trigChevrons(passed_dist, steering)
             if passed_dist >= thres_dist:
+                return
+
+    def __executeExitingStage(self):
+        self.__control_base.logger.info('Exiting...')
+        detect_dist = self.__control_base.machine.getDistance()
+        while True:
+            self.__tickForStateChange()
+            self.__obstacler.tickForObstacle()
+            self.__follower.tickForLane('right', -self.BIAS_STEER, -self.LEAN_STEER, True)
+            passed_dist = self.__control_base.machine.getDistance() - detect_dist
+            self.__control_base.augmentator.trigChevrons(passed_dist, 1)
+            if passed_dist >= self.EXIT_DIST:
+                self.__control_base.logger.debug('Exiting stage finished')
                 return
 
     def __tickForStateChange(self):

@@ -48,6 +48,7 @@ class Operator:
         self.__control_base.nucleo.startReceiving()
         self.__control_base.machine.startStateMachine()
         self.__control_base.corrector.startCorrection()
+        self.__control_base.send_route_coordinates()
         if starting_point:
             self.__handleLightStart()
             self.__passChessboard()

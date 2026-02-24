@@ -16,6 +16,7 @@ class ObjectsPositioner:
     IMAGE_CENTER = 640
 
     MAX_HEADING_DIFF = math.pi / 4
+    RIGHT_SHIFT_BIAS = 0.25
     NODE_SEARCH_FALLBACK_DIST = 0.25
     MARGIN_DXY_HUMBLE = 0.55
     MARGIN_DXY_FINE = 0.25
@@ -228,20 +229,21 @@ class ObjectsPositioner:
         return round(math.degrees(self.__estimateFrontCarHeading(x, y)))
 
     def __estimateFrontCarHeading(self, x, y) -> float:
-        self.__updateCenterNode(x, y)
+        car_heading = self.__control_base.machine.getHeadingRad()
+        self.__updateCenterNode(x, y, car_heading)
         predecessors = list(self.__track_graph.predecessors(self.__front_car_node))
         successors = list(self.__track_graph.successors(self.__front_car_node))
 
-        best_pred_id = self.__resolveNeighbor(predecessors, False)
-        best_succ_id = self.__resolveNeighbor(successors, True)
+        best_pred_id = self.__resolveNeighbor(predecessors, car_heading, False)
+        best_succ_id = self.__resolveNeighbor(successors, car_heading, True)
         if best_pred_id is None or best_succ_id is None:
             return self.__control_base.machine.getHeadingRad()
 
         track_heading = PositionCorrector.findPointsHeading(self.__getNodeCoordinates(best_pred_id),
                                                             self.__getNodeCoordinates(best_succ_id))
-        return self.__checkInternalHeadingFallback(track_heading)
+        return self.__checkInternalHeadingFallback(track_heading, car_heading)
 
-    def __resolveNeighbor(self, candidates, is_successor) -> str:
+    def __resolveNeighbor(self, candidates, heading, is_successor) -> str:
         if not candidates:
             return None
         if len(candidates) == 1:
@@ -250,12 +252,11 @@ class ObjectsPositioner:
         target_id = str(center_id + 1 if is_successor else center_id - 1)
         if target_id in candidates:
             return target_id
-        return self.__estimateBestNeighbour(candidates, is_successor)
+        return self.__estimateBestNeighbour(candidates, is_successor, heading)
 
-    def __estimateBestNeighbour(self, candidates, is_successor) -> str:
+    def __estimateBestNeighbour(self, candidates, is_successor, current_heading) -> str:
         best_candidate = None
         min_diff = float('inf')
-        current_heading = self.__control_base.machine.getHeadingRad()
         center_coords = self.__getNodeCoordinates(self.__front_car_node)
         for cand in candidates:
             cand_coords = self.__getNodeCoordinates(cand)
@@ -269,21 +270,22 @@ class ObjectsPositioner:
                 best_candidate = cand
         return best_candidate
 
-    def __checkInternalHeadingFallback(self, estimated_heading) -> float:
-        internal_heading = self.__control_base.machine.getHeadingRad()
-        diff = PositionCorrector.findAngleDiff(estimated_heading, internal_heading)
+    def __checkInternalHeadingFallback(self, estimated_heading, car_heading) -> float:
+        diff = PositionCorrector.findAngleDiff(estimated_heading, car_heading)
         if diff > self.MAX_HEADING_DIFF:
-            return internal_heading
+            return car_heading
         return (estimated_heading + math.pi) % (2 * math.pi) - math.pi
 
     def __getNodeCoordinates(self, node) -> tuple:
         return float(self.__track_graph.nodes[node]['x']), float(self.__track_graph.nodes[node]['y'])
 
-    def __updateCenterNode(self, x, y):
+    def __updateCenterNode(self, x, y, heading):
+        shifted_x = x + self.RIGHT_SHIFT_BIAS * math.cos(heading)
+        shifted_y = y - self.RIGHT_SHIFT_BIAS * math.sin(heading)
 
         def dist(node_id):
             nx, ny = self.__getNodeCoordinates(node_id)
-            return math.hypot(x - nx, y - ny)
+            return math.hypot(shifted_x - nx, shifted_y - ny)
 
         if self.__front_car_node is not None and self.__front_car_node in self.__track_graph:
             candidates = {self.__front_car_node}

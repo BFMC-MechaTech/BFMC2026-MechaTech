@@ -8,10 +8,10 @@ from motion.Roundabout import Exits
 
 class Navigator:
 
-    STARTING_POINT = '6'
+    STARTING_POINT = '2'
     TEST_PATH = (
-        (Turns.RIGHT_TURN, 13),
-        (Turns.RIGHT_TURN, 15),
+        (Turns.RIGHT_TURN, 2),
+        (Turns.RIGHT_TURN, 10),
     )
 
     def __init__(self):

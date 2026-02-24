@@ -62,8 +62,8 @@ class PositionCorrector:
         self.__correction_enabled = False
         direction = self.__machine.getDirection()
         nodes = {
-            Directions.EAST: ('253', '274'),  # west, ('399', '461'),
-            Directions.WEST: ('3','25')       # east, ('421', '481')
+            Directions.WEST: ('253', '274'),  # west, ('399', '461'),
+            Directions.EAST: ('3','25')       # east, ('421', '481')
         }
         if direction in nodes:
             node_id = nodes[direction][0 if entering else 1]

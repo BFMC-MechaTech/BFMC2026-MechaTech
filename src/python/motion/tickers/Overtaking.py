@@ -10,14 +10,17 @@ class OvertakeHandler:
     DEFAULT_SPEED = 30
     UPD_PER = 0.025
 
+    SWITCH_MATCH_COUNT = 5
     SWITCH_STEER = 75
+    POST_SWITCH_LEAN = 15
+    POST_SWITCH_TRACKING_DIST = 0.1
     MIN_START_DIST = 37
     MAX_START_RISK = 4.5
     BACKWARD_SPEED = -5
 
     CATCH_CAR_MAX_DIST = 3
     THRES_DIST_TO_SIDE_CAR = 35
-    HYSTERESIS_TIME_CAPTURE = 0.85
+    HYSTERESIS_TIME_CAPTURE = 0.35
     HYSTERESIS_TIME_LOSE = 0.45
 
     def __init__(self, obstacler, start_safe_dist=None, finish_safe_dist=None):
@@ -55,7 +58,7 @@ class OvertakeHandler:
         if self.__control_base.object_detector.isFastMode():
             self.__control_base.object_detector.switchDetectionMode()
         self.__switchToAdjacentLane(speed)
-        self.__catchUpWithVehicle()
+        self.__catchUpWithVehicle(speed)
         self.__switchBackToOriginalLane(speed)
 
     def __switchToAdjacentLane(self, speed):
@@ -109,12 +112,13 @@ class OvertakeHandler:
             if risk < self.MAX_START_RISK:
                 break
 
-    def __catchUpWithVehicle(self):
+    def __catchUpWithVehicle(self, speed):
         self.__control_base.logger.info('Lane following')
+        highway = True if speed != self.DEFAULT_SPEED else False
         init_dist = self.__control_base.machine.getDistance()
         while True:
             self.__tickForStateChange()
-            self.__follower.tickForLane(adherence='right')
+            self.__follower.tickForLane(adherence='right', thick_lines=highway)
             passed_dist = self.__control_base.machine.getDistance() - init_dist
             right_dist = self.__control_base.nucleo.getReadings('right distance')
             self.__processCaptureConditions(right_dist)
@@ -151,8 +155,10 @@ class OvertakeHandler:
         self.__transient.performTransient(last_steering, final_steering, speed)
         self.__fixedSteeringObserve(steering, True if speed != self.DEFAULT_SPEED else False)
         self.__control_base.nucleo.setControlMode(ControlModes.LANE_PID)
+        self.__postSwitchTracking(steering, True if speed != self.DEFAULT_SPEED else False)
 
     def __fixedSteeringObserve(self, steering, highway):
+        match_count = 0
         while True:
             self.__tickForStateChange()
             lane_frame = self.__control_base.camera.generateLaneFrame()
@@ -160,11 +166,24 @@ class OvertakeHandler:
             self.__control_base.lane_tracker.computeRawSteering(lane_frame, thick_lines=highway)
             lines_properties = self.__control_base.lane_tracker.getLaneProperties()
             if steering < 0:
-                match = lines_properties[1] == 'Dashed'
+                raw_match = lines_properties[1] == 'Dashed'
             else:
-                match = lines_properties == ['Dashed', 'Continuous']
-            if match:
+                raw_match = lines_properties == ['Dashed', 'Continuous']
+            match_count = match_count + 1 if raw_match else 0
+            if match_count >= self.SWITCH_MATCH_COUNT:
                 self.__control_base.logger.debug('Matching lane found')
+                return
+
+    def __postSwitchTracking(self, steering, highway):
+        to_left_lane = True if steering < 0 else False
+        lean = self.POST_SWITCH_LEAN if to_left_lane else -self.POST_SWITCH_LEAN
+        adherence = 'right' if to_left_lane else 'left'
+        init_dist = self.__control_base.machine.getDistance()
+        while True:
+            self.__tickForStateChange()
+            self.__follower.tickForLane(adherence=adherence, lean=lean, thick_lines=highway)
+            passed_dist = self.__control_base.machine.getDistance() - init_dist
+            if passed_dist >= self.POST_SWITCH_TRACKING_DIST:
                 return
 
     def __tickForStateChange(self):

@@ -9,4 +9,5 @@ public class RoadObjectResource {
   float x;
   float y;
   float heading;
+  String trafficLightState;
 }

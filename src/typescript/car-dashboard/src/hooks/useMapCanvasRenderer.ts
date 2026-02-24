@@ -141,9 +141,14 @@ export function useMapCanvasRenderer({
         ctx.stroke();
       }
 
+      const toTrafficLightIconKey = (obj: RoadObject): string => {
+        if (obj.trafficLightState) return `light_${String(obj.trafficLightState)}`;
+        return obj.name;
+      };
+
       const last = coords[coords.length - 1] ?? { x: 0, y: 0 };
       for (const roadObject of roadObjects) {
-        const img = roadObjectImagesRef.current.get(roadObject.name);
+        const img = roadObjectImagesRef.current.get(toTrafficLightIconKey(roadObject));
         if (!img || !img.complete) continue;
 
         const { x, y } = adjustPointToCanvas(

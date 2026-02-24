@@ -22,7 +22,7 @@ import {
   METER_TO_PIXELS,
   TRACK_POINTS_BETWEEN_WAYPOINTS,
 } from "@/constant/MapConstants";
-import { getCatmullRomCurvePoints, getDistanceBetweenPoints } from "@/utils/map/mapMath.utils";
+import { getCatmullRomCurvePoints, getDistanceBetweenPoints, norm } from "@/utils/map/mapMath.utils";
 
 interface MapContextType {
   triggerUpdate: boolean;
@@ -125,13 +125,15 @@ export const MapProvider: FC<{ children: ReactNode }> = ({ children }) => {
       return normalized;
     });
 
-    const toTrafficLightIconKey = (obj: RoadObject): string => {
-      if (obj.name !== "traffic_light") return obj.name;
-      return `traffic_light_${String(obj.trafficLightState).toLowerCase()}`;
+    const toTrafficLightIconKey = (obj: RoadObject): string | null => {
+      if (obj.trafficLightState) return `light_${String(obj.trafficLightState)}`;
+      if (obj.name !== "light") return obj.name;
+      return null;
     };
 
     for (const obj of normalized) {
       const iconKey = toTrafficLightIconKey(obj);
+      if (!iconKey) continue
       if (!roadObjectImagesRef.current.has(iconKey)) {
         const img = new Image();
         img.onload = () => {

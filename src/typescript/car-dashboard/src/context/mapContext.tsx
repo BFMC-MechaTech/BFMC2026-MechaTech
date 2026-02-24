@@ -22,7 +22,7 @@ import {
   METER_TO_PIXELS,
   TRACK_POINTS_BETWEEN_WAYPOINTS,
 } from "@/constant/MapConstants";
-import { getDistanceBetweenPoints } from "@/utils/map/mapMath.utils";
+import { getCatmullRomCurvePoints, getDistanceBetweenPoints } from "@/utils/map/mapMath.utils";
 
 interface MapContextType {
   triggerUpdate: boolean;
@@ -104,26 +104,9 @@ export const MapProvider: FC<{ children: ReactNode }> = ({ children }) => {
       y: (y / METER_TO_PIXELS) * MAP_SCALE,
     }));
 
-    // interpolation of track coordinates to ensure smooth tracking
-    const densify = (points: Coordinate[], pointsBetween: number): Coordinate[] => {
-      const out: Coordinate[] = [];
-      for (let i = 0; i < points.length - 1; i++) {
-        const a = points[i];
-        const b = points[i + 1];
-        out.push(a);
-        for (let j = 1; j <= pointsBetween; j++) {
-          const t = j / (pointsBetween + 1);
-          out.push({
-            x: a.x + (b.x - a.x) * t,
-            y: a.y + (b.y - a.y) * t,
-          });
-        }
-      }
-      out.push(points[points.length - 1]);
-      return out;
-    };
-
-    setTrackCoordinates(densify(normalized, TRACK_POINTS_BETWEEN_WAYPOINTS));
+    const smoothTrack = getCatmullRomCurvePoints(normalized, normalized.length * TRACK_POINTS_BETWEEN_WAYPOINTS);
+  
+    setTrackCoordinates(smoothTrack);
   });
 
   useSubscribeToTopic("/topic/road-objects", (message) => {

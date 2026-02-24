@@ -69,9 +69,11 @@ function catmullRomPoint(p0: Coordinate, p1: Coordinate, p2: Coordinate, p3: Coo
 
 export function getCatmullRomCurvePoints(
   points: Coordinate[],
-  samplesPerSegment: number
+  totalSamples: number
 ): Coordinate[] {
   if (points.length < 2) return [];
+
+  const samplesPerSegment = totalSamples / (points.length - 1);
 
   const pts: Coordinate[] = [
     points[0],

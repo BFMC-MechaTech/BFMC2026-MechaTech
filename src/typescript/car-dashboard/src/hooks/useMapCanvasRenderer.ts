@@ -8,7 +8,6 @@ import { TRACK_WAYPOINT_REACHED_RADIUS } from "@/constant/MapConstants";
 import {
   adjustPointToCanvas,
   getBezierCurvePointsDeCasteljau,
-  getCatmullRomCurvePoints,
   getDistanceBetweenPoints,
 } from "@/utils/map/mapMath.utils";
 
@@ -17,19 +16,30 @@ function getLatestReachedWaypoint(
   trackCoordinates: Coordinate[],
   currentIndex: number
 ): number {
-  let idx = Math.min(currentIndex, trackCoordinates.length - 1);
-  while (
-    idx < trackCoordinates.length - 1 &&
-    getDistanceBetweenPoints(
+  if (trackCoordinates.length === 0) return 0;
+
+  let closestIndex = currentIndex;
+  let minDistance = Infinity;
+
+  for (let index = currentIndex; index < trackCoordinates.length; index++) {
+    const distance = getDistanceBetweenPoints(
       carCoordinate.x,
       carCoordinate.y,
-      trackCoordinates[idx].x,
-      trackCoordinates[idx].y
-    ) <= TRACK_WAYPOINT_REACHED_RADIUS
-  ) {
-    idx += 1;
+      trackCoordinates[index].x,
+      trackCoordinates[index].y
+    );
+
+    if (distance < minDistance) {
+      minDistance = distance;
+      closestIndex = index;
+    }
+
+    if (distance > minDistance + TRACK_WAYPOINT_REACHED_RADIUS) {
+      break;
+    }
   }
-  return idx;
+
+  return Math.min(closestIndex, trackCoordinates.length - 1);
 }
 
 type Params = {
@@ -105,9 +115,8 @@ export function useMapCanvasRenderer({
         const canvasPoints = remaining.map(({ x, y }: Coordinate) =>
           adjustPointToCanvas({ x, y }, anchor, canvas.width, canvas.height)
         );
-        const smoothTrack = getCatmullRomCurvePoints(canvasPoints, 10);
         ctx.beginPath();
-        smoothTrack.forEach(({ x, y }, i) => {
+        canvasPoints.forEach(({ x, y }: Coordinate, i: number) => {
           if (i === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         });

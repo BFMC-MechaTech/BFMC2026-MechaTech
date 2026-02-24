@@ -4,14 +4,11 @@ import { useEffect, useRef, type MutableRefObject } from "react";
 import { Coordinate } from "@/model/Coordinate";
 import { RoadObject } from "@/model/RoadObject";
 import { ROAD_OBJECT_ICON_SPECS } from "@/constant/RoadObjectIconConstants";
+import { TRACK_WAYPOINT_REACHED_RADIUS } from "@/constant/MapConstants";
 import {
   adjustPointToCanvas,
   getBezierCurvePointsDeCasteljau,
-  getCatmullRomCurvePoints,
   getDistanceBetweenPoints,
-  isWithinRadius,
-  getLimitedValue,
-  norm,
 } from "@/utils/map/mapMath.utils";
 
 function getLatestReachedWaypoint(
@@ -19,60 +16,30 @@ function getLatestReachedWaypoint(
   trackCoordinates: Coordinate[],
   currentIndex: number
 ): number {
-  let idx = Math.min(currentIndex, trackCoordinates.length - 1);
-  while (idx < trackCoordinates.length - 1) {
-    const cur = trackCoordinates[idx];
-    const next = trackCoordinates[idx + 1];
-    const distance = getLimitedValue(
-      getDistanceBetweenPoints(cur.x, cur.y, next.x, next.y) * 0.5,
-      0.05,
-      0.5
+  if (trackCoordinates.length === 0) return 0;
+
+  let closestIndex = currentIndex;
+  let minDistance = Infinity;
+
+  for (let index = currentIndex; index < trackCoordinates.length; index++) {
+    const distance = getDistanceBetweenPoints(
+      carCoordinate.x,
+      carCoordinate.y,
+      trackCoordinates[index].x,
+      trackCoordinates[index].y
     );
-    if (isWithinRadius(carCoordinate, cur, distance)) {
-      idx += 1;
-      continue;
+
+    if (distance < minDistance) {
+      minDistance = distance;
+      closestIndex = index;
     }
-    break;
+
+    if (distance > minDistance + TRACK_WAYPOINT_REACHED_RADIUS) {
+      break;
+    }
   }
-  return idx;
-}
 
-function getCarToTargetConnectorCurvePoints(
-  canvasWidth: number,
-  canvasHeight: number,
-  carWorld: Coordinate | undefined,
-  prevCarWorld: Coordinate | undefined,
-  targetWorld: Coordinate,
-  anchorWorld: Coordinate
-): Coordinate[] {
-  const start = { x: canvasWidth / 2, y: canvasHeight / 2 };
-  const end = adjustPointToCanvas(
-    { x: targetWorld.x, y: targetWorld.y },
-    anchorWorld,
-    canvasWidth,
-    canvasHeight
-  );
-
-  let headingWorld: Coordinate | null = null;
-  if (carWorld && prevCarWorld) {
-    const dx = carWorld.x - prevCarWorld.x;
-    const dy = carWorld.y - prevCarWorld.y;
-    if (Math.hypot(dx, dy) > 1e-6) headingWorld = { x: dx, y: dy };
-  }
-  if (!headingWorld && carWorld) {
-    headingWorld = { x: targetWorld.x - carWorld.x, y: targetWorld.y - carWorld.y };
-  }
-  const headingCanvas = headingWorld ? norm({ x: headingWorld.x, y: -headingWorld.y }) : { x: 1, y: 0 };
-
-  const toEnd = norm({ x: end.x - start.x, y: end.y - start.y });
-  const distanceBetweenStartEnd = getDistanceBetweenPoints(start.x, start.y, end.x, end.y);
-  const k = getLimitedValue(distanceBetweenStartEnd * 0.35, 30, 220);
-
-  const c1 = { x: start.x + headingCanvas.x * k, y: start.y + headingCanvas.y * k };
-  const c2 = { x: end.x - toEnd.x * k, y: end.y - toEnd.y * k };
-
-  const steps = Math.round(getLimitedValue(distanceBetweenStartEnd * 0.6, 40, 180));
-  return getBezierCurvePointsDeCasteljau([start, c1, c2, end], steps);
+  return Math.min(closestIndex, trackCoordinates.length - 1);
 }
 
 type Params = {
@@ -139,38 +106,17 @@ export function useMapCanvasRenderer({
         if (carCoordinate) trackIndexRef.current = getLatestReachedWaypoint(carCoordinate, trackCoords, trackIndexRef.current);
 
         const idx = Math.min(trackIndexRef.current, trackCoords.length - 1);
-        const target = trackCoords[idx];
-        const prevCar = coords.length >= 2 ? coords[coords.length - 2] : undefined;
         const anchor = carCoordinate ?? { x: 0, y: 0 };
-
-        const connectorPoints = getCarToTargetConnectorCurvePoints(
-          canvas.width,
-          canvas.height,
-          carCoordinate,
-          prevCar,
-          target,
-          anchor
-        );
 
         ctx.strokeStyle = "#00ff00";
         ctx.lineWidth = 4;
-
-        if (connectorPoints.length >= 2) {
-          ctx.beginPath();
-          connectorPoints.forEach(({ x, y }, i) => {
-            if (i === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-          });
-          ctx.stroke();
-        }
 
         const remaining = trackCoords.slice(idx);
         const canvasPoints = remaining.map(({ x, y }: Coordinate) =>
           adjustPointToCanvas({ x, y }, anchor, canvas.width, canvas.height)
         );
-        const smoothTrack = getCatmullRomCurvePoints(canvasPoints, 10);
         ctx.beginPath();
-        smoothTrack.forEach(({ x, y }, i) => {
+        canvasPoints.forEach(({ x, y }: Coordinate, i: number) => {
           if (i === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         });
@@ -197,7 +143,6 @@ export function useMapCanvasRenderer({
 
       const last = coords[coords.length - 1] ?? { x: 0, y: 0 };
       for (const roadObject of roadObjects) {
-        console.log(roadObjects);
         const img = roadObjectImagesRef.current.get(roadObject.name);
         if (!img || !img.complete) continue;
 

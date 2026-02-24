@@ -20,8 +20,9 @@ import {
   COORDINATE_APPEND_DISTANCE_THRESHOLD,
   MAP_SCALE,
   METER_TO_PIXELS,
+  TRACK_POINTS_BETWEEN_WAYPOINTS,
 } from "@/constant/MapConstants";
-import { getDistanceBetweenPoints } from "@/utils/map/mapMath.utils";
+import { getCatmullRomCurvePoints, getDistanceBetweenPoints } from "@/utils/map/mapMath.utils";
 
 interface MapContextType {
   triggerUpdate: boolean;
@@ -102,7 +103,10 @@ export const MapProvider: FC<{ children: ReactNode }> = ({ children }) => {
       x: (x / METER_TO_PIXELS) * MAP_SCALE,
       y: (y / METER_TO_PIXELS) * MAP_SCALE,
     }));
-    setTrackCoordinates(normalized);
+
+    const smoothTrack = getCatmullRomCurvePoints(normalized, normalized.length * TRACK_POINTS_BETWEEN_WAYPOINTS);
+  
+    setTrackCoordinates(smoothTrack);
   });
 
   useSubscribeToTopic("/topic/road-objects", (message) => {

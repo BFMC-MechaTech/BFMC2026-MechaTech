@@ -16,7 +16,7 @@ const Timer: React.FC = () => {
   };
 
   return (
-    <div className={`relative text-2xl text-white ${orbitron.className}`} style={{ minWidth: "4.5ch" }}>
+    <div className={`relative text-4xl text-white ${orbitron.className}`} style={{ minWidth: "4.5ch" }}>
       <span>{formatTime(elapsed)}</span>
     </div>
   );

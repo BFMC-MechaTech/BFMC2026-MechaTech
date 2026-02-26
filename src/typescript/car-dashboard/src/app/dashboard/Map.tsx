@@ -32,7 +32,7 @@ const MapDisplay: FC<MapProps> = ({ sensorsData }: MapProps) => {
   });
 
   return (
-    <div className="flex items-center justify-center aspect-square h-full">
+    <div className="flex items-center justify-center h-full w-full">
       <div className="relative w-full h-full overflow-hidden bg-black">
         <canvas
           ref={canvasRef}

@@ -20,11 +20,11 @@ const CollapsibleButton: React.FC<CollapsibleButtonProps> = ({ mainButtonTitle, 
     };
 
     return (
-        <div className="relative flex items-center justify-end w-1/4 z-50 pr-[15px]">
+        <div className="relative flex items-center justify-center w-[130px] z-50">
             <button
                 onMouseEnter={handleMouseEnter}  // Trigger on hover
                 onMouseLeave={handleMouseLeave}  // Close on mouse leave
-                className="w-40 h-10 bg-[#F5DEB3] border-2 border-black rounded-2xl text-black font-bold hover:text-blue-500 text-lg"
+                className="w-[130px] h-[50px] bg-[#F5DEB3] border-2 border-black rounded-3xl text-black font-bold hover:text-blue-500 text-lg"
             >
                 {mainButtonTitle}
             </button>
@@ -34,14 +34,14 @@ const CollapsibleButton: React.FC<CollapsibleButtonProps> = ({ mainButtonTitle, 
                 animate={{ height: isOpen ? "auto" : 0, opacity: isOpen ? 1 : 0 }}
                 exit={{ height: 0, opacity: 0 }}
                 transition={{ duration: 0.3, ease: "easeInOut" }}
-                className="absolute right-[-65px] top-[-10px] -translate-x-1/2 mt-2 w-40 bg-[#F5DEB3] border-2 border-black rounded-2xl overflow-hidden shadow-lg"
+                className="absolute left-[-0px] top-0 w-[130px] h-[50px] bg-[#F5DEB3] border-2 border-black rounded-3xl overflow-hidden shadow-lg"
             >
                 <div className="flex flex-col items-center text-black font-bold text-lg"
                     onMouseEnter={handleMouseEnter}
                     onMouseLeave={handleMouseLeave}
                 >
                     <button
-                        className="w-20 h-10 bg-[#F5DEB3] rounded-2xl hover:text-blue-500 text-lg"
+                        className="w-[130px] h-[50px] bg-[#F5DEB3] rounded-3xl hover:text-blue-500 text-lg"
                     >
                         {mainButtonTitle}
                     </button>

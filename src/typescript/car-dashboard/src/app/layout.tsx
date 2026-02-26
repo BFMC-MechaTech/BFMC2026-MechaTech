@@ -1,7 +1,6 @@
 import { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { StompClientProvider } from "@/context/stompClientContext";
-import Header from "@/components/nav/Header";
 import './globals.css'
 import { MapProvider } from "@/context/mapContext";
 import { TimerProvider } from "@/context/timerContext";
@@ -22,21 +21,23 @@ export default function RootLayout({
   return (
     <html lang="en" className="h-full">
       <body
-        className={`${inter.className} h-screen overflow-hidden bg-cover bg-center`}
-        style={{ backgroundImage: "url('/background.png')" }}
+        className={`${inter.className} bg-no-repeat bg-center bg-[length:auto_100%] w-full h-full flex items-center justify-center`}
+        style={{
+          backgroundImage: "url('/background.png')",
+          backgroundColor: "#0d316b",
+        }}
       >
-        <StompClientProvider>
-          <MapProvider>
-            <TimerProvider>
-              <Header />
-              <div className="container min-h-screen  justify-center">
-                <main role="main" className="h-full">
+        <div className="aspect-[16/9] h-full w-auto max-w-full max-h-full">
+          <div className="w-full h-full">
+            <StompClientProvider>
+              <MapProvider>
+                <TimerProvider>
                   {children}
-                </main>
-              </div>
-            </TimerProvider>
-          </MapProvider>
-        </StompClientProvider>
+                </TimerProvider>
+              </MapProvider>
+            </StompClientProvider>
+          </div>
+        </div>
       </body>
     </html>
   );

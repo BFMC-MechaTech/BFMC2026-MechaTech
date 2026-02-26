@@ -42,9 +42,9 @@ const ButtonsDisplay: React.FC<ButtonsDisplayProps> = ({ className }: ButtonsDis
     <div className={className}>
       <ButtonControl enabled={mode === "PAUSED"} />
       {mode === "IDLE" && (
-        <div className="relative w-[100px] h-[100px] flex items-center justify-center m-2">
+        <div className="relative w-[130px] h-[50px] flex items-center justify-center m-2">
           <CurcularButton
-            animationClassName="w-[100px] h-[100px]"
+            animationClassName="w-[130px] h-[50px]"
             buttonClassName="bg-[#73A292]"
             onClick={() => {
               handleButtonClick("START");
@@ -57,9 +57,9 @@ const ButtonsDisplay: React.FC<ButtonsDisplayProps> = ({ className }: ButtonsDis
         </div>
       )}
       {mode === "PAUSED" && (
-        <div className="relative w-[100px] h-[100px] flex items-center justify-center m-2">
+        <div className="relative w-[130px] h-[50px] flex items-center justify-center m-2">
           <CurcularButton
-            animationClassName="w-[100px] h-[100px]"
+            animationClassName="w-[130px] h-[50px]"
             buttonClassName="bg-[#73A292]"
             onClick={() => {
               handleButtonClick("START");
@@ -70,9 +70,9 @@ const ButtonsDisplay: React.FC<ButtonsDisplayProps> = ({ className }: ButtonsDis
         </div>
       )}
       {mode === "RUNNING" && (
-        <div className="relative w-[100px] h-[100px] flex items-center justify-center m-2">
+        <div className="relative w-[130px] h-[50px] flex items-center justify-center m-2">
           <CurcularButton
-            animationClassName="w-[100px] h-[100px]"
+            animationClassName="w-[130px] h-[50px]"
             buttonClassName="bg-[#D32F2F]"
             onClick={() => {
               handleButtonClick("PAUSE");
@@ -83,9 +83,9 @@ const ButtonsDisplay: React.FC<ButtonsDisplayProps> = ({ className }: ButtonsDis
         </div>
       )}
       {showPostStartStop && (
-        <div className="relative w-[100px] h-[100px] flex items-center justify-center m-2">
+        <div className="relative w-[130px] h-[50px] flex items-center justify-center m-2">
           <CurcularButton
-            animationClassName="w-[100px] h-[100px]"
+            animationClassName="w-[130px] h-[50px]"
             buttonClassName="bg-[#D32F2F]"
             onClick={() => {
               handleButtonClick("STOP");

@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import ButtonsDisplay from "@/components/nav/Buttons";
 import Link from "next/link";
-import CollapsibleButton from "../CollapsibleButton";
+import CollapsibleButton from "../CollapsibleButtonLogs";
 import DownloadButton from "../DownloadButton";
 import Timer from "./Timer";
 import { useScreenRecorder } from "@/hooks/useScreenRecorder";

@@ -4,6 +4,7 @@ import { StompClientProvider } from "@/context/stompClientContext";
 import './globals.css'
 import { MapProvider } from "@/context/mapContext";
 import { TimerProvider } from "@/context/timerContext";
+import { ButtonsDisplayProvider } from "@/context/buttonsDisplayContext";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -32,7 +33,9 @@ export default function RootLayout({
             <StompClientProvider>
               <MapProvider>
                 <TimerProvider>
-                  {children}
+                  <ButtonsDisplayProvider>
+                    {children}
+                  </ButtonsDisplayProvider>
                 </TimerProvider>
               </MapProvider>
             </StompClientProvider>

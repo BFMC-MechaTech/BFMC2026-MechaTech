@@ -62,7 +62,7 @@ const Dashboard: React.FC = () => {
 
         {/* Left container */}
         <div className="w-[65%] flex flex-col gap-4">
-          <Header/>
+          <Header batteryLevel={sensorData.get(SENSORS.BATTERY_LEVEL.NAME) ?? "0"} />
 
           <div className="flex flex-1 justify-center items-center flex-col mx-16">
             <div className="p-[30px] bg-[#036c92] rounded-[35px] w-full flex z-0">

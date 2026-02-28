@@ -4,7 +4,11 @@ import Link from "next/link";
 import Timer from "./Timer";
 import { orbitron } from "@/fonts";
 
-function Header() {
+type HeaderProps = {
+  batteryLevel: string;
+};
+
+function Header({ batteryLevel }: HeaderProps) {
   return (
     <header className="w-full">
       <nav className="container flex items-center justify-between py-2 px-8">
@@ -20,7 +24,9 @@ function Header() {
           </div>
 
           <div className={`w-full flex items-center justify-end gap-2 ${orbitron.className}`}>
-            <span className="text-white font-bold text-2xl">100</span>
+            <span className="text-white font-bold text-2xl">
+              {batteryLevel}
+            </span>
             <img
               src="/battery-level.png"
               alt="Icon"

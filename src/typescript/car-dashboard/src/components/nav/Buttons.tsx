@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
-import CurcularButton from "@/components/CurcularButton";
+import React from "react";
 import { useMapContext } from "@/context/mapContext";
 import { useStompClientContext } from "@/context/stompClientContext";
 import { useTimer } from "@/context/timerContext";
+import { useButtonsDisplayContext } from "@/context/buttonsDisplayContext";
 import ButtonControl from "./ButtonControl";
+import PillActionButton from "./PillActionButton";
 
 interface ButtonsDisplayProps {
   className?: string;
@@ -13,8 +14,7 @@ interface ButtonsDisplayProps {
 
 const ButtonsDisplay: React.FC<ButtonsDisplayProps> = ({ className }: ButtonsDisplayProps) => {
   const stompClient = useStompClientContext()?.stompClient;
-  const [mode, setMode] = useState<"IDLE" | "RUNNING" | "PAUSED">("IDLE");
-  const [showPostStartStop, setShowPostStartStop] = useState<boolean>(false);
+  const { mode, setMode, showPostStartStop, setShowPostStartStop } = useButtonsDisplayContext();
   const { updateCanvas } = useMapContext();
   const { start, pause, resume, stop } = useTimer();
 
@@ -42,10 +42,9 @@ const ButtonsDisplay: React.FC<ButtonsDisplayProps> = ({ className }: ButtonsDis
     <div className={className}>
       <ButtonControl enabled={mode === "PAUSED"} />
       {mode === "IDLE" && (
-        <div className="relative w-[100px] h-[100px] flex items-center justify-center m-2">
-          <CurcularButton
-            animationClassName="w-[100px] h-[100px]"
-            buttonClassName="bg-[#73A292]"
+        <div className="relative w-[130px] h-[50px] flex items-center justify-center m-2">
+          <PillActionButton
+            fillClassName="bg-[#73A292]"
             onClick={() => {
               handleButtonClick("START");
               updateCanvas(true);
@@ -57,10 +56,9 @@ const ButtonsDisplay: React.FC<ButtonsDisplayProps> = ({ className }: ButtonsDis
         </div>
       )}
       {mode === "PAUSED" && (
-        <div className="relative w-[100px] h-[100px] flex items-center justify-center m-2">
-          <CurcularButton
-            animationClassName="w-[100px] h-[100px]"
-            buttonClassName="bg-[#73A292]"
+        <div className="relative w-[130px] h-[50px] flex items-center justify-center m-2">
+          <PillActionButton
+            fillClassName="bg-[#73A292]"
             onClick={() => {
               handleButtonClick("START");
               resume();
@@ -70,10 +68,9 @@ const ButtonsDisplay: React.FC<ButtonsDisplayProps> = ({ className }: ButtonsDis
         </div>
       )}
       {mode === "RUNNING" && (
-        <div className="relative w-[100px] h-[100px] flex items-center justify-center m-2">
-          <CurcularButton
-            animationClassName="w-[100px] h-[100px]"
-            buttonClassName="bg-[#D32F2F]"
+        <div className="relative w-[130px] h-[50px] flex items-center justify-center m-2">
+          <PillActionButton
+            fillClassName="bg-[#D25B5B]"
             onClick={() => {
               handleButtonClick("PAUSE");
               pause();
@@ -83,10 +80,9 @@ const ButtonsDisplay: React.FC<ButtonsDisplayProps> = ({ className }: ButtonsDis
         </div>
       )}
       {showPostStartStop && (
-        <div className="relative w-[100px] h-[100px] flex items-center justify-center m-2">
-          <CurcularButton
-            animationClassName="w-[100px] h-[100px]"
-            buttonClassName="bg-[#D32F2F]"
+        <div className="relative w-[130px] h-[50px] flex items-center justify-center m-2">
+          <PillActionButton
+            fillClassName="bg-[#D25B5B]"
             onClick={() => {
               handleButtonClick("STOP");
               setShowPostStartStop(false);

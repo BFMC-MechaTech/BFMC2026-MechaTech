@@ -1,9 +1,7 @@
 "use client";
 import { useTimer } from "@/context/timerContext";
-import { Orbitron } from "next/font/google";
+import { orbitron } from "@/fonts";
 import React from "react";
-
-const orbitron = Orbitron({ subsets: ["latin"], weight: "500" });
 
 const Timer: React.FC = () => {
   const { elapsed } = useTimer();
@@ -16,7 +14,7 @@ const Timer: React.FC = () => {
   };
 
   return (
-    <div className={`relative text-2xl text-white ${orbitron.className}`} style={{ minWidth: "4.5ch" }}>
+    <div className={`relative text-4xl text-white ${orbitron.className}`} style={{ minWidth: "4.5ch" }}>
       <span>{formatTime(elapsed)}</span>
     </div>
   );

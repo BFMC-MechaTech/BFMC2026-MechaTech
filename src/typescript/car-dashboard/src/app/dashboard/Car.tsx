@@ -16,7 +16,7 @@ const CarDisplay: React.FC<CarDisplayProps> = ({ sensorsData }) => {
 
   return (
     <div className="relative flex items-center justify-center w-full aspect-[1/2] rotate-[270deg]">
-      <div className="absolute w-[160px] h-[320px] top-[40px]">
+      <div className="absolute w-[160px] h-[320px]">
         <svg className="absolute w-0 h-0">
           <defs>
             <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="0%">

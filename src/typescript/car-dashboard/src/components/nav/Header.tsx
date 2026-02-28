@@ -1,90 +1,39 @@
 "use client";
 
-import { usePathname } from "next/navigation";
-import ButtonsDisplay from "@/components/nav/Buttons";
 import Link from "next/link";
-import CollapsibleButton from "../CollapsibleButton";
-import DownloadButton from "../DownloadButton";
 import Timer from "./Timer";
-import { useScreenRecorder } from "@/hooks/useScreenRecorder";
+import { orbitron } from "@/fonts";
 
-function Header() {
-  const pathname = usePathname();
-  const currentPage = pathname.split("/")[1]
-  const screenRecorder = useScreenRecorder();
-  const isRecordingOrStopping =
-    screenRecorder.state === "recording" || screenRecorder.state === "stopping";
+type HeaderProps = {
+  batteryLevel: string;
+};
 
-  const handleStartRecording = async () => {
-    try {
-      await screenRecorder.start();
-    } catch (e) {
-      console.error("Failed to start screen recording:", e);
-    }
-  };
-
-  const handleDownloadRecording = async () => {
-    try {
-      const blob = await screenRecorder.stop();
-      if (!blob) return;
-      screenRecorder.download(blob);
-    } catch (e) {
-      console.error("Failed to stop/download screen recording:", e);
-    }
-  };
-
+function Header({ batteryLevel }: HeaderProps) {
   return (
-    <header className={`w-full`}>
-      <nav className="container flex items-center justify-between py-2 px-4">
-        <div className="flex items-center justify-start w-1/3 gap-12">
-          <ButtonsDisplay className="relative w-[200px] h-[100px] flex items-center justify-center" />
-          <Timer/>
-          {currentPage === "logs" ?
-            <DownloadButton/> :
-            ""
-          }
-        </div>
-
-        <div className="absolute left-[56.5%] transform -translate-x-1/2">
+    <header className="w-full">
+      <nav className="container flex items-center justify-between py-2 px-8">
+        <div className="flex justify-start h-full">
           <Link href="/">
-            <img src="/logo.png" alt="Logo" className="w-[80%]" />
+            <img src="/logo.png" alt="Logo" />
           </Link>
         </div>
 
-        <CollapsibleButton
-          mainButtonTitle="PAGES"
-          menuContent={
-            <>
-              <div className="w-full border-t-2 border-black border-dashed"></div>
-              <Link href="/" className="py-2 w-full text-center hover:text-blue-500 text-lg">
-                DASHBOARD
-              </Link>
-              <div className="w-full border-t-2 border-black border-dashed"></div>
-              <Link href="/logs" className="py-2 w-full text-center hover:text-blue-500 text-lg">
-                LOGS
-              </Link>
-              <div className="w-full border-t-2 border-black border-dashed"></div>
-              <button
-                type="button"
-                className="py-2 w-full text-center hover:text-blue-500 text-lg disabled:opacity-60 disabled:cursor-not-allowed"
-                onClick={isRecordingOrStopping ? handleDownloadRecording : handleStartRecording}
-                disabled={screenRecorder.state === "stopping"}
-                title={
-                  screenRecorder.error ??
-                  (isRecordingOrStopping
-                    ? "Stop recording and download .webm"
-                    : "Start screen recording")
-                }
-              >
-                {screenRecorder.state === "stopping"
-                  ? "STOPPING..."
-                  : isRecordingOrStopping
-                    ? "DOWNLOAD RECORDING"
-                    : "START RECORDING"}
-              </button>
-            </>
-          }
-        />
+        <div className="flex flex-col items-center gap-2">
+          <div className="w-full flex justify-center">
+            <Timer />
+          </div>
+
+          <div className={`w-full flex items-center justify-end gap-2 ${orbitron.className}`}>
+            <span className="text-white font-bold text-2xl">
+              {batteryLevel}
+            </span>
+            <img
+              src="/battery-level.png"
+              alt="Icon"
+              className="h-12 w-auto object-contain"
+            />
+          </div>
+        </div>
       </nav>
     </header>
   );

@@ -19,7 +19,7 @@ const MapDisplay: FC<MapProps> = ({ sensorsData }: MapProps) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const canvasCenter = useCenterCanvasResizeAlignment(canvasRef);
-  const imageSize = useImageSize("/track1.png");
+  const imageSize = useImageSize("/track.png");
   const backgroundShift = useTrackBackgroundShift(coordinates, imageSize, canvasCenter, MAP_SCALE);
 
   useMapCanvasRenderer({
@@ -32,13 +32,13 @@ const MapDisplay: FC<MapProps> = ({ sensorsData }: MapProps) => {
   });
 
   return (
-    <div className="flex items-center justify-center aspect-square h-full">
+    <div className="flex items-center justify-center h-full w-full">
       <div className="relative w-full h-full overflow-hidden bg-black">
         <canvas
           ref={canvasRef}
           className="pointer-events-none w-full h-full bg-no-repeat"
           style={{
-            backgroundImage: "url('/track1.png')",
+            backgroundImage: "url('/track.png')",
             backgroundPosition: `${backgroundShift.x}px ${backgroundShift.y}px`,
             backgroundSize: `${imageSize.width * MAP_SCALE}px ${imageSize.height * MAP_SCALE}px`,
           }}

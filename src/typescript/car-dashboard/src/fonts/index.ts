@@ -6,3 +6,10 @@ export const orbitron = localFont({
   style: "normal",
   display: "swap",
 });
+
+export const inter = localFont({
+  src: "./Inter-Regular.woff2",
+  weight: "500",
+  style: "normal",
+  display: "swap",
+});

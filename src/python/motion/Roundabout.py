@@ -19,13 +19,13 @@ class Roundabout:
     UPD_PER = 0.025
     CITY_SPEED = 25
 
-    INIT_ALN_DIST = 0.34
+    INIT_ALN_DIST = 0.32
     ENTER_DIST = 0.35
     EXIT_DIST = 0.55
 
     ENTER_STEER = 80
-    BIAS_STEER = -95
-    LEAN_STEER = -15
+    BIAS_STEER = -97
+    LEAN_STEER = -25
 
     def __init__(self):
         self.__control_base = ControlBase()
@@ -70,6 +70,7 @@ class Roundabout:
             self.__follower.tickForLane('left', self.BIAS_STEER, self.LEAN_STEER, True)
             curr_exit = self.__control_base.exits_tracker.getExitsCount()
             if curr_exit == exit.value:
+                self.__control_base.exits_tracker.reset()
                 return
 
     def __fixedSteeringWait(self, thres_dist, steering):

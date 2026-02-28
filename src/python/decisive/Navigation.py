@@ -10,7 +10,7 @@ class Navigator:
 
     STARTING_POINT = '0'
     QUAL_PATH = (
-        (Turns.LEFT_TURN, 0),
+        (Turns.FORWARD, 0),
         (Turns.FORWARD, 2),
         (Turns.FORWARD, 6),
         (Turns.RIGHT_TURN, 9),
@@ -20,7 +20,8 @@ class Navigator:
         (None, 17),
         (Turns.FORWARD, 7),
         (Turns.LEFT_TURN, 4),
-        (Turns.LEFT_TURN, 1)
+        (Turns.FORWARD, 1), 
+        (Turns.FORWARD, 1),
     )
 
     def __init__(self):

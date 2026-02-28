@@ -6,15 +6,15 @@ from motion.auxiliary.SteeringTransition import SteeringTransient
 
 
 class HighwayHandler:
-    HIGHWAY_SPEED = 40
+    HIGHWAY_SPEED = 39
     CITY_SPEED = 25
 
     OVERTAKE_START_SAFE_DIST = 6.75
     OVERTAKE_RETURN_SAFE_DIST = 6.25
     HIGHWAY_MIN_DIST = 6.95
-    ENTER_MIN_DIST = 0.55
-    POST_ENTER_LEAN = -12
-    POST_ENTER_TRACKING_DIST = 0.15
+    ENTER_MIN_DIST = 0.75
+    POST_ENTER_LEAN = -20
+    POST_ENTER_TRACKING_DIST = 0.25
     LANE_SWITCH_DIST = 0.45
     EXIT_STEER = -75
     CONVERGENCE_WAIT = 0.2

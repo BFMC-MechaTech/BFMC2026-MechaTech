@@ -73,7 +73,7 @@ class LaneTracker:
         peaks = self.__getPeaks(grayscale_frame, self.__peak_prominence, thick_lines)
         self.__lines, self.__properties = self.__getClusters(peaks, thick_lines=thick_lines)
         left_result, right_result = self.__matchCentroids(self.__properties)
-        left_result, right_result = self.__resolveMissingMarkings(left_result, right_result)
+        # left_result, right_result = self.__resolveMissingMarkings(left_result, right_result)
 
         self.__line_left.updateFiltValue(left_result[1] if left_result else None)
         self.__line_right.updateFiltValue(right_result[1] if right_result else None)

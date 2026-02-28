@@ -15,7 +15,7 @@ export default function Logs() {
   ]);
 
   return (
-    <main className="flex flex-col items-center gap-2 px-36 py-4 max-h-[33rem]">
+    <main className="flex flex-col items-center gap-2 px-36 py-4 max-h-[80%]">
       <div className="py-5 w-full">
         <HeaderLog /> 
       </div>

@@ -2,9 +2,7 @@
 
 import Link from "next/link";
 import Timer from "./Timer";
-import { Orbitron } from "next/font/google";
-
-const orbitron = Orbitron({ subsets: ["latin"], weight: "500" });
+import { orbitron } from "@/fonts";
 
 function Header() {
   return (

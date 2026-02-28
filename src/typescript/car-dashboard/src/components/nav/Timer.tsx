@@ -1,9 +1,7 @@
 "use client";
 import { useTimer } from "@/context/timerContext";
-import { Orbitron } from "next/font/google";
+import { orbitron } from "@/fonts";
 import React from "react";
-
-const orbitron = Orbitron({ subsets: ["latin"], weight: "500" });
 
 const Timer: React.FC = () => {
   const { elapsed } = useTimer();

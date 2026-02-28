@@ -9,13 +9,11 @@ import { Sensor } from "@/model/Sensor";
 import Spidometer from "@/components/Spidometer";
 import { SENSORS } from "@/constant/SensorsConstants";
 import Header from "@/components/nav/Header";
-import { Orbitron } from "next/font/google";
+import { orbitron } from "@/fonts";
 import Link from "next/link";
 import CollapsibleButton from "@/components/CollapsibleButton";
 import { useScreenRecorder } from "@/hooks/useScreenRecorder";
 import ButtonsDisplay from "@/components/nav/Buttons";
-
-const orbitron = Orbitron({ subsets: ["latin"], weight: "500" });
 
 const Dashboard: React.FC = () => {
   const [sensorData, setSensorData] = useState<Map<string, string>>(new Map());

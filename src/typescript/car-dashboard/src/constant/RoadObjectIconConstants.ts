@@ -9,7 +9,7 @@ export const ROAD_OBJECT_ICON_SPECS: RoadObjectIconSpec[] = [
   { name: "crosswalk", width: 32.0, height: 32.0 },
   { name: "highway_entrance", width: 27.0, height: 38.0 },
   { name: "highway_exit", width: 27.0, height: 38.0 },
-  { name: "light", width: 11.5, height: 32.0 },
+  { name: "light", width: 25.0, height: 32.0 },
   { name: "lucy", width: 50.0, height: 55.0 },
   { name: "no-entry", width: 32.0, height: 32.0 },
   { name: "one-way", width: 32.0, height: 32.0 },

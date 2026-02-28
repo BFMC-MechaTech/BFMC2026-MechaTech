@@ -145,22 +145,33 @@ const Dashboard: React.FC = () => {
             <div className="grid grid-cols-2 gap-4 items-center h-[30%]">
 
               {/* Sensor */}
-              <div className="flex items-center justify-center w-full gap-12">
-                <img
-                  src={SENSORS.APPLIED_STEERING.URL}
-                  alt={`${SENSORS.APPLIED_STEERING.NAME} sensor`}
-                  className="h-[110px] w-[110px]"
-                  style={{
-                    transform: `rotate(${sensorData.get(SENSORS.APPLIED_STEERING.NAME) || 0}deg)`
-                  }}
-                />
+              <div className="flex items-center w-full">
+  
+                {/* LEFT — Image (50%) */}
+                <div className="w-1/2 flex justify-center">
+                  <img
+                    src={SENSORS.APPLIED_STEERING.URL}
+                    alt={`${SENSORS.APPLIED_STEERING.NAME} sensor`}
+                    className="h-full w-full"
+                    style={{
+                      transform: `rotate(${sensorData.get(SENSORS.APPLIED_STEERING.NAME) || 0}deg)`
+                    }}
+                  />
+                </div>
 
-                <p
-                  className={`text-white font-bold whitespace-nowrap text-[30px] leading-none ${orbitron.className}`}
-                >
-                  {sensorData.get(SENSORS.APPLIED_STEERING.NAME) || 0}
-                  {SENSORS.APPLIED_STEERING.UNIT}
-                </p>
+                {/* RIGHT — Text (50%) */}
+                <div className="w-1/2 flex justify-end">
+                  <p
+                    className={`
+                      text-white font-bold text-[30px] leading-none
+                      ${orbitron.className}
+                    `}
+                  >
+                    {sensorData.get(SENSORS.APPLIED_STEERING.NAME) ?? 0}
+                    {SENSORS.APPLIED_STEERING.UNIT}
+                  </p>
+                </div>
+
               </div>
 
               {/* Car */}

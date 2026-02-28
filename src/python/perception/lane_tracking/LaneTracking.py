@@ -10,7 +10,7 @@ from perception.lane_tracking.LineCentroidFilter import Filter
 class LaneTracker:
     SLICE_PER = 3
     PEAK_WIDTH = [4, 14]
-    PEAK_WIDTH_THICK = [6, 50]
+    PEAK_WIDTH_THICK = [6, 65]
     PEAK_PROMINENCE = 120
     PEAK_PERIOD = 3
     PEAK_PERIOD_THICK = 72

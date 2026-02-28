@@ -89,7 +89,7 @@ class CarSimulator:
         return math.hypot(x - nx, y - ny)
 
     def __initializeTrackingState(self, object_id, speed):
-        self.__speed = speed / 100
+        self.__speed = speed
         self.__last_time = time()
         self.__traveled = 0
         self.__car_id = object_id

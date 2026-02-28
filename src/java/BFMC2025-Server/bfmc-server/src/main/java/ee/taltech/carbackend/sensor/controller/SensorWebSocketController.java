@@ -15,7 +15,6 @@ public class SensorWebSocketController {
   @MessageMapping("/create")
   @SendTo("/topic/sensors")
   public SensorResource createSensor(@RequestBody SensorResource sensorResource) {
-//    System.out.println(sensorResource);
     return sensorResource;
   }
 }

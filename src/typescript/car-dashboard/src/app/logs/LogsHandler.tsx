@@ -21,7 +21,6 @@ const LogsHandler: React.FC<LogsHandlerProps> = ({ className, levels }) => {
     let parsedMessage: Log;
     try {
       parsedMessage = JSON.parse(message.body);
-      // console.log(message.body);
     } catch (e) {
       console.error('Failed to parse JSON:', e);
     }

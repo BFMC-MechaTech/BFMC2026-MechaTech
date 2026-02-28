@@ -6,13 +6,20 @@ from dataclasses import asdict, dataclass
 @dataclass
 class BaseDomain:
     def to_json(self) -> str:
-        return json.dumps(self._to_dict_with_camel_case_keys())
+        data_dict = asdict(self)
+        camel_case_dict = self._convert_dict(data_dict)
+        return json.dumps(camel_case_dict)
 
-    def _to_dict_with_camel_case_keys(self) -> dict:
-        return {
-            self._snake_to_camel(key): value
-            for key, value in asdict(self).items()
-        }
+    def _convert_dict(self, obj):
+        if isinstance(obj, dict):
+            return {
+                self._snake_to_camel(key): self._convert_dict(value) 
+                for key, value in obj.items()
+            }
+        elif isinstance(obj, list):
+            return [self._convert_dict(element) for element in obj]
+        else:
+            return obj
 
     def _snake_to_camel(self, input: str) -> str:
         camel_cased = "".join(word.capitalize() for word in input.split("_"))

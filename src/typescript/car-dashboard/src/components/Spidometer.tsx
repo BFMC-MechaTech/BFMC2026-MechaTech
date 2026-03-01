@@ -1,3 +1,4 @@
+import { SENSORS } from "@/constant/SensorsConstants";
 import React from "react";
 
 interface SpidometerStyle {
@@ -30,7 +31,7 @@ const Spidometer: React.FC<SpidometerStyle> = ({ sensorValue, className }) => {
 
       <div className="absolute right-[6%] top-1/2 -translate-y-1/2 text-white font-bold leading-tight text-[120%]">
         <div className="text-center">{sensorValue}</div>
-        <div className="text-right">CM/S</div>
+        <div className="text-right">{SENSORS.SPEED.UNIT}</div>
       </div>
     </div>
   );

@@ -22,4 +22,4 @@ export const SENSORS: Record<string, SensorConfiguration> = {
     }
 };
 
-export const FILTER_COEF = 0.1;
+export const FILTER_COEF = 0.5;

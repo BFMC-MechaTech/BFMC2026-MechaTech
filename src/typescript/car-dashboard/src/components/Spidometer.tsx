@@ -20,7 +20,7 @@ const Spidometer: React.FC<SpidometerStyle> = ({ sensorValue, className }) => {
         <img 
           src="/arrow.png"
           alt="Arrow"
-          className="absolute top-[90%] left-1/2 w-[50%] object-contain"
+          className="absolute top-[90%] left-1/2 w-[50%] object-contain transition-transform duration-200 ease-linear will-change-transform"
           style={{
             transform: `translate(-50%, -50%) rotate(${sensorValue * 2}deg)`,
           }}

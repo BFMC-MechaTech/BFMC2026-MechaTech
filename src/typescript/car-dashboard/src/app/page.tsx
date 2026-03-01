@@ -23,17 +23,7 @@ const Dashboard: React.FC = () => {
   
     setSensorData((prevSensors) => {
       const updatedSensors = new Map(prevSensors);
-      const currentValue = Number(prevSensors.get(sensor.sensorName) ?? 0);
-  
-      if (sensor.sensorName === SENSORS.APPLIED_STEERING.NAME || sensor.sensorName === SENSORS.SPEED.NAME) {
-        updatedSensors.set(
-          sensor.sensorName,
-          Math.round((Number(sensor.value) - currentValue) * FILTER_COEF).toString()
-        );
-      } else {
-        updatedSensors.set(sensor.sensorName, sensor.value.toString());
-      }
-
+      updatedSensors.set(sensor.sensorName, sensor.value.toString());
       return updatedSensors;
     });
   });
@@ -159,7 +149,7 @@ const Dashboard: React.FC = () => {
                   <img
                     src={SENSORS.APPLIED_STEERING.URL!}
                     alt={`${SENSORS.APPLIED_STEERING.NAME} sensor`}
-                    className="h-full w-full"
+                    className="h-full w-full transition-transform duration-200 ease-linear will-change-transform"
                     style={{
                       transform: `rotate(${sensorData.get(SENSORS.APPLIED_STEERING.NAME) || 0}deg)`
                     }}

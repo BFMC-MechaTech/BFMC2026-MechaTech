@@ -69,7 +69,31 @@ class MiddleCommunicator:
 
     def __send_objects(self):
         objects = RoadObjects(self.__positioner.getRoadObjects())
-        self.__stomp_websocket_client.send_message(objects, "/app/road-objects/create")
+        self.__stomp_websocket_client.send_message(objects, "/app/road-objects/create")        
+        self.__send_objects_to_bfmc_server()
+
+    def __send_objects_to_bfmc_server(self):
+        objects = self.__positioner.getRoadObjects()
+        for obj in objects:
+            id = None
+            if obj.name == RoadObjectType.STOP_SIGN.value: id = 1
+            elif obj.name == RoadObjectType.PARKING_SIGN.value: id = 2
+            elif obj.name == RoadObjectType.CROSSWALK_SIGN.value: id = 3
+            elif obj.name == RoadObjectType.HIGHWAY_ENTRANCE_SIGN.value: id = 4
+            elif obj.name == RoadObjectType.HIGHWAY_EXIT_SIGN.value: id = 5
+            elif obj.name == RoadObjectType.ROUNDABOUT_SIGN.value: id = 6
+            elif obj.name == RoadObjectType.ONE_WAY_ROAD_SIGN.value: id = 7
+            elif obj.name == RoadObjectType.NO_ENTRY_ROAD_SIGN.value: id = 8
+            elif obj.name == RoadObjectType.STATIC_CAR_ON_PARKING.value: id = 9
+            elif obj.name == RoadObjectType.PEDESTRIAN_ON_CROSSWALK.value: id = 10
+            elif obj.name == RoadObjectType.PEDESTRIAN_ON_ROAD.value: id = 11
+            elif obj.name == RoadObjectType.ROADBLOCK.value: id = 12
+            elif obj.name == RoadObjectType.TRAFFIC_LIGHT.value: id = 13
+            elif obj.name == RoadObjectType.FOG.value: id = 14
+            elif obj.name == RoadObjectType.TUNNEL.value: id = 15
+            elif obj.name == RoadObjectType.RAMP.value: id = 16
+            else: continue
+            self.__control_base.traffic_server_client.send_road_object(id, obj.x, obj.y)
 
     def __gather_sensor_data(self) -> dict:
         gathered_data = self.__control_base.nucleo.getReadings().copy()

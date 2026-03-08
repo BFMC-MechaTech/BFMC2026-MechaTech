@@ -394,6 +394,7 @@ def communication_to_bfmc_server():
             client.send_position(10.0 + i, 20.0 + i)
             client.send_rotation(45.0 * i)
             client.send_speed(5.0 + i)
+            client.send_road_object(1, 10.0 + i, 20.0 + i)
             print("sent")
             sleep(1)
  
@@ -410,7 +411,7 @@ def communication_to_bfmc_server():
  
 def udp_sniffer():
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    sock.bind(("0.0.0.0", 9001))
+    sock.bind(("0.0.0.0", 9000))
  
     print(f"Listening for UDP packets on 0.0.0.0:9000... (Press Ctrl+C to stop)")
     try:
@@ -437,4 +438,4 @@ def logger_with_debug_spec():
     logger.info("Hello, world!")
  
 if __name__ == "__main__":
-    send_road_objects_spec()
+    udp_sniffer()

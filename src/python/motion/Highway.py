@@ -6,7 +6,7 @@ from motion.auxiliary.SteeringTransition import SteeringTransient
 
 
 class HighwayHandler:
-    HIGHWAY_SPEED = 39
+    HIGHWAY_SPEED = 40
     CITY_SPEED = 25
 
     OVERTAKE_START_SAFE_DIST = 6.75

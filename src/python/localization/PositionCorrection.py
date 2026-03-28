@@ -17,7 +17,7 @@ class PositionCorrector:
     def __init__(self, kinematic_model, logger):
         self.__machine = kinematic_model
         self.__logger = logger
-        self.__track_graph = read_graphml('src/python/localization/rsc/qualification_track.graphml')
+        self.__track_graph = read_graphml('src/python/localization/rsc/main_track.graphml')
         self.__prev_node = None
 
         self.__new_node_callback = None
@@ -62,8 +62,8 @@ class PositionCorrector:
         self.__correction_enabled = False
         direction = self.__machine.getDirection()
         nodes = {
-            Directions.WEST: ('253', '274'),  # west, ('399', '461'),
-            Directions.EAST: ('3','25')       # east, ('421', '481')
+            Directions.WEST: ('399', '461'),
+            Directions.EAST: ('421', '481')
         }
         if direction in nodes:
             node_id = nodes[direction][0 if entering else 1]

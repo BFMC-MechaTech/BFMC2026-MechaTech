@@ -6,13 +6,13 @@ class SpeedOptimizer:
     MIN_SPEED = 25
     MAX_SPEED = 36
     MAX_SPEED_BRANCH = 28
-    REDUCTION_GAIN = 0.35
+    REDUCTION_GAIN = 0.32
 
     def __init__(self, nucleo, corrector, logger):
         self.__nucleo = nucleo
         self.__corrector = corrector
         self.__logger = logger
-        self.__track_graph = read_graphml('src/python/localization/rsc/qualification_track.graphml')
+        self.__track_graph = read_graphml('src/python/localization/rsc/main_track.graphml')
 
         self.__corrector.setNodeChangeListener(self.__updateOptimalSpeed)
         self.__optimization_enabled = True

@@ -126,7 +126,8 @@ class Operator:
             Intersection().passIntersection(turn)
             self.__follower.restartFollowing(None)
             return
-        self.__control_base.corrector.disableForDistance(Intersection.PASSTHROUGH_ALN_DIST)
+        self.__control_base.corrector.disableForDistance(Intersection.PASSTHROUGH_DIST)
+        self.__control_base.nucleo.setSpeedSetpoint(self.__control_base.optimizer.MAX_SPEED)
 
     def __analyzeStraySignAndAct(self, sign):
         if sign == 'Parking' and not self.__parking_zone_passed:

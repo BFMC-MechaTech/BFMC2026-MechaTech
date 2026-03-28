@@ -9,34 +9,22 @@ from motion.Roundabout import Exits
 class Navigator:
 
     STARTING_POINT = '0'
-    QUAL_PATH = (
+    TEST_PATH = (
         (Turns.FORWARD, 0),
-        (Turns.FORWARD, 2),
-        (Turns.FORWARD, 6),
-        (Turns.RIGHT_TURN, 9),
-        (Turns.RIGHT_TURN, 13),
-        (Turns.FORWARD, 15),
-        (Turns.FORWARD, 12),
-        (None, 17),
-        (Turns.FORWARD, 7),
-        (Turns.LEFT_TURN, 4),
-        (Turns.FORWARD, 1), 
-        (Turns.FORWARD, 1),
     )
 
     def __init__(self):
         self.__control_base = ControlBase()
         self.__logger = self.__control_base.logger
-        self.__path = self.QUAL_PATH
+        self.__path = self.TEST_PATH
         self.__step = 0
 
         self.__setStartingPoint()
-        with open('src/python/decisive/rsc/StopLinesQ.json') as f:
+        with open('src/python/decisive/rsc/StopLines.json') as f:
             self.__stop_lines = json.load(f)
-        # self.__passive_pass_stop_lines = [
-        #     '0', '10', '11', '23', '41', '43'
-        # ]
-        self.__passive_pass_stop_lines = ['12']
+        self.__passive_pass_stop_lines = [
+            '0', '10', '11', '23', '41', '43'
+        ]
 
     def getNextTurn(self) -> Turns | None:
         direction = self.__control_base.machine.getDirection()
@@ -83,7 +71,7 @@ class Navigator:
         return False
 
     def __setStartingPoint(self):
-        with open('src/python/decisive/rsc/StartingPointsQ.json') as f:
+        with open('src/python/decisive/rsc/StartingPoints.json') as f:
             data = json.load(f).get(self.STARTING_POINT)
         if data is not None:
             direction, coordinates = Directions[data['approach']], data['position']

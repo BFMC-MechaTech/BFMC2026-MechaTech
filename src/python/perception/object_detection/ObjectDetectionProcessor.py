@@ -44,8 +44,8 @@ class ObjectDetectionProcessor:
         'Crosswalk' : 0.35,
         'Highway_entrance' : 0.45,
         'Highway_exit' : 0.40,
-        'Roundabout' : 0.62,
-        'No-entry' : 0.65,
+        'Roundabout' : 0.65,
+        'No-entry' : 0.67,
         'One-way' : 0.65,
         'Stop' : 0.32
     }

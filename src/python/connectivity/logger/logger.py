@@ -1,5 +1,6 @@
 from connectivity.logger.log import Log
 from connectivity.logger.log_level_type import LogLevelType
+from connectivity.server_communication.domain.bang_message import BangMessage
 
 
 class Logger:
@@ -17,6 +18,10 @@ class Logger:
 
     def warn(self, message):
         self.__send(Log(message=message, level=LogLevelType.WARN.value))
+
+    def bang(self, message):
+        self.__stomp_websocket_client.send_message(BangMessage(message), "/app/bang-messages/create")
+        print(message)
 
     def __send(self, log):
         self.__stomp_websocket_client.send_message(log, "/app/logs/create")

@@ -26,6 +26,8 @@ class BfmcObjectMapper:
         if self.__is_car_in_zone(car_position, self.ZONES.get("tunnel")):
             return BfmcObjectId.TUNNEL.id, car_position[0], car_position[1]
         bfmc_enum = BfmcObjectId.from_name(obj.name)
+        if bfmc_enum is None:
+            return None, None, None
         return bfmc_enum.id, obj.x, obj.y
 
     def __is_car_in_zone(self, car_position, zone):

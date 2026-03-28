@@ -79,7 +79,8 @@ class MiddleCommunicator:
     def __send_objects_to_bfmc_server(self, road_objects_list):
         for obj in road_objects_list:
             bfmc_object = self.__bfmc_object_mapper.map_object_to_bfmc_object(obj)
-            self.__control_base.traffic_server_client.send_road_object(*bfmc_object)
+            if bfmc_object[0] is not None:
+                self.__control_base.traffic_server_client.send_road_object(*bfmc_object)
 
     def __gather_sensor_data(self) -> dict:
         gathered_data = self.__control_base.nucleo.getReadings().copy()

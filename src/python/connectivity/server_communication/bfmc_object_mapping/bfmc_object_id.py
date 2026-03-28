@@ -32,11 +32,9 @@ class BfmcObjectId(Enum):
             "crosswalk": cls.CROSSWALK_SIGN,
             "highway_entrance": cls.HIGHWAY_ENTRANCE_SIGN,
             "highway_exit": cls.HIGHWAY_EXIT_SIGN,
-            "roundabout": cls.ROUNDABOUT_SIGN,
-            "one_way": cls.ONE_WAY_ROAD_SIGN,
-            "no_entry": cls.NO_ENTRY_ROAD_SIGN,
-            "traffic_light": cls.TRAFFIC_LIGHT,
-            "tunnel": cls.TUNNEL,
-            "ramp": cls.RAMP,
+            "round-about": cls.ROUNDABOUT_SIGN,
+            "one-way": cls.ONE_WAY_ROAD_SIGN,
+            "no-entry": cls.NO_ENTRY_ROAD_SIGN,
+            "light": cls.TRAFFIC_LIGHT,
         }
         return aliases.get(name)

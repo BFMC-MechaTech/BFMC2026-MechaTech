@@ -383,7 +383,9 @@ def listen_data_spec():
  
  
 def communication_to_bfmc_server():
-    client = TcpClient(None)
+    ws = StompWebsocketClient()
+    logger = Logger(ws)
+    client = TcpClient(logger)
     client.subscribe("/GPS", lambda x: print(x))
  
     print("ready")
@@ -412,7 +414,7 @@ def communication_to_bfmc_server():
 def udp_sniffer():
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.bind(("0.0.0.0", 9000))
- 
+
     print(f"Listening for UDP packets on 0.0.0.0:9000... (Press Ctrl+C to stop)")
     try:
         while True:

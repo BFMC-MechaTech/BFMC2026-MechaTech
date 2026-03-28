@@ -18,5 +18,4 @@ class TcpConnector:
             return tcp_socket_sender, tcp_socket_listener
         except Exception:
             self.__logger.warn('Failed to connect to server')
-        finally:
-            return None, None
+        return None, None

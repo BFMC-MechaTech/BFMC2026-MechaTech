@@ -7,7 +7,7 @@ import { useState } from "react";
 import { useSubscribeToTopic } from "@/hooks/useSubscribeToTopic";
 import { Sensor } from "@/model/Sensor";
 import Spidometer from "@/components/Spidometer";
-import { SENSORS } from "@/constant/SensorsConstants";
+import { FILTER_COEF, SENSORS } from "@/constant/SensorsConstants";
 import Header from "@/components/nav/Header";
 import { orbitron } from "@/fonts";
 import Link from "next/link";
@@ -20,13 +20,10 @@ const Dashboard: React.FC = () => {
 
   useSubscribeToTopic("/topic/sensors", (message) => {
     const sensor: Sensor = JSON.parse(message.body);
-
+  
     setSensorData((prevSensors) => {
       const updatedSensors = new Map(prevSensors);
-      updatedSensors.set(
-        sensor.sensorName,
-        sensor.value.toString()
-      );
+      updatedSensors.set(sensor.sensorName, sensor.value.toString());
       return updatedSensors;
     });
   });
@@ -150,9 +147,9 @@ const Dashboard: React.FC = () => {
                 {/* LEFT — Image (50%) */}
                 <div className="w-1/2 flex justify-center">
                   <img
-                    src={SENSORS.APPLIED_STEERING.URL}
+                    src={SENSORS.APPLIED_STEERING.URL!}
                     alt={`${SENSORS.APPLIED_STEERING.NAME} sensor`}
-                    className="h-full w-full"
+                    className="h-full w-full transition-transform duration-200 ease-linear will-change-transform"
                     style={{
                       transform: `rotate(${sensorData.get(SENSORS.APPLIED_STEERING.NAME) || 0}deg)`
                     }}
@@ -188,7 +185,7 @@ const Dashboard: React.FC = () => {
           <div className="flex justify-end h-[25%]">
             <div className="w-[77%] flex items-center justify-center bg-white rounded-3xl pt-4 pr-8 mb-12">
               <Spidometer
-                sensorValue={Number(sensorData?.get("measured speed") ?? 0)}
+                sensorValue={Number(sensorData?.get(SENSORS.SPEED.NAME) ?? 0)}
                 className={`w-full h-full ${orbitron.className}`}
               />
             </div>

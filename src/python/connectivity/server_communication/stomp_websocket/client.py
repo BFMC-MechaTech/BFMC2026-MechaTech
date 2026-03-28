@@ -1,9 +1,5 @@
-from time import sleep
 from websocket import WebSocket
 
-from connectivity.server_communication.stomp_websocket.stomp_message_preparer.image_preparer import ImagePreparer
-from connectivity.server_communication.stomp_websocket.stomp_message_preparer.frame_creator import StompFrameCreator
-from connectivity.server_communication.stomp_websocket.command import StompCommand
 from connectivity.server_communication.stomp_websocket.listener import StompWebsocketListener
 from connectivity.server_communication.stomp_websocket.sender import StompWebsocketSender
 from connectivity.server_communication.subscription_manager import SubscriptionManager

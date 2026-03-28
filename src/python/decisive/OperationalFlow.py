@@ -11,6 +11,7 @@ from motion.tickers.AngleAligning import Aligner
 from motion.tickers.LaneFollowing import LaneHandler
 from motion.tickers.ObstacleHandling import ObstacleHandler
 from motion.auxiliary.SpeedReset import SpeedResetByDistance
+from motion.auxiliary.SteeringTransition import SteeringTransient
 
 
 class Operator:
@@ -26,12 +27,19 @@ class Operator:
     STOP_LINE_REL_DIST = 25
     STOP_SIGN_PAUSE = 2.5
 
+    CRIT_SPOT = (19.6, 12.9)
+    CRIT_SPOT_RADIUS = 0.35
+    CRIT_SPOT_HEADING_RANGE = (110, 120)
+    CRIT_SPOT_END_STEERING = 77
+    CRIT_SPOT_PASS_DIST = 0.72
+
     def __init__(self):
         self.__control_base = ControlBase()
         self.__navigator = Navigator()
         self.__aligner = Aligner()
         self.__follower = LaneHandler()
         self.__obstacler = ObstacleHandler()
+        self.__transient = SteeringTransient(self.__obstacler)
         self.__overtaker = OvertakeHandler(self.__obstacler)
 
         self.__stop_line = False
@@ -86,6 +94,7 @@ class Operator:
 
         elif not self.__stop_line:
             self.__overtaker.blockForOvertake()
+            self.__blockForMissingMarkingsSpot()
             sign = str(self.__control_base.object_detector.getSign())
             if sign != 'None':
                 self.__analyzeStraySignAndAct(sign)
@@ -207,6 +216,25 @@ class Operator:
             self.__obstacler.tickForObstacle()
             curr_dist = self.__aligner.getPassedDistance()
             if curr_dist > self.CHESSBOARD_DIST:
+                return
+
+    def __blockForMissingMarkingsSpot(self):
+        x, y = self.__control_base.machine.getPosition()
+        heading = self.__control_base.machine.getHeadingDeg()
+        if self.CRIT_SPOT_HEADING_RANGE[0] < heading < self.CRIT_SPOT_HEADING_RANGE[1] and (
+            (x - self.CRIT_SPOT[0]) ** 2 + (y - self.CRIT_SPOT[1]) ** 2 < self.CRIT_SPOT_RADIUS ** 2):
+            self.__control_base.logger.warn("Missing markings pattern detected")
+            self.__transient.performTransient(self.__follower.getLastSteering(), self.CRIT_SPOT_END_STEERING)
+            self.__fixedSteeringWait(self.CRIT_SPOT_PASS_DIST)
+            self.__control_base.lane_tracker.resetSticking()
+
+    def __fixedSteeringWait(self, thres_dist):
+        detect_dist = self.__control_base.machine.getDistance()
+        while True:
+            self.__tickForStateChange()
+            self.__obstacler.tickForObstacle()
+            passed_dist = self.__control_base.machine.getDistance() - detect_dist
+            if passed_dist >= thres_dist:
                 return
 
     def __flushDetections(self):

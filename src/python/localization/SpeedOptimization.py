@@ -6,7 +6,7 @@ class SpeedOptimizer:
     MIN_SPEED = 25
     MAX_SPEED = 36
     MAX_SPEED_BRANCH = 28
-    REDUCTION_GAIN = 0.32
+    REDUCTION_GAIN = 0.25
 
     def __init__(self, nucleo, corrector, logger):
         self.__nucleo = nucleo

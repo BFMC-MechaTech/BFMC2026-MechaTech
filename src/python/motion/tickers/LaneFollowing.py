@@ -5,8 +5,6 @@ from connectivity.serial_communication.SerialCommunicator import ControlModes
 class LaneHandler:
     CITY_SPEED = 25
     ITER_BETWEEN_OPT = 50
-    CRIT_SPOT = (19.87, 12.54)
-    CRIT_SPOT_RADIUS = 0.12
 
     def __init__(self):
         self.__control_base = ControlBase()
@@ -26,14 +24,12 @@ class LaneHandler:
                     opt_block=False, thick_lines=False, exits_counting=False):
         lane_frame = self.__control_base.camera.generateLaneFrame()
         self.__tickForOptimization(opt_block, lane_frame, thick_lines)
-        missing_lines_spot = self.__isMissingLinesSpot()
         if exits_counting:
             self.__control_base.exits_tracker.updateExitsCount(lane_frame)
         steering = self.__control_base.lane_tracker.computeRawSteering(lane_frame,
                                                                        adherence,
                                                                        default,
-                                                                       thick_lines,
-                                                                       missing_lines_spot)
+                                                                       thick_lines)
         steering = min(max(steering + lean, -95), 95)
         self.__control_base.nucleo.sendCommand(steering)
         if not self.__augmented:
@@ -55,12 +51,6 @@ class LaneHandler:
 
     def getLastSteering(self) -> int:
         return self.__last_steering
-
-    def __isMissingLinesSpot(self):
-        x, y = self.__control_base.machine.getPosition()
-        if (x - self.CRIT_SPOT[0]) ** 2 + (y - self.CRIT_SPOT[1]) ** 2 < self.CRIT_SPOT_RADIUS ** 2:
-            return True
-        return False
 
     def __tickForOptimization(self, block, frame, thick_lines):
         if block:

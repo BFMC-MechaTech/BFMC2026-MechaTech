@@ -3,8 +3,8 @@ from scipy.signal import find_peaks
 
 
 class ExitsTracker:
-    PEAK_WIDTH = [4, 12]
-    PEAK_PROMINENCE = 65
+    PEAK_WIDTH = [2, 12]
+    PEAK_PROMINENCE = 75
     PEAK_PERIOD = 15
 
     ARC_MIN_CONTIN = 125

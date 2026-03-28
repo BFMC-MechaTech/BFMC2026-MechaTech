@@ -1,6 +1,6 @@
 export interface SensorConfiguration {
     NAME: string;
-    URL: string;
+    URL: string | null;
     UNIT: string;
 };
 
@@ -14,5 +14,12 @@ export const SENSORS: Record<string, SensorConfiguration> = {
       NAME: "applied steering",
       URL: "\\applied-steering.png",
       UNIT: "°"
+    },
+    SPEED: {
+      NAME: "measured speed",
+      URL: null,
+      UNIT: "CM/S"
     }
 };
+
+export const FILTER_COEF = 0.5;

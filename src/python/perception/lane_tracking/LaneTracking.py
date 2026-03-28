@@ -354,20 +354,6 @@ class LaneTracker:
             return round((right_centr - self.__adherence_right) * self.AMPLIFIER)
         return default
 
-    def __resolveMissingMarkings(self, left_cand, right_cand):
-        trigger = all([left_cand, right_cand, self.__context_wide_lane, self.__line_right.filt_val is None])
-        if (trigger and
-            left_cand[0] == 'Continuous' and right_cand[0] == 'Dashed' and 
-            left_cand[2] <= self.HIGHWAY_EXT_SLOPE_THRES):
-            self.__logger.warn("Missing markings pattern detected")
-
-            self.__line_left.filt_val, self.__line_left.missing_counter = right_cand[1], 0
-            self.__line_right.reset()
-            left_cand, right_cand = right_cand, None
-            self.__context_wide_lane = False
-
-        return left_cand, right_cand
-
     def __updateForWideLane(self):
         left_centroid, right_centroid = self.__line_left.filt_val, self.__line_right.filt_val
         if left_centroid is not None and right_centroid is not None:

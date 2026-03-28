@@ -27,11 +27,11 @@ class Operator:
     STOP_LINE_REL_DIST = 25
     STOP_SIGN_PAUSE = 2.5
 
-    CRIT_SPOT = (19.87, 12.54)
-    CRIT_SPOT_RADIUS = 0.25
-    CRIT_SPOT_HEADING_RANGE = (115, 135)
-    CRIT_SPOT_END_STEERING = 75
-    CRIT_SPOT_PASS_DIST = 0.35
+    CRIT_SPOT = (19.6, 12.9)
+    CRIT_SPOT_RADIUS = 0.35
+    CRIT_SPOT_HEADING_RANGE = (110, 120)
+    CRIT_SPOT_END_STEERING = 77
+    CRIT_SPOT_PASS_DIST = 0.72
 
     def __init__(self):
         self.__control_base = ControlBase()

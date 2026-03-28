@@ -10,7 +10,7 @@ class ObstacleHandler:
     CAUTION_DIST = 15
     TUNNEL_MAX_REL_HEIGHT = 35
 
-    STOP_VALID_TIME = 0.25
+    STOP_VALID_TIME = 0.2
     RELEASE_VALID_TIME = 1
     LONG_BEEP_TIMEOUT = 5
 
@@ -21,7 +21,7 @@ class ObstacleHandler:
     TUNNEL_BIAS = 3
     SENSOR_NAMES = [
         'Front left', 'Front right', 'Left', 'Right', 'Rear', 'Upper'
-        ]
+    ]
 
     def __init__(self):
         self.__control_base = ControlBase()

@@ -10,8 +10,9 @@ class Navigator:
 
     STARTING_POINT = '12'
     TEST_PATH = (
-        (Turns.FORWARD, 6),
         (Turns.LEFT_TURN, 7),
+        (Turns.RIGHT_TURN, 6),
+        (Turns.LEFT_TURN, 8),
     )
 
     def __init__(self):

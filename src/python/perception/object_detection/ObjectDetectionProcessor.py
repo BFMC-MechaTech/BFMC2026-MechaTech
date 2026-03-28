@@ -46,7 +46,8 @@ class ObjectDetectionProcessor:
         'Highway_exit' : 0.40,
         'Roundabout' : 0.65,
         'No-entry' : 0.67,
-        'One-way' : 0.65,
+        'One-way' : 0.68,
+        'Light' : 0.42,
         'Stop' : 0.32
     }
     DETECTIONS = [

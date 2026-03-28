@@ -1,22 +1,13 @@
 from auxiliary.ControlBase import ControlBase
 from connectivity.serial_communication.SerialCommunicator import ControlModes
-from motion.auxiliary.SteeringTransition import SteeringTransient
-from motion.tickers.ObstacleHandling import ObstacleHandler
 
 
 class LaneHandler:
     CITY_SPEED = 25
     ITER_BETWEEN_OPT = 50
-    CRIT_SPOT = (19.87, 12.54)
-    CRIT_SPOT_HEADING_RANGE = (115, 135)
-    CRIT_SPOT_RADIUS = 0.25
-    CRIT_SPOT_END_STEERING = 75
-    CRIT_SPOT_TRANS_DIST = 0.95
 
     def __init__(self):
         self.__control_base = ControlBase()
-        self.__obstacler = ObstacleHandler()
-        self.__transient = SteeringTransient(self.__obstacler)
         self.__last_steering = 0
         self.__passed_iterations = 0
         self.__augmented = False
@@ -33,7 +24,6 @@ class LaneHandler:
                     opt_block=False, thick_lines=False, exits_counting=False):
         lane_frame = self.__control_base.camera.generateLaneFrame()
         self.__tickForOptimization(opt_block, lane_frame, thick_lines)
-        self.__tickForMissingMarkingsSpot()
         if exits_counting:
             self.__control_base.exits_tracker.updateExitsCount(lane_frame)
         steering = self.__control_base.lane_tracker.computeRawSteering(lane_frame,
@@ -61,20 +51,6 @@ class LaneHandler:
 
     def getLastSteering(self) -> int:
         return self.__last_steering
-
-    def __tickForMissingMarkingsSpot(self):
-        x, y = self.__control_base.machine.getPosition()
-        heading = self.__control_base.machine.getHeadingDeg()
-        if self.CRIT_SPOT_HEADING_RANGE[0] < heading < self.CRIT_SPOT_HEADING_RANGE[1] and (
-            (x - self.CRIT_SPOT[0]) ** 2 + (y - self.CRIT_SPOT[1]) ** 2 < self.CRIT_SPOT_RADIUS ** 2):
-            obstacler = ObstacleHandler()
-            transient = SteeringTransient(obstacler)
-            self.__control_base.logger.warn("Missing markings pattern detected")
-            transient.performTransient(self.__last_steering, self.CRIT_SPOT_END_STEERING,
-                                       trans_dist=self.CRIT_SPOT_TRANS_DIST)
-            self.__control_base.lane_tracker.resetSticking()
-            del obstacler
-            del transient
 
     def __tickForOptimization(self, block, frame, thick_lines):
         if block:

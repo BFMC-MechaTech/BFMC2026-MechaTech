@@ -67,21 +67,14 @@ class LaneTracker:
         self.__fps = 0
 
         self.__context_wide_lane = False
-        self.__prev_context_wide_lane = False
-        self.__missing_lines_resolved = False
 
-    def computeRawSteering(self, grayscale_frame, adherence='best', default=0,
-                           thick_lines=False, missing_lines_spot=False) -> list:
+    def computeRawSteering(self, grayscale_frame, adherence='best', default=0, thick_lines=False) -> list:
         self.__updateForWideLane()
         peaks = self.__getPeaks(grayscale_frame, self.__peak_prominence, thick_lines)
         self.__lines, self.__properties = self.__getClusters(peaks, thick_lines=thick_lines)
         left_result, right_result = self.__matchCentroids(self.__properties)
-        if missing_lines_spot and not self.__missing_lines_resolved:
-             left_result, right_result = self.__resolveMissingMarkings2(left_result, right_result)
-
         self.__line_left.updateFiltValue(left_result[1] if left_result else None)
         self.__line_right.updateFiltValue(right_result[1] if right_result else None)
-
         self.__updateFPS()
         new_lane_lines = [
             [left_result[0], round(self.__line_left.filt_val, 1), left_result[2]
@@ -375,17 +368,7 @@ class LaneTracker:
 
         return left_cand, right_cand
 
-    def __resolveMissingMarkings2(self, left_cand, right_cand):
-        if all([left_cand, right_cand, self.__prev_context_wide_lane and not self.__context_wide_lane]):
-            self.__logger.warn("Missing markings pattern detected")
-            self.__line_left.filt_val = right_cand[1]
-            left_cand, right_cand = right_cand, None
-            self.__missing_lines_resolved = True
-        self.resetSticking(True)
-        return left_cand, right_cand
-
     def __updateForWideLane(self):
-        self.__prev_context_wide_lane = self.__context_wide_lane
         left_centroid, right_centroid = self.__line_left.filt_val, self.__line_right.filt_val
         if left_centroid is not None and right_centroid is not None:
             width = abs(left_centroid - right_centroid)

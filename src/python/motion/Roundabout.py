@@ -20,7 +20,7 @@ class Roundabout:
     CITY_SPEED = 25
 
     INIT_ALN_DIST = 0.32
-    ENTER_DIST = 0.35
+    ENTER_DIST = 0.34
     EXIT_DIST = 0.55
 
     ENTER_STEER = 80

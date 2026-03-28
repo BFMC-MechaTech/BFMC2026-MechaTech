@@ -5,6 +5,7 @@ import { MapProvider } from "@/context/mapContext";
 import { TimerProvider } from "@/context/timerContext";
 import { ButtonsDisplayProvider } from "@/context/buttonsDisplayContext";
 import { inter } from "@/fonts";
+import BangMessagePopup from "@/components/BangMessagePopup";
 
 export const metadata: Metadata = {
   title: "Mechatech Dashboard",
@@ -33,6 +34,7 @@ export default function RootLayout({
                 <TimerProvider>
                   <ButtonsDisplayProvider>
                     {children}
+                    <BangMessagePopup />
                   </ButtonsDisplayProvider>
                 </TimerProvider>
               </MapProvider>

@@ -118,7 +118,7 @@ class OvertakeHandler:
         init_dist = self.__control_base.machine.getDistance()
         while True:
             self.__tickForStateChange()
-            self.__follower.tickForLane(adherence='right', thick_lines=highway)
+            self.__follower.tickForLane(thick_lines=highway)
             passed_dist = self.__control_base.machine.getDistance() - init_dist
             right_dist = self.__control_base.nucleo.getReadings('right distance')
             self.__processCaptureConditions(right_dist)

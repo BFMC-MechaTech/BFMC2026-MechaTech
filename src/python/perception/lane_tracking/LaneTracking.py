@@ -11,7 +11,7 @@ class LaneTracker:
     SLICE_PER = 3
     PEAK_WIDTH = [4, 14]
     PEAK_WIDTH_THICK = [6, 65]
-    PEAK_PROMINENCE = 120
+    PEAK_PROMINENCE_DEF = 80
     PEAK_PERIOD = 3
     PEAK_PERIOD_THICK = 72
 
@@ -60,20 +60,24 @@ class LaneTracker:
         self.__adherence_left = round(self.__width * (0.5 - self.ADHERENCE_REL_DIST))
         self.__adherence_right = round(self.__width * (0.5 + self.ADHERENCE_REL_DIST))
 
-        self.__peak_prominence = self.PEAK_PROMINENCE
+        self.__peak_prominence = self.PEAK_PROMINENCE_DEF
         self.__scale = (roi[2] - roi[0]) / self.__width
         self.__levels = [i for i in range(0, roi_shape[1], self.SLICE_PER)]
         self.__last_compute = time()
         self.__fps = 0
 
         self.__context_wide_lane = False
+        self.__prev_context_wide_lane = False
+        self.__missing_lines_resolved = False
 
-    def computeRawSteering(self, grayscale_frame, adherence='best', default=0, thick_lines=False) -> list:
+    def computeRawSteering(self, grayscale_frame, adherence='best', default=0,
+                           thick_lines=False, missing_lines_spot=False) -> list:
         self.__updateForWideLane()
         peaks = self.__getPeaks(grayscale_frame, self.__peak_prominence, thick_lines)
         self.__lines, self.__properties = self.__getClusters(peaks, thick_lines=thick_lines)
         left_result, right_result = self.__matchCentroids(self.__properties)
-        # left_result, right_result = self.__resolveMissingMarkings(left_result, right_result)
+        if missing_lines_spot and not self.__missing_lines_resolved:
+             left_result, right_result = self.__resolveMissingMarkings2(left_result, right_result)
 
         self.__line_left.updateFiltValue(left_result[1] if left_result else None)
         self.__line_right.updateFiltValue(right_result[1] if right_result else None)
@@ -371,7 +375,17 @@ class LaneTracker:
 
         return left_cand, right_cand
 
+    def __resolveMissingMarkings2(self, left_cand, right_cand):
+        if all([left_cand, right_cand, self.__prev_context_wide_lane and not self.__context_wide_lane]):
+            self.__logger.warn("Missing markings pattern detected")
+            self.__line_left.filt_val = right_cand[1]
+            left_cand, right_cand = right_cand, None
+            self.__missing_lines_resolved = True
+        self.resetSticking(True)
+        return left_cand, right_cand
+
     def __updateForWideLane(self):
+        self.__prev_context_wide_lane = self.__context_wide_lane
         left_centroid, right_centroid = self.__line_left.filt_val, self.__line_right.filt_val
         if left_centroid is not None and right_centroid is not None:
             width = abs(left_centroid - right_centroid)

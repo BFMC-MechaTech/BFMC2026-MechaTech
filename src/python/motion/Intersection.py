@@ -20,11 +20,12 @@ class Intersection:
 
     LEFT_TURN_ALN_DIST = 0.47
     LEFT_TURN_STEER = -85
-    RIGHT_TURN_ALN_DIST = 0.07
+    RIGHT_TURN_ALN_DIST = 0.1
     RIGHT_TURN_STEER = 95
     PASSTHROUGH_ALN_DIST = 1.25
+    PASSTHROUGH_DIST = 1.5
 
-    CITY_SPEED = 25
+    INTERSECTION_SPEED = 28
     CROSSWALK_SPEED = 20
     CROSSWALK_PASS_DIST = 0.47
 
@@ -47,15 +48,16 @@ class Intersection:
         if turn in turn_actions:
             self.__control_base.corrector.disableCorrection()
             if pre_crosswalk:
-                SpeedResetByDistance(self.CROSSWALK_PASS_DIST, self.CROSSWALK_SPEED)
+                SpeedResetByDistance(self.CROSSWALK_PASS_DIST,
+                                     set_speed=self.CROSSWALK_SPEED,
+                                     reset_speed=self.INTERSECTION_SPEED)
             else:
-                self.__control_base.nucleo.setSpeedSetpoint(self.CITY_SPEED)
+                self.__control_base.nucleo.setSpeedSetpoint(self.INTERSECTION_SPEED)
             log_msg, aln_dist, steer = turn_actions[turn]
             self.__executeAlignStage(aln_dist + (self.CROSSWALK_PASS_DIST if pre_crosswalk else 0))
             self.__control_base.logger.info(log_msg)
             if steer is not None:
                 self.__executeTurn(steer)
-            self.__control_base.nucleo.setSpeedSetpoint(self.CITY_SPEED)
             self.__control_base.corrector.enableCorrection()
 
     def __executeTurn(self, steer):
@@ -75,7 +77,7 @@ class Intersection:
                 if curr_dist > thres_dist:
                     self.__control_base.logger.debug('Aligning stage finished')
                     return
-        self.__control_base.nucleo.setSpeedSetpoint(self.CITY_SPEED)
+        self.__control_base.nucleo.setSpeedSetpoint(self.INTERSECTION_SPEED)
 
     def __executeTransient(self, final_steering):
         self.__turn_start_dist = self.__control_base.machine.getDistance()

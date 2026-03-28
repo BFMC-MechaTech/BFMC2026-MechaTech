@@ -3,9 +3,8 @@ from scipy.signal import find_peaks
 
 
 class ExitsTracker:
-    PEAK_WIDTH = [2, 10]
-    PEAK_PROMINENCE = 55
-    PEAK_REL_HEIGHT = 0.5
+    PEAK_WIDTH = [4, 12]
+    PEAK_PROMINENCE = 65
     PEAK_PERIOD = 15
 
     ARC_MIN_CONTIN = 125
@@ -51,7 +50,6 @@ class ExitsTracker:
         _, props = find_peaks(slice,
             width=self.PEAK_WIDTH,
             prominence=self.PEAK_PROMINENCE,
-            rel_height=self.PEAK_REL_HEIGHT,
             distance=self.PEAK_PERIOD
         )
         return True if len(props['left_ips']) else False

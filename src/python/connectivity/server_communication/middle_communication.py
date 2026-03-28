@@ -1,3 +1,4 @@
+import math
 from threading import Thread
 from time import sleep
 
@@ -6,6 +7,7 @@ from connectivity.server_communication.domain.sensor import Sensor
 from connectivity.server_communication.domain.coordinate import Coordinate
 from connectivity.server_communication.domain.road_objects import RoadObjects
 from localization.object_localization.ObjectsPositioning import ObjectsPositioner
+from connectivity.server_communication.bfmc_object_mapping.bfmc_object_mapper import BfmcObjectMapper
 
 
 class MiddleCommunicator:
@@ -14,6 +16,7 @@ class MiddleCommunicator:
     def __init__(self, websocket_client):
         self.__control_base = ControlBase()
         self.__positioner = ObjectsPositioner()
+        self.__bfmc_object_mapper = BfmcObjectMapper(self.__control_base)
         self.__stomp_websocket_client = websocket_client
 
         self.__sender_thread = Thread(target=self.send_to_server, daemon=True)
@@ -68,8 +71,16 @@ class MiddleCommunicator:
         self.__control_base.traffic_server_client.send_position(*pos_data)
 
     def __send_objects(self):
-        objects = RoadObjects(self.__positioner.getRoadObjects())
+        road_objects_list = self.__positioner.getRoadObjects()
+        objects = RoadObjects(road_objects_list)
         self.__stomp_websocket_client.send_message(objects, "/app/road-objects/create")
+        self.__send_objects_to_bfmc_server(road_objects_list)
+
+    def __send_objects_to_bfmc_server(self, road_objects_list):
+        for obj in road_objects_list:
+            bfmc_object = self.__bfmc_object_mapper.map_object_to_bfmc_object(obj)
+            if bfmc_object[0] is not None:
+                self.__control_base.traffic_server_client.send_road_object(*bfmc_object)
 
     def __gather_sensor_data(self) -> dict:
         gathered_data = self.__control_base.nucleo.getReadings().copy()

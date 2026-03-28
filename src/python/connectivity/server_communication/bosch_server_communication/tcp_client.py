@@ -13,6 +13,7 @@ class TcpClient:
             return
         self.__tcp_socket = tcp_socket_sender
         self.__subscription_manager = SubscriptionManager()
+        self.__subscription_manager.subscribe("/GPS", print)
         self.__listener = TcpListener(tcp_socket_listener, self.__subscription_manager)
         self.__subscribe_to_location()
 
@@ -38,9 +39,9 @@ class TcpClient:
             "value1": speed
         })
 
-    def send_road_object(self, road_object_id: RoadObjectType, x, y):
+    def send_road_object(self, road_object_id, x, y):
         self.__send_message("historyData", {
-            "value1": road_object_id.value,
+            "value1": road_object_id,
             "value2": x,
             "value3": y
         })

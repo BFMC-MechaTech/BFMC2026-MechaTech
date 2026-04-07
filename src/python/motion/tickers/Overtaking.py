@@ -181,7 +181,8 @@ class OvertakeHandler:
         init_dist = self.__control_base.machine.getDistance()
         while True:
             self.__tickForStateChange()
-            self.__follower.tickForLane(adherence=adherence, lean=lean, thick_lines=highway)
+            self.__follower.tickForLane(adherence=adherence, lean=lean,
+                                        opt_block=True, thick_lines=highway)
             passed_dist = self.__control_base.machine.getDistance() - init_dist
             if passed_dist >= self.POST_SWITCH_TRACKING_DIST:
                 return

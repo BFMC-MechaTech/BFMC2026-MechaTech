@@ -54,6 +54,8 @@ class KinematicModel:
         if direction == Directions.EAST: self.__heading = math.radians(90)
         elif direction == Directions.SOUTH: self.__heading = math.radians(180)
         elif direction == Directions.WEST: self.__heading = math.radians(-90)
+        self.__logger.debug(f'Coordinates initialized to {coordinates}')
+        self.__logger.debug(f'Direction initialized to {direction.name}')
 
     def injectRelativeHeading(self, injected_angle=None):
         with self.__state_lock:

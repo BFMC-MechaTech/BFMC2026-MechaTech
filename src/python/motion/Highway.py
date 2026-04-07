@@ -43,7 +43,7 @@ class HighwayHandler:
         detect_dist = self.__control_base.machine.getDistance()
         while True:
             self.__tickForStateChange()
-            self.__follower.tickForLane('right', thick_lines=True)
+            self.__follower.tickForLane('right', opt_block=True, thick_lines=True)
             self.__obstacler.tickForObstacle()
             passed_dist = self.__control_base.machine.getDistance() - detect_dist
             if (self.__control_base.lane_tracker.getLaneProperties() == ['Dashed', 'Continuous']
@@ -96,7 +96,8 @@ class HighwayHandler:
         while True:
             self.__tickForStateChange()
             self.__obstacler.tickForObstacle(self.HIGHWAY_SPEED, simple=True)
-            self.__follower.tickForLane('rigth', lean=self.POST_ENTER_LEAN, thick_lines=True)
+            self.__follower.tickForLane('right', lean=self.POST_ENTER_LEAN,
+                                        opt_block=True, thick_lines=True)
             passed_dist = self.__control_base.machine.getDistance() - init_dist
             if passed_dist >= self.POST_ENTER_TRACKING_DIST:
                 return

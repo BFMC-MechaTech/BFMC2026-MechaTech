@@ -16,7 +16,7 @@ class LaneTracker:
     PEAK_PERIOD_THICK = 72
 
     OPT_PROM_MIN = 20
-    OPT_PROM_MAX = 120
+    OPT_PROM_MAX = 80
     OPT_STEP = 10
     OPT_FILTER_COEF = 0.65
     LENGTH_REWARD = 2.5

@@ -1,6 +1,7 @@
 from time import sleep
 
 from auxiliary.ControlBase import ControlBase
+from localization.Localization import Localizer
 from decisive.Navigation import Navigator
 from motion.Intersection import Intersection
 from motion.Parking import ParkingMaster
@@ -50,14 +51,18 @@ class Operator:
         self.__parking_zone_passed = False
         self.__parking_succeeded = False
 
-    def startOperation(self, starting_point=False):
+    def startOperation(self, localize, starting_point=False):
         self.__control_base.object_detector.startDetection()
         self.__control_base.nucleo.restartNVIC()
         self.__control_base.nucleo.startReceiving()
+        if localize:
+            path = Localizer().composePath()
+            self.__navigator.setPath(path)
+        else:
+            self.__navigator.predefinePath()
         self.__control_base.machine.startStateMachine()
         self.__control_base.corrector.startCorrection()
-        self.__control_base.send_route_coordinates()
-        if starting_point:
+        if not localize and starting_point:
             self.__handleLightStart()
             self.__passChessboard()
         self.__follower.restartFollowing()

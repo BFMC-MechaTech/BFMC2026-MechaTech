@@ -30,7 +30,7 @@ class LaneHandler:
                                                                        adherence,
                                                                        default,
                                                                        thick_lines)
-        steering = min(max(steering + lean, -95), 95)
+        steering = min(max(steering + lean, -100), 100)
         self.__control_base.nucleo.sendCommand(steering)
         if not self.__augmented:
             self.__applyAugmentations()

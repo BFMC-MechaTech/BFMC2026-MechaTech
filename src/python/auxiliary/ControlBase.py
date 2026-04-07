@@ -86,9 +86,12 @@ class ControlBase:
     def is_pause_signal(self):
         return self.__button_signal == "PAUSE"
 
-    def send_route_coordinates(self):
-        route = []
-        self.dashboard_client.send_message(Coordinates(route), "/app/track/coordinates/create")
+    def send_route_coordinates(self, coordinates):
+        route = [Coordinate(x=x, y=y) for x, y in coordinates]
+        self.__control_base.dashboard_client.send_message(
+            Coordinates(route), 
+            "/app/track/coordinates/create"
+        )
 
     def set_control_signal(self, value):
         control_signal = value.get("keys", [])

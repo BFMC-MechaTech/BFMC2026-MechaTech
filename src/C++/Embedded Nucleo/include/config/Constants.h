@@ -36,7 +36,7 @@
 
 #define SPEED_RAMP_RATE_PER_S 15
 
-#define KP_LANE 0.95
+#define KP_LANE 1.05
 #define KI_LANE 0.35
 #define KD_LANE 0.12
 

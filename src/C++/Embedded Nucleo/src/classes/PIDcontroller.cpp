@@ -11,7 +11,7 @@ PID::PID(const float* kp_ptr, const float* ki_ptr, const float* kd_ptr,
       _lower_lim(low_lim), _upper_lim(up_lim) {}
 
 int16_t PID::compute(int8_t err, uint32_t curr_millis) {
-    int8_t output;
+    int16_t output;
 
     if (!_initial) {
         float dt = (float)(curr_millis - _last_calc) / 1000;

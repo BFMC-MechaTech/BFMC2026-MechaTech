@@ -7,8 +7,8 @@ from motion.Roundabout import Exits
 
 
 class Navigator:
-
     STARTING_POINT = '12'
+    USED_PATH = 'MainPath'
     TEST_PATH = (
         (Turns.LEFT_TURN, 7),
         (Turns.RIGHT_TURN, 6),
@@ -21,12 +21,20 @@ class Navigator:
         self.__path = self.TEST_PATH
         self.__step = 0
 
-        self.__setStartingPoint()
-        with open('src/python/decisive/rsc/StopLines.json') as f:
+        with open('src/python/decisive/rsc/stop_lines.json') as f:
             self.__stop_lines = json.load(f)
+        with open('src/python/localization/rsc/paths.json') as f:
+            self.__path_coords = json.load(f)[self.USED_PATH]
         self.__passive_pass_stop_lines = [
             '0', '10', '11', '23', '41', '43'
         ]
+
+    def setPath(self, path):
+        self.__path = path
+
+    def predefinePath(self):
+        self.__setStartingPoint()
+        self.__control_base.send_route_coordinates(self.__path_coords)
 
     def getNextTurn(self) -> Turns | None:
         direction = self.__control_base.machine.getDirection()
@@ -73,13 +81,11 @@ class Navigator:
         return False
 
     def __setStartingPoint(self):
-        with open('src/python/decisive/rsc/StartingPoints.json') as f:
+        with open('src/python/decisive/rsc/starting_points.json') as f:
             data = json.load(f).get(self.STARTING_POINT)
         if data is not None:
             direction, coordinates = Directions[data['approach']], data['position']
             self.__control_base.machine.initializeStartingPoint(direction, coordinates)
-            self.__logger.debug(f'Coordinates initialized to {coordinates}')
-            self.__logger.debug(f'Direction initialized to {direction.name}')
 
     @staticmethod
     def turnToExit(turn: Turns) -> Exits:

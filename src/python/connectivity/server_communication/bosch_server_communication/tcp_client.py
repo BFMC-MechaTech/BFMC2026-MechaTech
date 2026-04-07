@@ -3,7 +3,6 @@ import json
 from connectivity.server_communication.bosch_server_communication.tcp_listener import TcpListener
 from connectivity.server_communication.bosch_server_communication.tcp_connector import TcpConnector
 from connectivity.server_communication.subscription_manager import SubscriptionManager
-from connectivity.server_communication.bosch_server_communication.road_object_type import RoadObjectType
 
 
 class TcpClient:

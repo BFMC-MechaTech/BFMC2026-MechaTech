@@ -1,0 +1,160 @@
+{
+    "150": {
+        "stop_id": 18,
+        "rules": [
+            { "offset": 3, "future": "13", "turn": "FORWARD" },
+            { "offset": 3, "future": "15", "turn": "LEFT_TURN" }
+        ]
+    },
+    "148": {
+        "stop_id": 19,
+        "rules": [
+            { "offset": 3, "future": "88", "turn": "LEFT_TURN" },
+            { "offset": 3, "future": "92", "turn": "RIGHT_TURN" }
+        ]
+    },
+    "147": {
+        "stop_id": 20,
+        "rules": [
+            { "offset": 3, "future": "17", "turn": "FORWARD" },
+            { "offset": 3, "future": "15", "turn": "RIGHT_TURN" }
+        ]
+    },
+    "149": {
+        "stop_id": 21,
+        "rules": [
+            { "offset": 3, "future": "3", "turn": "RIGHT_TURN" },
+            { "offset": 3, "future": "7", "turn": "LEFT_TURN" }
+        ]
+    },
+    "143": {
+        "stop_id": 22,
+        "rules": [
+            { "offset": 3, "future": "92", "turn": "FORWARD" },
+            { "offset": 3, "future": "90", "turn": "RIGHT_TURN" }
+        ]
+    },
+    "146": {
+        "stop_id": 23,
+        "rules": [
+            { "offset": 3, "future": "97", "turn": "FORWARD" },
+            { "offset": 3, "future": "99", "turn": "LEFT_TURN" }
+        ]
+    },
+    "137": {
+        "stop_id": 24,
+        "rules": [
+            { "offset": 3, "future": "13", "turn": "LEFT_TURN" },
+            { "offset": 3, "future": "17", "turn": "RIGHT_TURN" }
+        ]
+    },
+    "140": {
+        "stop_id": 25,
+        "rules": [
+            { "offset": 3, "future": "27", "turn": "FORWARD" },
+            { "offset": 3, "future": "29", "turn": "LEFT_TURN" },
+            { "offset": 3, "future": "25", "turn": "RIGHT_TURN" }
+        ]
+    },
+    "219": {
+        "stop_id": 26,
+        "rules": [
+            { "offset": 3, "future": "1", "turn": "LEFT_TURN" },
+            { "offset": 3, "future": "7", "turn": "FORWARD" }
+        ]
+    },
+    "222": {
+        "stop_id": 27,
+        "rules": [
+            { "offset": 3, "future": "39", "turn": "FORWARD" },
+            { "offset": 3, "future": "37", "turn": "RIGHT_TURN" }
+        ]
+    },
+    "133": {
+        "stop_id": 28,
+        "rules": [
+            { "offset": 3, "future": "97", "turn": "LEFT_TURN" },
+            { "offset": 3, "future": "101", "turn": "RIGHT_TURN" }
+        ]
+    },
+    "134": {
+        "stop_id": 29,
+        "rules": [
+            { "offset": 3, "future": "29", "turn": "FORWARD" },
+            { "offset": 3, "future": "31", "turn": "LEFT_TURN" },
+            { "offset": 3, "future": "27", "turn": "RIGHT_TURN" }
+        ]
+    },
+    "131": {
+        "stop_id": 30,
+        "rules": [
+            { "offset": 3, "future": "25", "turn": "FORWARD" },
+            { "offset": 3, "future": "27", "turn": "LEFT_TURN" },
+            { "offset": 3, "future": "31", "turn": "RIGHT_TURN" }
+        ]
+    },
+    "132": {
+        "stop_id": 31,
+        "rules": [
+            { "offset": 3, "future": "43", "turn": "LEFT_TURN" },
+            { "offset": 3, "future": "39", "turn": "RIGHT_TURN" }
+        ]
+    },
+    "121": {
+        "stop_id": 35,
+        "rules": [
+            { "offset": 3, "future": "101", "turn": "FORWARD" },
+            { "offset": 3, "future": "99", "turn": "RIGHT_TURN" }
+        ]
+    },
+    "109": {
+        "stop_id": 36,
+        "rules": [
+            { "offset": 3, "future": "31", "turn": "FORWARD" },
+            { "offset": 3, "future": "25", "turn": "LEFT_TURN" },
+            { "offset": 3, "future": "29", "turn": "RIGHT_TURN" }
+        ]
+    },
+    "113": {
+        "stop_id": 37,
+        "rules": [
+            { "offset": 3, "future": "70", "turn": "LEFT_TURN" },
+            { "offset": 3, "future": "74", "turn": "RIGHT_TURN" }
+        ]
+    },
+    "216": {
+        "stop_id": 38,
+        "rules": [
+            { "offset": 3, "future": "43", "turn": "FORWARD" },
+            { "offset": 3, "future": "37", "turn": "LEFT_TURN" }
+        ]
+    },
+    "205": {
+        "stop_id": 39,
+        "rules": [
+            { "offset": 4, "future": "188", "turn": "LEFT_TURN" },
+            { "offset": 3, "future": "208", "turn": "RIGHT_TURN" }
+        ]
+    },
+    "130": {
+        "stop_id": 41,
+        "rules": [
+            { "offset": 3, "future": "70", "turn": "FORWARD" },
+            { "offset": 3, "future": "72", "turn": "LEFT_TURN" }
+        ]
+    },
+    "209": {
+        "stop_id": 42,
+        "rules": [
+            { "offset": 3, "future": "74", "turn": "FORWARD" },
+            { "offset": 3, "future": "72", "turn": "RIGHT_TURN" }
+        ]
+    },
+    "184": {
+        "stop_id": 43,
+        "rules": [
+            { "offset": 5, "future": "188", "turn": "FORWARD" },
+            { "offset": 4, "future": "211", "turn": "LEFT_TURN" }
+        ]
+    }
+}

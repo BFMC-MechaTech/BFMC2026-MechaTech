@@ -12,12 +12,14 @@ from connectivity.server_communication.bfmc_object_mapping.bfmc_object_mapper im
 
 class MiddleCommunicator:
     POLLING_PER = 0.12
+    DEFAULT_BFMC_OBJECT_CACHE = (0, 3)
 
     def __init__(self, websocket_client):
         self.__control_base = ControlBase()
         self.__positioner = ObjectsPositioner()
         self.__bfmc_object_mapper = BfmcObjectMapper(self.__control_base)
         self.__stomp_websocket_client = websocket_client
+        self.__bfmc_object_cache = {}
 
         self.__sender_thread = Thread(target=self.send_to_server, daemon=True)
         self.__prev_sensor_data = {}
@@ -80,7 +82,21 @@ class MiddleCommunicator:
         for obj in road_objects_list:
             bfmc_object = self.__bfmc_object_mapper.map_object_to_bfmc_object(obj)
             if bfmc_object[0] is not None:
-                self.__control_base.traffic_server_client.send_road_object(*bfmc_object)
+                object_times_viewed, ticks_before_deletion = self.__bfmc_object_cache.get(bfmc_object[0], self.DEFAULT_BFMC_OBJECT_CACHE)
+                if object_times_viewed == 0:
+                    self.__control_base.traffic_server_client.send_road_object(*bfmc_object)
+            
+                object_times_viewed += 1
+                self.__bfmc_object_cache[bfmc_object[0]] = (object_times_viewed, ticks_before_deletion)
+            
+        for cache_object in self.__bfmc_object_cache.keys():
+            if cache_object not in road_objects_list:
+                object_times_viewed, ticks_before_deletion = self.__bfmc_object_cache.get(cache_object)
+                ticks_before_deletion -= 1
+                if ticks_before_deletion == 0:
+                    self.__bfmc_object_cache.pop(cache_object)
+                    continue
+                self.__bfmc_object_cache[cache_object] = (object_times_viewed, ticks_before_deletion)
 
     def __gather_sensor_data(self) -> dict:
         gathered_data = self.__control_base.nucleo.getReadings().copy()

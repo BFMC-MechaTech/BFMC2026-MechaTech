@@ -3,7 +3,7 @@ from time import sleep
 from auxiliary.ControlBase import ControlBase
 from localization.Localization import Localizer
 from decisive.Navigation import Navigator
-from motion.Intersection import Intersection
+from motion.Intersection import Intersection, Turns
 from motion.Parking import ParkingMaster
 from motion.Roundabout import Roundabout
 from motion.Highway import HighwayHandler
@@ -118,7 +118,8 @@ class Operator:
                 SpeedResetByDistance(self.CROSSWALK_DIST, self.CROSSWALK_SPEED)
                 return
             Intersection().passIntersection(turn, True)
-            self.__follower.restartFollowing()
+            offset = Intersection.RIGHT_TURN_CENTER_OFFSET if turn == Turns.RIGHT_TURN else 0
+            self.__follower.restartFollowing(center_offset=offset)
             return
 
         if sign == 'Round-about':
@@ -140,7 +141,8 @@ class Operator:
 
         if not passive_junction_pass:
             Intersection().passIntersection(turn)
-            self.__follower.restartFollowing(None)
+            offset = Intersection.RIGHT_TURN_CENTER_OFFSET if turn == Turns.RIGHT_TURN else 0
+            self.__follower.restartFollowing(None, offset)
             return
         self.__control_base.corrector.disableForDistance(Intersection.PASSTHROUGH_DIST)
         self.__control_base.nucleo.setSpeedSetpoint(self.__control_base.optimizer.MAX_SPEED)

@@ -13,10 +13,10 @@ class LaneHandler:
         self.__passed_iterations = 0
         self.__augmented = False
 
-    def restartFollowing(self, speed=CITY_SPEED):
+    def restartFollowing(self, speed=CITY_SPEED, center_offset=0):
         self.__passed_iterations = 0
         self.__control_base.logger.info('Lane following')
-        self.__control_base.lane_tracker.resetSticking()
+        self.__control_base.lane_tracker.resetSticking(center_offset)
         self.__control_base.nucleo.setControlMode(ControlModes.LANE_PID)
         if speed is not None:
             self.__control_base.nucleo.setSpeedSetpoint(speed)

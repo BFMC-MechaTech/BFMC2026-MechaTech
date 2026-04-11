@@ -10,14 +10,14 @@ class BfmcObjectId(Enum):
     ROUNDABOUT_SIGN = 7
     ONE_WAY_ROAD_SIGN = 8
     NO_ENTRY_ROAD_SIGN = 9
-    STATIC_CAR_ON_PARKING = 10 # car + parking
-    PEDESTRIAN_ON_CROSSWALK = 11 # lucy + crosswalkStatus
-    PEDESTRIAN_ON_ROAD = 12 # lucy
-    ROADBLOCK = 13 # do not show
+    STATIC_CAR_ON_PARKING = 10
+    PEDESTRIAN_ON_CROSSWALK = 11
+    PEDESTRIAN_ON_ROAD = 12
+    ROADBLOCK = 13
     TRAFFIC_LIGHT = 14
-    FOG = 15 # do not show
-    TUNNEL = 16 # check the graph and show it from there.
-    RAMP = 17 # check the graph and show it from there.
+    FOG = 15
+    TUNNEL = 16
+    RAMP = 17
 
     @property
     def id(self) -> int:

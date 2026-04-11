@@ -162,7 +162,7 @@ class OvertakeHandler:
         while True:
             self.__tickForStateChange()
             lane_frame = self.__control_base.camera.generateLaneFrame()
-            self.__control_base.lane_tracker.resetSticking(True)
+            self.__control_base.lane_tracker.resetSticking(silent=True)
             self.__control_base.lane_tracker.computeRawSteering(lane_frame, thick_lines=highway)
             lines_properties = self.__control_base.lane_tracker.getLaneProperties()
             if steering < 0:

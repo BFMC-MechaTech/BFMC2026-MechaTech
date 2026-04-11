@@ -67,6 +67,7 @@ class LaneTracker:
         self.__last_compute = time()
         self.__fps = 0
 
+        self.__center_offset = 0
         self.__context_wide_lane = False
 
     def computeRawSteering(self, grayscale_frame, adherence='best', default=0,
@@ -155,9 +156,10 @@ class LaneTracker:
                 bounds.append(None)
         return bounds
 
-    def resetSticking(self, silent=False):
+    def resetSticking(self, centerpoint_offset=0, silent=False):
         if not silent:
             self.__logger.debug('Lane sticking reset')
+        self.__center_offset = centerpoint_offset
         self.__line_left.reset()
         self.__line_right.reset()
 
@@ -325,20 +327,22 @@ class LaneTracker:
                 left_candidate = properties[0]
             elif properties[0][1] > self.__center - drift:
                 right_candidate = properties[0]
+            self.__center_offset = 0
             return left_candidate, right_candidate
 
         closest_left_diff = closest_right_diff = self.__center
         for status, value, slope in properties:
-            if value < self.__center:
+            if value < self.__center + self.__center_offset:
                 diff = self.__center - value
                 if diff < closest_left_diff:
                     left_candidate = (status, value, slope)
                     closest_left_diff = diff
-            elif value > self.__center:
+            elif value > self.__center + self.__center_offset:
                 diff = value - self.__center
                 if diff < closest_right_diff:
                     right_candidate = (status, value, slope)
                     closest_right_diff = diff
+        self.__center_offset = 0
         return left_candidate, right_candidate
 
     def __getRawSteering(self, adherence, default) -> int:

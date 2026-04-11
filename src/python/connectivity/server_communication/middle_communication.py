@@ -76,25 +76,23 @@ class MiddleCommunicator:
         road_objects_list = self.__positioner.getRoadObjects()
         objects = RoadObjects(road_objects_list)
         self.__stomp_websocket_client.send_message(objects, "/app/road-objects/create")
-        self.__send_objects_to_bfmc_server(road_objects_list)
+        self.__send_to_bfmc(road_objects_list)
 
-    def __send_objects_to_bfmc_server(self, road_objects_list):
+    def __send_to_bfmc(self, road_objects_list):
         zone_bfmc_objects = self.__bfmc_object_mapper.map_zone_object_to_bfmc_object()
         if zone_bfmc_objects[0] is not None:
-            object_times_viewed = self.__bfmc_object_cache.get(10000 + zone_bfmc_objects[0], 0)
-            if object_times_viewed == self.CONFIDENCE_ITERATIONS:
-                self.__control_base.traffic_server_client.send_road_object(*zone_bfmc_objects)
-            object_times_viewed += 1
-            self.__bfmc_object_cache[10000 + zone_bfmc_objects[0]] = object_times_viewed
+            self.__process_bfmc_transmission(1000 + zone_bfmc_objects[0], zone_bfmc_objects)
 
         for obj in road_objects_list:
             bfmc_object = self.__bfmc_object_mapper.map_object_to_bfmc_object(obj)
             if bfmc_object[0] is not None:
-                object_times_viewed = self.__bfmc_object_cache.get(obj.id, 0)
-                if object_times_viewed == self.CONFIDENCE_ITERATIONS:
-                    self.__control_base.traffic_server_client.send_road_object(*bfmc_object)
-                object_times_viewed += 1
-                self.__bfmc_object_cache[obj.id] = object_times_viewed
+                self.__process_bfmc_transmission(obj.id, bfmc_object)
+
+    def __process_bfmc_transmission(self, cache_id, bfmc_data):
+        object_times_viewed = self.__bfmc_object_cache.get(cache_id, 0)
+        if object_times_viewed == self.CONFIDENCE_ITERATIONS:
+            self.__control_base.traffic_server_client.send_road_object(*bfmc_data)
+        self.__bfmc_object_cache[cache_id] = object_times_viewed + 1
 
     def __gather_sensor_data(self) -> dict:
         gathered_data = self.__control_base.nucleo.getReadings().copy()

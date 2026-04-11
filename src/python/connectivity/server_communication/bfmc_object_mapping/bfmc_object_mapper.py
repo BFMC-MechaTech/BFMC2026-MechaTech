@@ -1,5 +1,3 @@
-import numpy as np
-
 from connectivity.server_communication.bfmc_object_mapping.bfmc_object_id import BfmcObjectId
 
 
@@ -12,7 +10,7 @@ class BfmcObjectMapper:
     def __init__(self, control_base):
         self.__control_base = control_base
 
-    def map_zone_object_to_bfmc_object(self) -> tuple[int, float, float]:
+    def map_zone_object_to_bfmc_object(self) -> tuple:
         car_position = self.__control_base.machine.getPosition()
         if self.__is_car_in_zone(car_position, self.ZONES.get("ramp")):
             return BfmcObjectId.RAMP.id, car_position[0], car_position[1]
@@ -20,7 +18,7 @@ class BfmcObjectMapper:
             return BfmcObjectId.TUNNEL.id, car_position[0], car_position[1]
         return None, None, None
 
-    def map_object_to_bfmc_object(self, obj) -> tuple[int, float, float]:
+    def map_object_to_bfmc_object(self, obj) -> tuple:
         if obj.name == "lucy":
             if self.__control_base.lane_tracker.getCrosswalkStatus():
                 return BfmcObjectId.PEDESTRIAN_ON_CROSSWALK.id, obj.x, obj.y

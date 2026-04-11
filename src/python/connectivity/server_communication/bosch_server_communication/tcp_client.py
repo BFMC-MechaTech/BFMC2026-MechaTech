@@ -19,6 +19,9 @@ class TcpClient:
     def subscribe(self, topic, callback):
         self.__subscription_manager.subscribe(topic, callback)
 
+    def unsubscribe(self, topic):
+        self.__subscription_manager.remove_subscription(topic)
+
     def __unsubscribe_from_location(self):
         self.__send_message("locIDubsub", {})
 

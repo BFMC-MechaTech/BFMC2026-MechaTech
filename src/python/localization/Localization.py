@@ -64,8 +64,8 @@ class Localizer:
 
     def composePath(self) -> tuple:
         self.__collection_event.wait() 
-        avg_x = sum(p[0] for p in self.__collected_points) / self.POINTS_TO_COLLECT
-        avg_y = sum(p[1] for p in self.__collected_points) / self.POINTS_TO_COLLECT
+        self.__control_base.traffic_server_client.unsubscribe("/GPS")
+        avg_x, avg_y = self.__findAveragePosition()
         start_node = self.__findClosestNode(avg_x, avg_y)
         nodes = nx.dijkstra_path(
             self.__track_graph,
@@ -78,6 +78,11 @@ class Localizer:
         self.__control_base.send_route_coordinates(route_coords)
         self.__control_base.logger.info('Localization complete!')
         return self.__deriveCommands(nodes) + self.MAIN_PATH
+
+    def __findAveragePosition(self) -> tuple:
+        avg_x = sum(p[0] for p in self.__collected_points) / self.POINTS_TO_COLLECT
+        avg_y = sum(p[1] for p in self.__collected_points) / self.POINTS_TO_COLLECT
+        return avg_x, avg_y
 
     def __findClosestNode(self, x, y) -> str:
 

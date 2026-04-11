@@ -11,7 +11,7 @@ const CarSprite: React.FC<CarSpriteProps> = ({ sensorsData }) => {
   const rawSensorRotation = Number(sensorsData?.get("rotation") ?? 0);
 
   useEffect(() => {
-    let delta = ((rawSensorRotation - (displayRotation % 360) + 540) % 360) - 180;
+    const delta = ((rawSensorRotation - (displayRotation % 360) + 540) % 360) - 180;
     const finalRotation = displayRotation + delta;
     setDisplayRotation(finalRotation);
   }, [rawSensorRotation]);

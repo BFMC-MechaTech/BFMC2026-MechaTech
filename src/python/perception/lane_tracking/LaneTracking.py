@@ -32,6 +32,7 @@ class LaneTracker:
 
     APPEND_DIST = 15
     MUTUAL_DIST = 62
+    ORBIT_ZONE = 15
     CENTER_DRIFT_FROM_SLOPE_CONV_COEF = 0.72
     ADHERENCE_REL_DIST = 0.24
 
@@ -68,13 +69,19 @@ class LaneTracker:
 
         self.__context_wide_lane = False
 
-    def computeRawSteering(self, grayscale_frame, adherence='best', default=0, thick_lines=False) -> list:
+    def computeRawSteering(self, grayscale_frame, adherence='best', default=0,
+                           thick_lines=False, strict_assign=False) -> list:
         self.__updateForWideLane()
         peaks = self.__getPeaks(grayscale_frame, self.__peak_prominence, thick_lines)
         self.__lines, self.__properties = self.__getClusters(peaks, thick_lines=thick_lines)
         left_result, right_result = self.__matchCentroids(self.__properties)
         self.__line_left.updateFiltValue(left_result[1] if left_result else None)
         self.__line_right.updateFiltValue(right_result[1] if right_result else None)
+        if strict_assign:
+            if self.__line_left.filt_val is not None and self.__line_left.filt_val > self.ORBIT_ZONE:
+                self.__line_left.reset()
+                left_result = None
+
         self.__updateFPS()
         new_lane_lines = [
             [left_result[0], round(self.__line_left.filt_val, 1), left_result[2]

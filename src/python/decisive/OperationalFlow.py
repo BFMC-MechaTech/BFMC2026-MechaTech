@@ -28,7 +28,7 @@ class Operator:
     STOP_LINE_REL_DIST = 25
     STOP_SIGN_PAUSE = 2.5
 
-    CRIT_SPOT = (19.6, 12.9)
+    CRIT_SPOTS = (19.6, 12.9, 19.78, 10.93)
     CRIT_SPOT_RADIUS = 0.35
     CRIT_SPOT_HEADING_RANGE = (110, 120)
     CRIT_SPOT_END_STEERING = 77
@@ -51,6 +51,8 @@ class Operator:
         self.__parking_zone_passed = False
         self.__parking_succeeded = False
 
+        self.__adherence = 'best'
+
     def startOperation(self, localize, starting_point=False):
         self.__control_base.object_detector.startDetection()
         self.__control_base.nucleo.restartNVIC()
@@ -69,7 +71,7 @@ class Operator:
 
     def tickForOperation(self):
         self.__tickForStateChange()
-        self.__follower.tickForLane(opt_block=self.__stop_line)
+        self.__follower.tickForLane(adherence=self.__adherence, opt_block=self.__stop_line)
         self.__obstacler.tickForObstacle()
         self.__obstacler.processTunnelState()
         self.__stop_line = self.__follower.tickForStopLine()
@@ -227,11 +229,14 @@ class Operator:
         x, y = self.__control_base.machine.getPosition()
         heading = self.__control_base.machine.getHeadingDeg()
         if self.CRIT_SPOT_HEADING_RANGE[0] < heading < self.CRIT_SPOT_HEADING_RANGE[1] and (
-            (x - self.CRIT_SPOT[0]) ** 2 + (y - self.CRIT_SPOT[1]) ** 2 < self.CRIT_SPOT_RADIUS ** 2):
+            (x - self.CRIT_SPOTS[0]) ** 2 + (y - self.CRIT_SPOTS[1]) ** 2 < self.CRIT_SPOT_RADIUS ** 2):
             self.__control_base.logger.warn("Missing markings pattern detected")
             self.__transient.performTransient(self.__follower.getLastSteering(), self.CRIT_SPOT_END_STEERING)
             self.__fixedSteeringWait(self.CRIT_SPOT_PASS_DIST)
             self.__control_base.lane_tracker.resetSticking()
+        if (x - self.CRIT_SPOTS[2]) ** 2 + (y - self.CRIT_SPOTS[3]) ** 2 < self.CRIT_SPOT_RADIUS ** 2:
+            self.__adherence = 'right'
+        else: self.__adherence = 'best'
 
     def __fixedSteeringWait(self, thres_dist):
         detect_dist = self.__control_base.machine.getDistance()

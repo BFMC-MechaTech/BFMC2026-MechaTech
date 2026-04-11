@@ -5,6 +5,7 @@ from connectivity.serial_communication.SerialCommunicator import ControlModes
 class LaneHandler:
     CITY_SPEED = 25
     ITER_BETWEEN_OPT = 50
+    ORBIT_STABLE = 2
 
     def __init__(self):
         self.__control_base = ControlBase()
@@ -26,10 +27,13 @@ class LaneHandler:
         self.__tickForOptimization(opt_block, lane_frame, thick_lines)
         if exits_counting:
             self.__control_base.exits_tracker.updateExitsCount(lane_frame)
+            exits_count = self.__control_base.exits_tracker.getExitsCount()
+        strict_assign = True if exits_counting and exits_count >= self.ORBIT_STABLE else False
         steering = self.__control_base.lane_tracker.computeRawSteering(lane_frame,
                                                                        adherence,
                                                                        default,
-                                                                       thick_lines)
+                                                                       thick_lines,
+                                                                       strict_assign)
         steering = min(max(steering + lean, -100), 100)
         self.__control_base.nucleo.sendCommand(steering)
         if not self.__augmented:

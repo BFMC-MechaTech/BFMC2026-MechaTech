@@ -12,6 +12,14 @@ class BfmcObjectMapper:
     def __init__(self, control_base):
         self.__control_base = control_base
 
+    def map_zone_object_to_bfmc_object(self) -> tuple[int, float, float]:
+        car_position = self.__control_base.machine.getPosition()
+        if self.__is_car_in_zone(car_position, self.ZONES.get("ramp")):
+            return BfmcObjectId.RAMP.id, car_position[0], car_position[1]
+        if self.__is_car_in_zone(car_position, self.ZONES.get("tunnel")):
+            return BfmcObjectId.TUNNEL.id, car_position[0], car_position[1]
+        return None, None, None
+
     def map_object_to_bfmc_object(self, obj) -> tuple[int, float, float]:
         if obj.name == "lucy":
             if self.__control_base.lane_tracker.getCrosswalkStatus():
@@ -20,24 +28,16 @@ class BfmcObjectMapper:
         if obj.name == "car" and self.__control_base.isParkingZone():
             return BfmcObjectId.STATIC_CAR_ON_PARKING.id, obj.x, obj.y
 
-        car_position = self.__control_base.machine.getPosition()
-        if self.__is_car_in_zone(car_position, self.ZONES.get("ramp")):
-            return BfmcObjectId.RAMP.id, car_position[0], car_position[1]
-        if self.__is_car_in_zone(car_position, self.ZONES.get("tunnel")):
-            return BfmcObjectId.TUNNEL.id, car_position[0], car_position[1]
         bfmc_enum = BfmcObjectId.from_name(obj.name)
         if bfmc_enum is None:
             return None, None, None
         return bfmc_enum.id, obj.x, obj.y
 
     def __is_car_in_zone(self, car_position, zone):
-        car_position_np = np.array(car_position)
-        corners = [np.array(c) for c in zone]
-        for i in range(4):
-            corner = corners[i]
-            next_corner = corners[(i + 1) % 4]
-            edge = next_corner - corner
-            from_corner_to_car = car_position_np - corner
-            if np.cross(edge, from_corner_to_car) < 0:
-                return False
-        return True
+        if not car_position:
+            return False
+        x_coordinates = [point[0] for point in zone]
+        y_coordinates = [point[1] for point in zone]
+        min_x, max_x = min(x_coordinates), max(x_coordinates)
+        min_y, max_y = min(y_coordinates), max(y_coordinates)
+        return min_x <= car_position[0] <= max_x and min_y <= car_position[1] <= max_y

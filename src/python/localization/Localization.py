@@ -9,7 +9,7 @@ from localization.KinematicModel import Directions
 
 
 class Localizer:
-    POINTS_TO_COLLECT = 20
+    POINTS_TO_COLLECT = 5
     TRANS_NODE = '151'
     USED_PATH = 'MainPath'
     MAIN_PATH = (
@@ -76,6 +76,7 @@ class Localizer:
         self.__control_base.machine.initializeStartingPoint(direction, (avg_x, avg_y))
         route_coords = [self.__getNodeCoordinates(n) for n in nodes[1:]] + self.__path_coords
         self.__control_base.send_route_coordinates(route_coords)
+        self.__control_base.logger.info('Localization complete!')
         return self.__deriveCommands(nodes) + self.MAIN_PATH
 
     def __findClosestNode(self, x, y) -> str:

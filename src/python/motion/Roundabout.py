@@ -20,12 +20,12 @@ class Roundabout:
     CITY_SPEED = 25
 
     INIT_ALN_DIST = 0.32
-    ENTER_DIST = 0.34
+    ENTER_DIST = 0.35
     EXIT_DIST = 0.55
 
     ENTER_STEER = 80
     BIAS_STEER = -95
-    LEAN_STEER = -20
+    LEAN_STEER = -10
 
     def __init__(self):
         self.__control_base = ControlBase()

@@ -7,12 +7,36 @@ from motion.Roundabout import Exits
 
 
 class Navigator:
-    STARTING_POINT = '12'
+    STARTING_POINT = '13'
     USED_PATH = 'MainPath'
     TEST_PATH = (
-        (Turns.LEFT_TURN, 7),
-        (Turns.RIGHT_TURN, 6),
-        (Turns.LEFT_TURN, 8),
+        (Turns.RIGHT_TURN, 36),
+        (Turns.RIGHT_TURN, 31),
+        (None, 42),
+        (Turns.RIGHT_TURN, 36),
+        (Turns.RIGHT_TURN, 31),
+        (None, 42),
+        (Turns.RIGHT_TURN, 36),
+        (Turns.RIGHT_TURN, 31),
+        (None, 42),
+        (Turns.RIGHT_TURN, 36),
+        (Turns.RIGHT_TURN, 31),
+        (None, 42),
+        (Turns.RIGHT_TURN, 36),
+        (Turns.RIGHT_TURN, 31),
+        (None, 42),
+        (Turns.RIGHT_TURN, 36),
+        (Turns.RIGHT_TURN, 31),
+        (None, 42),
+        (Turns.RIGHT_TURN, 36),
+        (Turns.RIGHT_TURN, 31),
+        (None, 42),
+        (Turns.RIGHT_TURN, 36),
+        (Turns.RIGHT_TURN, 31),
+        (None, 42),
+        (Turns.RIGHT_TURN, 36),
+        (Turns.RIGHT_TURN, 31),
+        (None, 42),
     )
 
     def __init__(self):
@@ -64,7 +88,7 @@ class Navigator:
             return True, None
         expected_dir, position = result
         if direction == expected_dir:
-            self.__logger.warn(f'Direction matches stop line {stop_line_id}')
+            self.__logger.info(f'Direction matches stop line {stop_line_id}')
             return True, position
         return False, position
 

@@ -88,7 +88,7 @@ class ControlBase:
 
     def send_route_coordinates(self, coordinates):
         route = [Coordinate(x=x, y=y) for x, y in coordinates]
-        self.__control_base.dashboard_client.send_message(
+        self.dashboard_client.send_message(
             Coordinates(route), 
             "/app/track/coordinates/create"
         )

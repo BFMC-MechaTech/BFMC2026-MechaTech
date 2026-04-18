@@ -13,8 +13,8 @@ class DepthDetector:
     MIN_DEPTH = 200
     BIAS_SHADOW_DEPTH = 50
 
-    SCAN_EPS = 10
-    SCAN_MIN_SAMPLES = 3
+    SCAN_EPS = 12
+    SCAN_MIN_SAMPLES = 2
     AVG_AGRESSION = 0.75
     OVERLAP_THRES = 0.25
     MAX_ASPECT_RATIO = 4

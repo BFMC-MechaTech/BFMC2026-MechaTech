@@ -6,27 +6,23 @@ from motion.auxiliary.SteeringTransition import SteeringTransient
 
 
 class HighwayHandler:
-    HIGHWAY_SPEED = 40
+    HIGHWAY_SPEED = 50
     CITY_SPEED = 25
 
-    OVERTAKE_START_SAFE_DIST = 6.75
-    OVERTAKE_RETURN_SAFE_DIST = 6.25
-    HIGHWAY_MIN_DIST = 6.95
-    ENTER_MIN_DIST = 0.75
+    OVERTAKE_RETURN_SAFE_DIST = 7.95  # 6.85 if 40
+    HIGHWAY_MIN_DIST = 6.45  # 6.65 if 40
+    ENTER_MIN_DIST = 0.95
     POST_ENTER_LEAN = -20
-    POST_ENTER_TRACKING_DIST = 0.25
-    LANE_SWITCH_DIST = 0.45
-    EXIT_STEER = -75
-    CONVERGENCE_WAIT = 0.2
+    POST_ENTER_TRACKING_DIST = 0.5
+    EXIT_SWITCH_DIST = 0.6
+    EXIT_STEER = -78
     UPD_PER = 0.025
 
     def __init__(self):
         self.__control_base = ControlBase()
         self.__obstacler = ObstacleHandler()
         self.__follower = LaneHandler()
-        self.__overtaker = OvertakeHandler(self.__obstacler,
-                                           self.OVERTAKE_START_SAFE_DIST,
-                                           self.OVERTAKE_RETURN_SAFE_DIST)
+        self.__overtaker = OvertakeHandler(self.__obstacler, self.OVERTAKE_RETURN_SAFE_DIST)
         self.__transient = SteeringTransient(self.__obstacler)
         self.__exit_sign = False
 
@@ -85,7 +81,7 @@ class HighwayHandler:
                 self.__tickForStateChange()
                 self.__obstacler.tickForObstacle()
                 passed_dist = self.__control_base.machine.getDistance() - detect_dist
-                if passed_dist >= self.LANE_SWITCH_DIST:
+                if passed_dist >= self.EXIT_SWITCH_DIST:
                     self.__follower.restartFollowing(None)
                     break
         self.__control_base.corrector.enableCorrection()

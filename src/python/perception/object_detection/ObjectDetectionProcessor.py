@@ -13,11 +13,12 @@ from perception.object_detection.DepthObjectDetection import DepthDetector
 
 
 class ObjectDetectionProcessor:
-    ECO_MODE_PER = 0.095
+    ECO_MODE_PER = 0.12
     FAST_MODE_PER = 0.075
     UPD_PER = 0.015
 
-    SIGN_BUFFER_SIZE = 15
+    SIGN_BUFFER_SIZE = 12
+    OBSTACLE_BUFFER_SIZE = 3
     DETECT_CONFIDENCE = 0.32
     DEFAULT_CONFIDENCE = 0.45
     NO_DEPTH_CONF_BIAS = 0.25
@@ -48,7 +49,8 @@ class ObjectDetectionProcessor:
         'No-entry' : 0.67,
         'One-way' : 0.68,
         'Light' : 0.42,
-        'Stop' : 0.32
+        'Stop' : 0.35,
+        'Car' : 0.40
     }
     DETECTIONS = [
         'Car', 'Crosswalk', 'Highway_entrance', 'Highway_exit',
@@ -241,8 +243,8 @@ class ObjectDetectionProcessor:
         with self.__data_lock:
             self.__clr_detector.reset()
             self.__detections = {
-                'lucy': deque([self.__detections['lucy']], maxlen=self.SIGN_BUFFER_SIZE),
-                'car': deque([self.__detections['car']], maxlen=self.SIGN_BUFFER_SIZE),
+                'lucy': deque([self.__detections['lucy']], maxlen=self.OBSTACLE_BUFFER_SIZE),
+                'car': deque([self.__detections['car']], maxlen=self.OBSTACLE_BUFFER_SIZE),
                 'sign': deque([self.__detections['sign']], maxlen=self.SIGN_BUFFER_SIZE),
                 'depth': self.__detections['depth']
             }

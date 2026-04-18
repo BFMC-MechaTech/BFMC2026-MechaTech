@@ -28,11 +28,15 @@ class Operator:
     STOP_LINE_REL_DIST = 25
     STOP_SIGN_PAUSE = 2.5
 
-    CRIT_SPOTS = (19.6, 12.9, 19.78, 10.93)
-    CRIT_SPOT_RADIUS = 0.35
-    CRIT_SPOT_HEADING_RANGE = (110, 120)
-    CRIT_SPOT_END_STEERING = 77
-    CRIT_SPOT_PASS_DIST = 0.72
+    HIGHWAY_ENTER_SPOTS = ((14.70, 10.77), (5.89, 11.78))
+    PARKING_SPOTS = ((8.54, 0.90), (12.33, 0.92))
+    VALIDATION_RADIUS = 1.15
+
+    MISS_SPOTS = ([(19.6, 12.9)], [(19.78, 10.93)])
+    MISS_SPOT_RADIUS = 0.35
+    MISS_SPOT_HEADING_RANGE = (110, 120)
+    MISS_SPOT_END_STEERING = 77
+    MISS_SPOT_PASS_DIST = 0.72
 
     def __init__(self):
         self.__control_base = ControlBase()
@@ -100,11 +104,12 @@ class Operator:
             self.__first_detection = True
 
         elif not self.__stop_line:
+            x, y = self.__control_base.machine.getPosition()
             self.__overtaker.blockForOvertake()
-            self.__blockForMissingMarkingsSpot()
+            self.__blockForMissingMarkingsSpot(x, y)
             sign = str(self.__control_base.object_detector.getSign())
             if sign != 'None':
-                self.__analyzeStraySignAndAct(sign)
+                self.__analyzeStraySignAndAct(sign, x, y)
 
     def __analyzeIntersectionAndAct(self):
         turn, passive_junction_pass = self.__navigator.getNextTurn()
@@ -147,8 +152,9 @@ class Operator:
         self.__control_base.corrector.disableForDistance(Intersection.PASSTHROUGH_DIST)
         self.__control_base.nucleo.setSpeedSetpoint(self.__control_base.optimizer.MAX_SPEED)
 
-    def __analyzeStraySignAndAct(self, sign):
-        if sign == 'Parking' and not self.__parking_zone_passed:
+    def __analyzeStraySignAndAct(self, sign, x, y):
+        if sign == 'Parking' and not self.__parking_zone_passed and (
+            self.__inZone(x, y, self.PARKING_SPOTS, self.VALIDATION_RADIUS)):
             self.__control_base.logger.info(f'Sign detected: {sign}')
             if self.__parking_succeeded:
                 self.__control_base.optimizer.enableSpeedOptimization()
@@ -162,7 +168,8 @@ class Operator:
                 if parker.tickForSpot() and parker.executeManeuver():
                     self.__parking_succeeded = True
                     return
-        elif sign == 'Highway_entrance':
+        elif sign == 'Highway_entrance' and (
+            self.__inZone(x, y, self.HIGHWAY_ENTER_SPOTS, self.VALIDATION_RADIUS)):
             self.__control_base.logger.info(f'Sign detected: {sign}')
             HighwayHandler().passHighway()
 
@@ -227,16 +234,15 @@ class Operator:
             if curr_dist > self.CHESSBOARD_DIST:
                 return
 
-    def __blockForMissingMarkingsSpot(self):
-        x, y = self.__control_base.machine.getPosition()
+    def __blockForMissingMarkingsSpot(self, x, y):
         heading = self.__control_base.machine.getHeadingDeg()
-        if self.CRIT_SPOT_HEADING_RANGE[0] < heading < self.CRIT_SPOT_HEADING_RANGE[1] and (
-            (x - self.CRIT_SPOTS[0]) ** 2 + (y - self.CRIT_SPOTS[1]) ** 2 < self.CRIT_SPOT_RADIUS ** 2):
+        if self.MISS_SPOT_HEADING_RANGE[0] < heading < self.MISS_SPOT_HEADING_RANGE[1] and (
+            self.__inZone(x, y, self.MISS_SPOTS[0], self.MISS_SPOT_RADIUS)):
             self.__control_base.logger.warn("Missing markings pattern detected")
-            self.__transient.performTransient(self.__follower.getLastSteering(), self.CRIT_SPOT_END_STEERING)
-            self.__fixedSteeringWait(self.CRIT_SPOT_PASS_DIST)
+            self.__transient.performTransient(self.__follower.getLastSteering(), self.MISS_SPOT_END_STEERING)
+            self.__fixedSteeringWait(self.MISS_SPOT_PASS_DIST)
             self.__control_base.lane_tracker.resetSticking()
-        if (x - self.CRIT_SPOTS[2]) ** 2 + (y - self.CRIT_SPOTS[3]) ** 2 < self.CRIT_SPOT_RADIUS ** 2:
+        if self.__inZone(x, y, self.MISS_SPOTS[1], self.MISS_SPOT_RADIUS):
             self.__adherence = 'right'
         else: self.__adherence = 'best'
 
@@ -259,3 +265,10 @@ class Operator:
             self.__control_base.call_exit_handler()
         elif self.__control_base.is_pause_signal():
             self.__control_base.manual_control_loop()
+
+    @staticmethod
+    def __inZone(current_x, current_y, target_spots, radius):
+        for target_x, target_y in target_spots:
+            if (current_x - target_x) ** 2 + (current_y - target_y) ** 2 < radius ** 2:
+                return True
+        return False

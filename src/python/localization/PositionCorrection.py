@@ -13,6 +13,10 @@ class PositionCorrector:
     MAX_CONTINUITY_DIST = 0.5
     FORCED_APPROACH_DIST = 0.15
     DISTANCE_PENALTY_MULT = 2
+    HIGHWAY_ENPOINTS = {
+        Directions.WEST: ((15.00, 10.77), (7.45, 12.58)),
+        Directions.EAST: ((5.70, 11.78), (13.02, 9.94))
+    }
 
     def __init__(self, kinematic_model, logger):
         self.__machine = kinematic_model
@@ -61,14 +65,10 @@ class PositionCorrector:
     def correctAtHighway(self, entering=True):
         self.__correction_enabled = False
         direction = self.__machine.getDirection()
-        nodes = {
-            Directions.WEST: ('399', '461'),
-            Directions.EAST: ('421', '481')
-        }
-        if direction in nodes:
-            node_id = nodes[direction][0 if entering else 1]
+        if direction in self.HIGHWAY_ENPOINTS:
+            target_coords = self.HIGHWAY_ENPOINTS[direction][0 if entering else 1]
             self.__machine.injectRelativeHeading(0)
-            self.__machine.injectCoordinates(self.__getNodeCoordinates(node_id))
+            self.__machine.injectCoordinates(self.__getNodeCoordinates(target_coords))
 
     def __tickForEnable(self):
         if self.__disable_dist is None:

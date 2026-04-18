@@ -11,7 +11,7 @@ class PositionCorrector:
     CORR_UPD_DIST_PER = 0.12
     MAX_HEADING_ERROR = 45
     MAX_CONTINUITY_DIST = 0.5
-    FORCED_APPROACH_DIST = 0.65
+    FORCED_APPROACH_DIST = 0.15
     DISTANCE_PENALTY_MULT = 2
 
     def __init__(self, kinematic_model, logger):
@@ -67,7 +67,7 @@ class PositionCorrector:
         }
         if direction in nodes:
             node_id = nodes[direction][0 if entering else 1]
-            # self.__machine.injectRelativeHeading(0)
+            self.__machine.injectRelativeHeading(0)
             self.__machine.injectCoordinates(self.__getNodeCoordinates(node_id))
 
     def __tickForEnable(self):
@@ -142,7 +142,7 @@ class PositionCorrector:
 
             heading_error = self.findAngleDiff(segment_heading, self.__machine.getHeadingRad())
             dist_to_raw = self.__distanceToNode(x, y, s) * self.DISTANCE_PENALTY_MULT
-            score = (heading_error + dist_to_raw) if not self.__force_approach else heading_error
+            score = (heading_error + dist_to_raw) if not self.__force_approach else (heading_error - dist_to_raw)
             candidates.append((score, s, heading_error))
 
         _, best_node, best_heading_error = min(candidates, key=lambda c: c[0])

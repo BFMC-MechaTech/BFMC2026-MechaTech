@@ -13,20 +13,19 @@ class OvertakeHandler:
     SWITCH_MATCH_COUNT = 5
     SWITCH_STEER = 75
     POST_SWITCH_LEAN = 35
-    POST_SWITCH_TRACKING_DIST = 0.25
+    POST_SWITCH_TRACKING_DIST = 0.35
     MIN_START_DIST = 37
     MAX_START_RISK = 4.5
     BACKWARD_SPEED = -5
 
-    CATCH_CAR_MAX_DIST = 3
+    CATCH_CAR_MAX_DIST = 2.75
     THRES_DIST_TO_SIDE_CAR = 35
     HYSTERESIS_TIME_CAPTURE = 0.35
     HYSTERESIS_TIME_LOSE = 0.45
 
-    def __init__(self, obstacler, start_safe_dist=None, finish_safe_dist=None):
+    def __init__(self, obstacler, finish_safe_dist=None):
         self.__control_base = ControlBase()
         self.__obstacler = obstacler
-        self.__start_safe_dist = start_safe_dist
         self.__finish_safe_dist = finish_safe_dist
 
         self.__count_start_dist = self.__control_base.machine.getDistance()
@@ -36,17 +35,15 @@ class OvertakeHandler:
         self.__detect_time = time()
 
     def blockForOvertake(self, speed=DEFAULT_SPEED):
-        if self.__control_base.object_detector.getCarStatus():
-            curr_dist = self.__control_base.machine.getDistance()
-            lines_properties = self.__control_base.lane_tracker.getLaneProperties()
-            safe_dist = self.__start_safe_dist is None or (
-                curr_dist - self.__count_start_dist <= self.__start_safe_dist)
-            if safe_dist and lines_properties == ['Dashed', 'Continuous']:
-                self.__control_base.setOvertakeProcess(True)
-                distance = self.__control_base.object_detector.getObstacleDistance()
-                if self.__hasDepth(distance):
-                    self.__control_base.logger.info('Overtaking...')
-                    self.__performOvertake(speed)
+        if not self.__control_base.object_detector.getCarStatus():
+            return
+        lines_properties = self.__control_base.lane_tracker.getLaneProperties()
+        if lines_properties == ['Dashed', 'Continuous']:
+            self.__control_base.setOvertakeProcess(True)
+            distance = self.__control_base.object_detector.getObstacleDistance()
+            if self.__hasDepth(distance):
+                self.__control_base.logger.info('Overtaking...')
+                self.__performOvertake(speed)
 
     def isInterruptedOvertake(self) -> bool:
         return self.__interrupted
@@ -181,7 +178,7 @@ class OvertakeHandler:
         init_dist = self.__control_base.machine.getDistance()
         while True:
             self.__tickForStateChange()
-            self.__follower.tickForLane(adherence=adherence, lean=lean,
+            self.__follower.tickForLane(adherence=adherence, default=lean, lean=lean,
                                         opt_block=True, thick_lines=highway)
             passed_dist = self.__control_base.machine.getDistance() - init_dist
             if passed_dist >= self.POST_SWITCH_TRACKING_DIST:

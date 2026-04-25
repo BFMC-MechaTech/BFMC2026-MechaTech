@@ -12,7 +12,8 @@ import socket
 from connectivity.server_communication.domain.road_object import RoadObject
 from connectivity.server_communication.domain.road_objects import RoadObjects
 from connectivity.server_communication.enum.road_object_type import RoadObjectType
- 
+from connectivity.server_communication.bosch_server_communication.udp_client import UdpClient
+
 # 3 634
  
 # 1 080
@@ -391,14 +392,14 @@ def communication_to_bfmc_server():
     print("ready")
  
     try:
-        for i in range(10):
-            print("sending")
-            client.send_position(10.0 + i, 20.0 + i)
-            client.send_rotation(45.0 * i)
-            client.send_speed(5.0 + i)
-            client.send_road_object(1, 10.0 + i, 20.0 + i)
-            print("sent")
-            sleep(1)
+        # for i in range(10):
+        #     print("sending")
+            # client.send_position(10.0 + i, 20.0 + i)
+            # client.send_rotation(45.0 * i)
+            # client.send_speed(5.0 + i)
+            # client.send_road_object(1, 10.0 + i, 20.0 + i)
+            # print("sent")
+            # sleep(1)
  
         # Keep the main thread alive
         while True:
@@ -410,6 +411,14 @@ def communication_to_bfmc_server():
         client.unsubscribe_from_location()
     finally:
         client.stop()
+
+def semaphore_states_listener():
+    logger = Logger(None)
+    client = UdpClient(logger)
+    client.subscribe("/semaphore_states", lambda x: print(x))
+    while True:
+        print("wait")
+        sleep(1)
  
 def udp_sniffer():
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -440,4 +449,4 @@ def logger_with_debug_spec():
     logger.info("Hello, world!")
  
 if __name__ == "__main__":
-    udp_sniffer()
+    semaphore_states_listener()

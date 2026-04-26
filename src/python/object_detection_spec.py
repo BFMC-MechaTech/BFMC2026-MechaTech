@@ -16,29 +16,32 @@ class DepthDetector:
     FRAME_HEIGHT = round(480 * FRAME_WIDTH / 640)
 
     SLICE_PER = 2
-    PEAK_WIDTH = [10, 175]
+    PEAK_WIDTH = [10, 135]
     PEAK_REL_HEIGHT = 0.5
     PEAK_PERIOD = 25
     PEAK_PROMINENCE = 12
 
-    MAX_DEPTH = 1500
+    MAX_DEPTH = 1750
     MIN_DEPTH = 200
     BIAS_SHADOW_DEPTH = 50
 
-    SCAN_EPS = 10
+    SCAN_EPS = 12
     SCAN_MIN_SAMPLES = 3
     OVERLAP_THRES = 0.25
     MAX_ASPECT_RATIO = 4
+    IGNORE_CUT_SIZE = 20
 
     def __init__(self):
         self.__fps = 0
         self.__last_results = None
+        self.__last_peaks = []
         self.__last_detect = time()
 
     def detectDepthObjects(self, depth_frame) -> list:
         self.__updateFPS()
         depth_gray = self.normalizeFrame(depth_frame)
         peaks = self.__getBoundaries(depth_gray)
+        self.__last_peaks = peaks
         clusters = self.__filterByRatio(self.__suppressOverlaps(self.__clusterBoundaries(peaks)))
         self.__last_results = self.__formObjects(clusters, depth_frame)
 
@@ -46,9 +49,13 @@ class DepthDetector:
         return self.__fps
 
     def drawDetections(self, frame):
+        if self.__last_peaks:
+            for (left, right, y) in self.__last_peaks:
+                cv2.line(frame, (left, y), (right, y), (255, 0, 255), 1)
+
         if self.__last_results is not None:
             for p1, p2, center, median_depth in self.__last_results:
-                cv2.rectangle(frame, p1, p2, (255, 255, 0), 2)
+                cv2.rectangle(frame, p1, p2, (255, 255, 0), 1)
                 cv2.putText(frame, f"{int(median_depth)} mm", (p1[0], p1[1] - 5),
                             cv2.FONT_HERSHEY_SIMPLEX, 0.4, (255, 255, 0), 1)
                 cv2.circle(frame, center, 2, (255, 255, 0), -1)
@@ -90,7 +97,7 @@ class DepthDetector:
             return []
         lefts = props['left_ips'].astype(int)
         rights = props['right_ips'].astype(int)
-        return [(left, right, level) for left, right in zip(lefts, rights)]
+        return [(left, right, level) for left, right in zip(lefts, rights) if left > self.IGNORE_CUT_SIZE]
 
     def __clusterBoundaries(self, peaks) -> list:
         if not peaks:

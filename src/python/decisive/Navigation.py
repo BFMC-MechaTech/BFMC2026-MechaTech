@@ -7,7 +7,7 @@ from motion.Roundabout import Exits
 
 
 class Navigator:
-    STARTING_POINT = '5'
+    STARTING_POINT = '12'
     USED_PATH = 'MainPath'
     TEST_PATH = (
         (Turns.RIGHT_TURN, 36),

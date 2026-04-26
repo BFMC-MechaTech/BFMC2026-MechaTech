@@ -68,7 +68,7 @@ class PositionCorrector:
         if direction in self.HIGHWAY_ENPOINTS:
             target_coords = self.HIGHWAY_ENPOINTS[direction][0 if entering else 1]
             self.__machine.injectRelativeHeading(0)
-            self.__machine.injectCoordinates(self.__getNodeCoordinates(target_coords))
+            self.__machine.injectCoordinates(target_coords)
 
     def __tickForEnable(self):
         if self.__disable_dist is None:

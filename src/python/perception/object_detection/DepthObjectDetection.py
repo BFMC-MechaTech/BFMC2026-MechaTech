@@ -5,16 +5,16 @@ import numpy as np
 
 class DepthDetector:
     SLICE_PER = 2
-    PEAK_WIDTH = [10, 175]
+    PEAK_WIDTH = [10, 135]
     PEAK_PERIOD = 25
     PEAK_PROMINENCE = 12
 
-    MAX_DEPTH = 1500
+    MAX_DEPTH = 1750
     MIN_DEPTH = 200
     BIAS_SHADOW_DEPTH = 50
-
+ 
     SCAN_EPS = 12
-    SCAN_MIN_SAMPLES = 2
+    SCAN_MIN_SAMPLES = 3
     AVG_AGRESSION = 0.75
     OVERLAP_THRES = 0.25
     MAX_ASPECT_RATIO = 4

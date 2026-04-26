@@ -9,13 +9,15 @@ class HighwayHandler:
     HIGHWAY_SPEED = 50
     CITY_SPEED = 25
 
-    OVERTAKE_RETURN_SAFE_DIST = 7.95  # 6.85 if 40
+    OVERTAKE_RETURN_SAFE_DIST = 7.25  # 6.85 if 40
     HIGHWAY_MIN_DIST = 6.45  # 6.65 if 40
+    HIGHWAY_MAX_DIST = 8.10
     ENTER_MIN_DIST = 0.95
     POST_ENTER_LEAN = -20
     POST_ENTER_TRACKING_DIST = 0.5
     EXIT_SWITCH_DIST = 0.6
     EXIT_STEER = -78
+    CONVERGENCE_WAIT_DIST = 0.2
     UPD_PER = 0.025
 
     def __init__(self):
@@ -24,7 +26,6 @@ class HighwayHandler:
         self.__follower = LaneHandler()
         self.__overtaker = OvertakeHandler(self.__obstacler, self.OVERTAKE_RETURN_SAFE_DIST)
         self.__transient = SteeringTransient(self.__obstacler)
-        self.__exit_sign = False
 
     def passHighway(self):
         self.__executeEntryStage()
@@ -51,6 +52,8 @@ class HighwayHandler:
     def __blockForHighwayExit(self):
         self.__control_base.corrector.enableCorrection()
         enter_dist = self.__control_base.machine.getDistance()
+        detect_dist = None
+        exit_sign = False
         while True:
             self.__tickForStateChange()
             self.__follower.tickForLane(thick_lines=True)
@@ -58,21 +61,24 @@ class HighwayHandler:
             sign = self.__control_base.object_detector.getSign()
             convergence = self.__control_base.lane_tracker.getHighwayExitStatus()
             passed_dist = self.__control_base.machine.getDistance() - enter_dist
-            if passed_dist >= self.HIGHWAY_MIN_DIST and (convergence or sign == 'Highway_exit'):
+            if passed_dist >= self.HIGHWAY_MIN_DIST:
                 if self.__control_base.object_detector.isFastMode():
                     self.__control_base.object_detector.switchDetectionMode()
-                if convergence and not self.__overtaker.isInterruptedOvertake():
-                    self.__control_base.logger.info('Road convergence detected')
-                    self.__control_base.logger.info('Exiting...')
-                else:
+                if not exit_sign and sign == 'Highway_exit':
                     self.__control_base.logger.info(f'Sign detected: {sign}')
-                    self.__exit_sign = True
-                self.__control_base.nucleo.setSpeedSetpoint(self.CITY_SPEED)
-                return
+                    detect_dist = passed_dist
+                    exit_sign = True
+                if convergence or passed_dist >= self.HIGHWAY_MAX_DIST or (
+                    exit_sign and passed_dist - detect_dist >= self.CONVERGENCE_WAIT_DIST):
+                    if convergence and not self.__overtaker.isInterruptedOvertake():
+                        self.__control_base.logger.info('Road convergence detected')
+                    self.__control_base.logger.info('Exiting...')
+                    self.__control_base.nucleo.setSpeedSetpoint(self.CITY_SPEED)
+                    return
             self.__overtaker.blockForOvertake(self.HIGHWAY_SPEED)
 
     def __executeExitStage(self):
-        if not self.__exit_sign:
+        if not self.__overtaker.isInterruptedOvertake():
             self.__control_base.corrector.correctAtHighway(False)
             detect_dist = self.__control_base.machine.getDistance()
             last_steering = self.__follower.getLastSteering()

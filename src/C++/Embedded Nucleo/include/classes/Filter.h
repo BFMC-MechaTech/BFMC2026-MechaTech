@@ -29,7 +29,7 @@ private:
     int8_t _noise_intensity;
     int8_t _noise_thres;
     const float _noise_filt_coef = 0.15;
-    const uint8_t _max_noise_pause = 4;
+    const uint8_t _max_noise_pause = 3;
     const int8_t _ovf_val = 75;
 
     void initialize(int8_t initial_val);

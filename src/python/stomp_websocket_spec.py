@@ -419,6 +419,13 @@ def semaphore_states_listener():
     while True:
         print("wait")
         sleep(1)
+    """
+    b'{"device": "semaphore", "id": 0, "state": "green", "x": 1, "y": 1}'
+    b'{"device": "semaphore", "id": 1, "state": "red", "x": 2, "y": 2}'
+    b'{"device": "semaphore", "id": 2, "state": "red", "x": 3, "y": 3}'
+    b'{"device": "semaphore", "id": 3, "state": "yellow", "x": 4, "y": 4}'
+    b'{"device": "car", "id": 0, "x": 2.12, "y": 13.73}'
+    """
  
 def udp_sniffer():
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)

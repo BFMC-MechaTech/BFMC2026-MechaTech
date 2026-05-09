@@ -1,4 +1,5 @@
 from time import sleep
+from collections import Counter
 
 from auxiliary.ControlBase import ControlBase
 from localization.Localization import Localizer
@@ -26,7 +27,7 @@ class Operator:
     CHESSBOARD_DIST = 0.65
 
     STOP_LINE_REL_DIST = 25
-    STOP_SIGN_PAUSE = 2.5
+    STOP_SIGN_PAUSE = 2
 
     HIGHWAY_ENTER_SPOTS = ((14.70, 10.77), (5.89, 11.78))
     PARKING_SPOTS = ((8.54, 0.90), (12.33, 0.92))
@@ -138,7 +139,7 @@ class Operator:
             sleep(self.STOP_SIGN_PAUSE)
             self.__control_base.nucleo.setSpeedSetpoint(self.CITY_SPEED)
         elif sign == 'Light':
-            color = self.__control_base.object_detector.getLightColor()
+            color = self.__estimateLightColor()
             self.__control_base.logger.info(f'Color: {color}')
             if color != 'Green':
                 self.__blockForGreen(color)
@@ -173,6 +174,21 @@ class Operator:
             self.__control_base.logger.info(f'Sign detected: {sign}')
             HighwayHandler().passHighway()
 
+    def __estimateLightColor(self):
+        x, y = self.__control_base.machine.getPosition()
+        cam_color = self.__control_base.object_detector.getLightColor()
+        server_colors = self.__control_base.semaphore_tracker.getLightColor(x, y)
+        all_readings = [color for color in [cam_color, *server_colors] if color is not None]
+        if all_readings:
+            mode_color, count = Counter(all_readings).most_common(1)[0]
+            if count > 1:
+                return mode_color
+        if len(set(all_readings)) == 3 or any(col is None for col in server_colors):
+            return cam_color
+        if cam_color is None:
+            return server_colors[1] if server_colors else None
+        return None
+
     def __blockForGreen(self, color):
         self.__control_base.optimizer.disableSpeedOptimization()
         self.__aligner.restartAligning(self.INTERS_BACKW_SPEED)
@@ -180,7 +196,7 @@ class Operator:
             self.__tickForStateChange()
             self.__follower.tickForStopLine()
             sign = self.__control_base.object_detector.getSign()
-            color = self.__control_base.object_detector.getLightColor()
+            color = self.__estimateLightColor()
             self.__processTrafficLight(sign)
         self.__control_base.logger.info(f'Color: {color}')
 

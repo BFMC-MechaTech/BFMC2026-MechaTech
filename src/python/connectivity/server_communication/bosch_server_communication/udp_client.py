@@ -5,6 +5,7 @@ from socket import socket, SOL_SOCKET, SO_BROADCAST, AF_INET, SOCK_DGRAM
 
 class UdpClient:
     def __init__(self, logger):
+        self.__logger = logger
         self.__udp_socket = self.__connect_to_udp_server()
 
         if self.__udp_socket == None:
@@ -18,9 +19,10 @@ class UdpClient:
             udp_socket = socket(AF_INET, SOCK_DGRAM)
             udp_socket.setsockopt(SOL_SOCKET, SO_BROADCAST, 1)
             udp_socket.bind(('', 5007))
+            self.__logger.debug('Connected to Semaphores server')
             return udp_socket
         except Exception:
-            self.__logger.warn('Failed to connect to server')
+            self.__logger.warn('Failed to connect to Semaphores server')
         return None
 
     def subscribe(self, topic, callback):

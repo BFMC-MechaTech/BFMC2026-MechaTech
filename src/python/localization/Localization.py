@@ -2,6 +2,7 @@ import json
 import math
 import networkx as nx
 from threading import Event
+from time import time
 
 from motion.Intersection import Turns
 from auxiliary.ControlBase import ControlBase
@@ -10,6 +11,7 @@ from localization.KinematicModel import Directions
 
 class Localizer:
     POINTS_TO_COLLECT = 5
+    COLLECTION_TIMEOUT = 10
     TRANS_NODE = '151'
     USED_PATH = 'MainPath'
     MAIN_PATH = (
@@ -63,7 +65,10 @@ class Localizer:
                 self.__collection_event.set()
 
     def composePath(self) -> tuple:
-        self.__collection_event.wait() 
+        start_time = time()
+        self.__collection_event.wait(self.COLLECTION_TIMEOUT) 
+        if time() - start_time >= self.COLLECTION_TIMEOUT:
+            return None
         self.__control_base.traffic_server_client.unsubscribe("/GPS")
         avg_x, avg_y = self.__findAveragePosition()
         start_node = self.__findClosestNode(avg_x, avg_y)

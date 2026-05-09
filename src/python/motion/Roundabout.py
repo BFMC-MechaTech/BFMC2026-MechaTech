@@ -20,12 +20,12 @@ class Roundabout:
     CITY_SPEED = 25
 
     INIT_ALN_DIST = 0.32
-    ENTER_DIST = 0.35
+    ENTER_DIST = 0.39
     EXIT_DIST = 0.55
 
     ENTER_STEER = 80
-    BIAS_STEER = -95
-    LEAN_STEER = -10
+    BIAS_STEER = -97
+    EXIT_LEAN_STEER = 5
 
     def __init__(self):
         self.__control_base = ControlBase()
@@ -67,7 +67,7 @@ class Roundabout:
         while True:
             self.__tickForStateChange()
             self.__obstacler.tickForObstacle()
-            self.__follower.tickForLane('left', self.BIAS_STEER, self.LEAN_STEER,
+            self.__follower.tickForLane('left', self.BIAS_STEER,
                                         opt_block=True, exits_counting=True)
             curr_exit = self.__control_base.exits_tracker.getExitsCount()
             if curr_exit == exit.value:
@@ -90,7 +90,8 @@ class Roundabout:
         while True:
             self.__tickForStateChange()
             self.__obstacler.tickForObstacle()
-            self.__follower.tickForLane('right', -self.BIAS_STEER, -self.LEAN_STEER, True)
+            self.__follower.tickForLane('right', -self.BIAS_STEER,
+                                        -self.EXIT_LEAN_STEER, opt_block=True)
             passed_dist = self.__control_base.machine.getDistance() - detect_dist
             if passed_dist >= self.EXIT_DIST:
                 self.__control_base.logger.debug('Exiting stage finished')

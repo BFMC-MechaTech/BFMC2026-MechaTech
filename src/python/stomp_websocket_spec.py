@@ -413,7 +413,8 @@ def communication_to_bfmc_server():
         client.stop()
 
 def semaphore_states_listener():
-    logger = Logger(None)
+    ws = StompWebsocketClient()
+    logger = Logger(ws)
     client = UdpClient(logger)
     client.subscribe("/semaphore_states", lambda x: print(x))
     while True:
@@ -429,7 +430,7 @@ def semaphore_states_listener():
  
 def udp_sniffer():
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    sock.bind(("0.0.0.0", 9000))
+    sock.bind(("0.0.0.0", 5007))
 
     print(f"Listening for UDP packets on 0.0.0.0:9000... (Press Ctrl+C to stop)")
     try:

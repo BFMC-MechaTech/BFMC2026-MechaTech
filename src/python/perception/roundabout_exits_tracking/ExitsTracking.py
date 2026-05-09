@@ -3,11 +3,12 @@ from scipy.signal import find_peaks
 
 
 class ExitsTracker:
-    PEAK_WIDTH = [2, 12]
+    RAY_SHIFT = 5
+    PEAK_WIDTH = [2, 10]
     PEAK_PROMINENCE = 65
     PEAK_PERIOD = 5
 
-    ARC_MIN_CONTIN = 125
+    ARC_MIN_CONTIN = 90
     USEFUL_TURN = 10
 
     def __init__(self, roi_shape, logger):
@@ -23,6 +24,7 @@ class ExitsTracker:
             self.__arc_contin += 1
         elif self.__arc_contin >= self.ARC_MIN_CONTIN:
             self.__turn_noise += 1
+            self.__logger.bang(self.__turn_noise)
             if self.__turn_noise >= self.USEFUL_TURN:
                 self.__exit_count += 1
                 self.__logger.info(f'Exit number {self.__exit_count} detected')
@@ -40,7 +42,7 @@ class ExitsTracker:
 
     def __getVectorPeak(self, frame_grayscale) -> bool:
         vector = []
-        x, y = self.__center, self.__height - 1
+        x, y = self.__center - self.RAY_SHIFT, self.__height - 1
         while x < self.__width and y >= 0:
             vector.append(frame_grayscale[y, x])
             x, y = x + 1, y - 1

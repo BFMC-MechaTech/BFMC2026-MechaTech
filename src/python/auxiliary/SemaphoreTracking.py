@@ -7,20 +7,21 @@ class SemaphoreTracker:
     EXPIRATION_THRESHOLD_SEC = 0.35
     SEMAPHORE_LOCATIONS = {
         0: (1.0, 1.0),
-        1: (2.0, 2.0),
-        2: (3.0, 3.0),
-        3: (4.0, 4.0)
+        1: (1.0, 1.0),
+        2: (1.0, 1.0),
+        3: (1.0, 1.0)
     }
 
     def __init__(self, logger):
         self.__semaphores_client = UdpClient(logger)
         self.__semaphores_client.subscribe("/semaphore_states", self.__updateState)
         self.__states = {}
-
+ 
     def getLightColor(self, curr_x, curr_y) -> tuple:
+        if not self.__states:
+            return (None, None)
         closest_id = self.__getClosestSemaphore(curr_x, curr_y)
         last_state, current_state, last_time = self.__states.get(closest_id, (None, None, 0))
-
         if time() - last_time > self.EXPIRATION_THRESHOLD_SEC:
             return (None, None)
         return (

@@ -8,11 +8,11 @@ from connectivity.server_communication.subscription_manager import SubscriptionM
 class TcpClient:
     def __init__(self, logger):
         tcp_socket_sender, tcp_socket_listener = TcpConnector(logger).connect_to_server()
+        self.__subscription_manager = SubscriptionManager()
+        self.__subscription_manager.subscribe("/GPS", lambda x: None)
         if tcp_socket_sender == None:
             return
         self.__tcp_socket = tcp_socket_sender
-        self.__subscription_manager = SubscriptionManager()
-        self.__subscription_manager.subscribe("/GPS", lambda x: None)
         self.__listener = TcpListener(tcp_socket_listener, self.__subscription_manager)
         self.__subscribe_to_location()
 

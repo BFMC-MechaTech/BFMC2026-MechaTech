@@ -10,9 +10,33 @@ class Navigator:
     STARTING_POINT = '12'
     USED_PATH = 'MainPath'
     TEST_PATH = (
-        (Turns.RIGHT_TURN, 36),
-        (Turns.RIGHT_TURN, 31),
-        (None, 42)
+        (Turns.FORWARD, 26),
+        (Turns.RIGHT_TURN, 14),
+        (Turns.FORWARD, 9),
+        (Turns.FORWARD, 8),
+        (Turns.RIGHT_TURN, 5),
+        (None, 34),
+        (Turns.FORWARD, 33),
+        (Turns.FORWARD, 32),
+        (Turns.LEFT_TURN, 30),
+        (Turns.RIGHT_TURN, 37),
+        (Turns.RIGHT_TURN, 35),
+        (Turns.LEFT_TURN, 29),
+        (Turns.LEFT_TURN, 24),
+        (Turns.LEFT_TURN, 19),
+        (Turns.FORWARD, 23),
+        (Turns.FORWARD, 41),
+        (Turns.FORWARD, 43),
+        (None, 44),
+        (Turns.FORWARD, 0),
+        (None, 1),
+        (Turns.RIGHT_TURN, 4),
+        (Turns.FORWARD, 6),
+        (Turns.FORWARD, 7),
+        (Turns.LEFT_TURN, 10),
+        (Turns.RIGHT_TURN, 15),
+        (Turns.FORWARD, 18),
+        (Turns.RIGHT_TURN, 19)
     )
 
     def __init__(self):

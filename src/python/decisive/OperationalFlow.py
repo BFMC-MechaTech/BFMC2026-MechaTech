@@ -31,7 +31,7 @@ class Operator:
 
     HIGHWAY_ENTER_SPOTS = ((14.70, 10.77), (5.89, 11.78))
     PARKING_SPOTS = ((8.54, 0.90), (12.33, 0.92))
-    VALIDATION_RADIUS = 1.15
+    VALIDATION_RADIUS = 1.0
 
     MISS_SPOTS = ([(19.6, 12.9)], [(19.78, 10.93)])
     MISS_SPOT_RADIUS = 0.35
@@ -64,6 +64,9 @@ class Operator:
         self.__control_base.nucleo.startReceiving()
         if localize:
             path = Localizer().composePath()
+            if path is None:
+                self.__control_base.logger.error('Failed to localize, starting with predefined path')
+                self.__navigator.predefinePath()
             self.__navigator.setPath(path)
         else:
             self.__navigator.predefinePath()
@@ -139,7 +142,7 @@ class Operator:
             sleep(self.STOP_SIGN_PAUSE)
             self.__control_base.nucleo.setSpeedSetpoint(self.CITY_SPEED)
         elif sign == 'Light':
-            color = self.__estimateLightColor()
+            color = self.__predictLightColor()
             self.__control_base.logger.info(f'Color: {color}')
             if color != 'Green':
                 self.__blockForGreen(color)
@@ -174,7 +177,7 @@ class Operator:
             self.__control_base.logger.info(f'Sign detected: {sign}')
             HighwayHandler().passHighway()
 
-    def __estimateLightColor(self):
+    def __predictLightColor(self):
         x, y = self.__control_base.machine.getPosition()
         cam_color = self.__control_base.object_detector.getLightColor()
         server_colors = self.__control_base.semaphore_tracker.getLightColor(x, y)
@@ -196,7 +199,7 @@ class Operator:
             self.__tickForStateChange()
             self.__follower.tickForStopLine()
             sign = self.__control_base.object_detector.getSign()
-            color = self.__estimateLightColor()
+            color = self.__predictLightColor()
             self.__processTrafficLight(sign)
         self.__control_base.logger.info(f'Color: {color}')
 

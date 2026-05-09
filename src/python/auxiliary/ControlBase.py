@@ -1,4 +1,5 @@
 from auxiliary.ManualControl import ManualController, ControlKeys
+from auxiliary.SemaphoreTracking import SemaphoreTracker
 from localization.KinematicModel import KinematicModel
 from localization.PositionCorrection import PositionCorrector
 from localization.SpeedOptimization import SpeedOptimizer
@@ -58,6 +59,7 @@ class ControlBase:
                                                         self.nucleo, self.lane_tracker)
         self.exits_tracker = ExitsTracker(self.camera.getLaneROIShape(), self.logger)
         self.augmentator = Augmentator(self.camera, self.object_detector, self.logger)
+        self.semaphore_tracker = SemaphoreTracker(self.logger)
         self.traffic_server_client = TcpClient(self.logger)
         self.dashboard_client = client
 
@@ -68,6 +70,8 @@ class ControlBase:
         self.object_detector.stop()
         self.augmentator.stop()
         self.camera.release()
+        self.traffic_server_client.stop()
+        self.semaphore_tracker.stop()
         sys.exit()
 
     def set_button_signal(self, value):

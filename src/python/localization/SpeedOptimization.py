@@ -26,7 +26,7 @@ class SpeedOptimizer:
         self.__logger.debug('Speed optimization disabled')
 
     def __updateOptimalSpeed(self, current_node):
-        if self.__optimization_enabled:
+        if self.__optimization_enabled and self.__nucleo.getSpeedSetpoint() > 0:
             optimal_speed = self.__findOptimalSpeed(current_node)
             self.__logger.debug(f'Optimized speed setpoint: {optimal_speed}')
             self.__nucleo.setSpeedSetpoint(optimal_speed)

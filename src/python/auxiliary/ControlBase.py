@@ -41,7 +41,7 @@ class ControlBase:
         self.__is_parking_zone = False
         self.first_parking_detect = False
 
-    def initialize(self, client, uart_port):
+    def initialize(self, client, uart_port, device_id):
         self.logger = Logger(client)
         self.camera = FrameFactory(self.logger, client)
         self.nucleo = SerialCommunicator(uart_port, self.logger)
@@ -60,7 +60,7 @@ class ControlBase:
         self.exits_tracker = ExitsTracker(self.camera.getLaneROIShape(), self.logger)
         self.augmentator = Augmentator(self.camera, self.object_detector, self.logger)
         self.semaphore_tracker = SemaphoreTracker(self.logger)
-        self.traffic_server_client = TcpClient(self.logger)
+        self.traffic_server_client = TcpClient(self.logger, device_id)
         self.dashboard_client = client
 
     def call_exit_handler(self):

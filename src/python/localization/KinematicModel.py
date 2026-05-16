@@ -14,6 +14,7 @@ class KinematicModel:
     WHEELBASE = 0.263
     KALMAN_Q = 0.6  # Process noise covariance
     KALMAN_R = 0.4  # Measurement noise covariance
+    SLOPE_TO_HEADING_COEF = 1.75
 
     IMU_WORK_ACK = 5
     IMU_FAIL_ACK = 25
@@ -57,9 +58,10 @@ class KinematicModel:
         self.__logger.debug(f'Coordinates initialized to ({round(self.__x,2)}, {round(self.__y,2)})')
         self.__logger.debug(f'Direction initialized to {direction.name}')
 
-    def injectRelativeHeading(self, injected_angle=None):
+    def injectRelativeHeading(self, injected_slope=None):
         with self.__state_lock:
-            if injected_angle is not None:
+            if injected_slope is not None:
+                injected_angle = injected_slope * self.SLOPE_TO_HEADING_COEF
                 self.__updateAngleCorrection(injected_angle)
                 if not self.__imu_working:
                     return

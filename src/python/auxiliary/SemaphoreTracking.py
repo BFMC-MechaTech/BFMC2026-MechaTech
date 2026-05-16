@@ -6,7 +6,7 @@ from connectivity.server_communication.bosch_server_communication.udp_client imp
 class SemaphoreTracker:
     EXPIRATION_THRESHOLD_SEC = 0.35
     SEMAPHORE_LOCATIONS = {
-        # 0: (2.52, 4.85),
+        4: (2.52, 4.85),
         1: (3.73, 4.01),
         2: (2.89, 2.81),
         3: (1.68, 3.65)

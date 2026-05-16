@@ -11,10 +11,11 @@ class HighwayHandler:
 
     OVERTAKE_RETURN_SAFE_DIST = 7.25  # 6.85 if 40
     HIGHWAY_MIN_DIST = 6.45  # 6.65 if 40
-    HIGHWAY_MAX_DIST = 8.10
+    HIGHWAY_MAX_DIST = 8.05
     ENTER_MIN_DIST = 0.95
     POST_ENTER_LEAN = -20
     POST_ENTER_TRACKING_DIST = 0.5
+    POST_EXIT_TRACKING_DIST = 0.35
     EXIT_SWITCH_DIST = 0.6
     EXIT_STEER = -78
     CONVERGENCE_WAIT_DIST = 0.2
@@ -32,6 +33,7 @@ class HighwayHandler:
         self.__postEnterTracking()
         self.__blockForHighwayExit()
         self.__executeExitStage()
+        self.__postExitTracking()
 
     def __executeEntryStage(self):
         self.__control_base.logger.info('Entering...')
@@ -102,6 +104,16 @@ class HighwayHandler:
                                         opt_block=True, thick_lines=True)
             passed_dist = self.__control_base.machine.getDistance() - init_dist
             if passed_dist >= self.POST_ENTER_TRACKING_DIST:
+                return
+
+    def __postExitTracking(self):
+        init_dist = self.__control_base.machine.getDistance()
+        while True:
+            self.__tickForStateChange()
+            self.__obstacler.tickForObstacle()
+            self.__follower.tickForLane(thick_lines=True)
+            passed_dist = self.__control_base.machine.getDistance() - init_dist
+            if passed_dist >= self.POST_EXIT_TRACKING_DIST:
                 return
 
     def __tickForStateChange(self):

@@ -10,7 +10,7 @@ from localization.KinematicModel import Directions
 
 
 class Localizer:
-    POINTS_TO_COLLECT = 5
+    POINTS_TO_COLLECT = 7
     COLLECTION_TIMEOUT = 10
     TRANS_NODE = '151'
     USED_PATH = 'MainPath'

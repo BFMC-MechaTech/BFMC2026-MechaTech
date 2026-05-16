@@ -118,7 +118,7 @@ class LaneTracker:
 
         new_prominence = np.mean(best_prominences)
         self.__peak_prominence += (new_prominence - self.__peak_prominence) * self.OPT_FILTER_COEF
-        self.__logger.debug(f'Peak prominence optimized: {round(self.__peak_prominence)}')
+        # self.__logger.debug(f'Peak prominence optimized: {round(self.__peak_prominence)}')
 
     def getLaneProperties(self) -> list:
         return [self.__lane_lines[0][0], self.__lane_lines[1][0]]

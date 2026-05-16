@@ -4,7 +4,7 @@ import numpy as np
 
 class SpeedOptimizer:
     MIN_SPEED = 25
-    MAX_SPEED = 36
+    MAX_SPEED = 40
     MAX_SPEED_BRANCH = 28
     REDUCTION_GAIN = 0.2
 

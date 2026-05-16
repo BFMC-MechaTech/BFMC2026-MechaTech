@@ -18,6 +18,7 @@ class StopLineDetector:
     CLUSTER_MAX_SAMPLES = 135 // SLICE_PER
 
     MAXIMUM_SLOPE = 12
+    MIN_WIDTH_MULT = 0.60
 
     LANE_CLEARANCE = 10
     CUT_CLEARANCE = 15
@@ -188,7 +189,16 @@ class StopLineDetector:
 
         best_fit = None
         smallest_slope = self.MAXIMUM_SLOPE
+    
+        min_cluster_width = 0
+        if bounds is not None and bounds[0] is not None and bounds[1] is not None:
+            min_cluster_width = (bounds[1] - bounds[0]) * self.MIN_WIDTH_MULT
+
         for cluster in self.__clusters:
+
+            cluster_width = len(cluster) * self.SLICE_PER
+            if min_cluster_width > 0 and cluster_width < min_cluster_width:
+                continue
 
             if bounds is not None:
                 centroid = cluster.calculate_centroid() + self.__left_bound

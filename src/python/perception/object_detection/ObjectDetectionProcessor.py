@@ -41,14 +41,14 @@ class ObjectDetectionProcessor:
     EXCLUSION_DIST_Y = FRAME_HEIGHT * EXCLUSION_REL_POS_Y
     CUSTOM_CONF = {
         'Lucy' : 0.42,
-        'Parking' : 0.65,
-        'Crosswalk' : 0.32,
-        'Highway_entrance' : 0.50,
-        'Highway_exit' : 0.40,
+        'Parking' : 0.62,
+        'Crosswalk' : 0.37,
+        'Highway_entrance' : 0.52,
+        'Highway_exit' : 0.35,
         'Roundabout' : 0.70,
         'No-entry' : 0.67,
-        'One-way' : 0.75,
-        'Light' : 0.42,
+        'One-way' : 0.87,
+        'Light' : 0.55,
         'Stop' : 0.35,
         'Car' : 0.40
     }

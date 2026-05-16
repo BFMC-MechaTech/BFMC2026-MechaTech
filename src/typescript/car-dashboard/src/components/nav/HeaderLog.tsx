@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import ButtonsDisplay from "@/components/nav/Buttons";
 import Link from "next/link";
-import CollapsibleButton from "../CollapsibleButtonLogs";
+import CollapsibleButton from "../CollapsibleButton";
 import DownloadButton from "../DownloadButton";
 import Timer from "./Timer";
 import { useScreenRecorder } from "@/hooks/useScreenRecorder";
@@ -39,7 +39,9 @@ function HeaderLog() {
         <div className="flex items-center justify-start w-1/3 gap-12">
           <Timer/>
           {currentPage === "logs" ?
-            <DownloadButton/> :
+            <div className="w-[150px] h-[50px]">
+              <DownloadButton/>
+            </div> :
             ""
           }
         </div>

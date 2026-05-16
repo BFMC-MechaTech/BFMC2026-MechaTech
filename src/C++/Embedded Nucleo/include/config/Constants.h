@@ -40,9 +40,9 @@
 #define KI_LANE 0.35
 #define KD_LANE 0.12
 
-#define KP_HEADING 0.9
-#define KI_HEADING 0.15
-#define KD_HEADING 0.2
+#define KP_HEADING 1.0
+#define KI_HEADING 0.2
+#define KD_HEADING 0.25
 
 const float kp_spd = 0.75;
 const float ki_spd = 0.85;

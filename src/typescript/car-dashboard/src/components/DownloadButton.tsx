@@ -32,9 +32,17 @@ const DownloadButton = () => {
 
   return (
     <button 
-      className="w-40 h-10 bg-[#F5DEB3] border-2 border-black rounded-2xl text-black font-bold hover:text-blue-500 text-lg"
+      className="w-full h-full rounded-full p-[3%] pb-[5%] bg-[#d9dde5]"
       onClick={handleDownload}
-    >DOWNLOAD</button>
+    >
+      <div
+        className={`w-full h-full rounded-full flex items-center justify-center bg-[#eaa66c]`}
+      >
+        <span className="text-white font-semibold text-xl select-none">
+          DOWNLOAD
+        </span>
+      </div>
+    </button>
   );
 };
 

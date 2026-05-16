@@ -39,6 +39,11 @@ class Navigator:
         (Turns.RIGHT_TURN, 19)
     )
 
+    TEST_PATH2 = (
+        (None, 44),
+        (Turns.RIGHT_TURN, 14)
+    )
+
     def __init__(self):
         self.__control_base = ControlBase()
         self.__logger = self.__control_base.logger

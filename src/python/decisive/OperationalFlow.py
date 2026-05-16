@@ -122,7 +122,7 @@ class Operator:
         self.__control_base.logger.info(f'Sign detected: {sign}')
         self.__flushDetections()
 
-        if sign == 'Crosswalk' or (crosswalk and sign == 'None'):
+        if sign == 'Crosswalk' or (crosswalk and (sign == 'None' or sign == 'One-way')):
             if turn is None:
                 SpeedResetByDistance(self.CROSSWALK_DIST, self.CROSSWALK_SPEED)
                 return
@@ -180,8 +180,7 @@ class Operator:
     def __predictLightColor(self):
         x, y = self.__control_base.machine.getPosition()
         cam_color = self.__control_base.object_detector.getLightColor()
-        # server_colors = self.__control_base.semaphore_tracker.getLightColor(x, y)
-        server_colors = (None, None)
+        server_colors = self.__control_base.semaphore_tracker.getLightColor(x, y)
         all_readings = [color for color in [cam_color, *server_colors] if color is not None]
         if all_readings:
             mode_color, count = Counter(all_readings).most_common(1)[0]

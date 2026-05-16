@@ -42,12 +42,12 @@ class ObjectDetectionProcessor:
     CUSTOM_CONF = {
         'Lucy' : 0.42,
         'Parking' : 0.65,
-        'Crosswalk' : 0.35,
+        'Crosswalk' : 0.32,
         'Highway_entrance' : 0.50,
         'Highway_exit' : 0.40,
         'Roundabout' : 0.70,
         'No-entry' : 0.67,
-        'One-way' : 0.68,
+        'One-way' : 0.75,
         'Light' : 0.42,
         'Stop' : 0.35,
         'Car' : 0.40

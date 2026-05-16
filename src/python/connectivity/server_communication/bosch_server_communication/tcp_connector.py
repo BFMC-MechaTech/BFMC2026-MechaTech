@@ -12,10 +12,8 @@ class TcpConnector:
             server_address, server_port = UdpExplorer().discover_server(9000, "(-.-)listening on:")
             tcp_socket_sender = socket(AF_INET, SOCK_STREAM)
             tcp_socket_sender.connect((server_address, server_port))
-            tcp_socket_listener = socket(AF_INET, SOCK_STREAM)
-            tcp_socket_listener.connect((server_address, 4691))
             self.__logger.debug('Connected to Traffic Communication server')
-            return tcp_socket_sender, tcp_socket_listener
+            return tcp_socket_sender
         except Exception:
             self.__logger.warn('Failed to connect to Traffic Communication server')
-        return None, None
+        return None

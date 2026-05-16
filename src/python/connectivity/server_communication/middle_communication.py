@@ -10,7 +10,7 @@ from connectivity.server_communication.bfmc_object_mapping.bfmc_object_mapper im
 
 
 class MiddleCommunicator:
-    POLLING_PER = 0.12
+    POLLING_PER = 0.15
     CONFIDENCE_ITERATIONS = 15
 
     def __init__(self, websocket_client):

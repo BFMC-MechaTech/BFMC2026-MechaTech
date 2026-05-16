@@ -24,7 +24,6 @@ class ExitsTracker:
             self.__arc_contin += 1
         elif self.__arc_contin >= self.ARC_MIN_CONTIN:
             self.__turn_noise += 1
-            self.__logger.bang(self.__turn_noise)
             if self.__turn_noise >= self.USEFUL_TURN:
                 self.__exit_count += 1
                 self.__logger.info(f'Exit number {self.__exit_count} detected')

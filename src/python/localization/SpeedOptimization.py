@@ -6,7 +6,7 @@ class SpeedOptimizer:
     MIN_SPEED = 25
     MAX_SPEED = 36
     MAX_SPEED_BRANCH = 28
-    REDUCTION_GAIN = 0.25
+    REDUCTION_GAIN = 0.2
 
     def __init__(self, nucleo, corrector, logger):
         self.__nucleo = nucleo
@@ -28,7 +28,7 @@ class SpeedOptimizer:
     def __updateOptimalSpeed(self, current_node):
         if self.__optimization_enabled and self.__nucleo.getSpeedSetpoint() > 0:
             optimal_speed = self.__findOptimalSpeed(current_node)
-            self.__logger.debug(f'Optimized speed setpoint: {optimal_speed}')
+            # self.__logger.debug(f'Optimized speed setpoint: {optimal_speed}')
             self.__nucleo.setSpeedSetpoint(optimal_speed)
 
     def __findOptimalSpeed(self, current_node) -> int:

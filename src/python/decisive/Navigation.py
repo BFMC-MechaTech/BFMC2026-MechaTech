@@ -7,8 +7,8 @@ from motion.Roundabout import Exits
 
 
 class Navigator:
-    STARTING_POINT = '2'
-    USED_PATH = 'MainPath'
+    STARTING_POINT = '12'
+    USED_PATH = 'MainPathExtended'
     TEST_PATH = (
         (Turns.FORWARD, 26),
         (Turns.RIGHT_TURN, 14),
@@ -40,20 +40,14 @@ class Navigator:
     )
 
     TEST_PATH2 = (
-        (None, 1),
-        (Turns.RIGHT_TURN, 4),
-        (Turns.FORWARD, 6),
-        (Turns.FORWARD, 7),
-        (Turns.LEFT_TURN, 10),
-        (Turns.RIGHT_TURN, 15),
-        (Turns.FORWARD, 18),
-        (Turns.RIGHT_TURN, 19)
+        (None,44),
+        (Turns.FORWARD, 11)
     )
 
     def __init__(self):
         self.__control_base = ControlBase()
         self.__logger = self.__control_base.logger
-        self.__path = self.TEST_PATH2
+        self.__path = self.TEST_PATH
         self.__step = 0
 
         with open('src/python/decisive/rsc/stop_lines.json') as f:
@@ -81,16 +75,16 @@ class Navigator:
         if match:
             self.__control_base.machine.injectCoordinates(position)
             self.__step += 1
-            return turn, self.__checkForPassivePass(turn, stop_line_id)
+            return turn, self.__checkForPassivePass(turn, stop_line_id), stop_line_id
         if self.__step > 0:
             prev_turn, prev_id = self.__path[self.__step - 1]
             match_prev, position_prev = self.__matchStopLine(direction, prev_id)
             if match_prev:
                 self.__logger.warn('Still at previous stop line')
                 self.__control_base.machine.injectCoordinates(position_prev)
-                return prev_turn, self.__checkForPassivePass(prev_turn, prev_id)
+                return prev_turn, self.__checkForPassivePass(prev_turn, prev_id), stop_line_id
         self.__logger.error("Direction doesn't match")
-        return None, False
+        return None, False, stop_line_id
 
     def __matchStopLine(self, direction, stop_line_id) -> tuple:
         result = self.__getStopLineInfo(stop_line_id)

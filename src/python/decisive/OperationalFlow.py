@@ -39,6 +39,8 @@ class Operator:
     MISS_SPOT_END_STEERING = 77
     MISS_SPOT_PASS_DIST = 0.72
 
+    PRESCRIBED_STOPS = (26, 24)
+
     def __init__(self):
         self.__control_base = ControlBase()
         self.__navigator = Navigator()
@@ -67,7 +69,7 @@ class Operator:
             if path is None:
                 self.__control_base.logger.error('Failed to localize, starting with predefined path')
                 self.__navigator.predefinePath()
-            self.__navigator.setPath(path)
+                self.__navigator.setPath(path)
         else:
             self.__navigator.predefinePath()
         self.__control_base.machine.startStateMachine()
@@ -111,12 +113,13 @@ class Operator:
             x, y = self.__control_base.machine.getPosition()
             self.__overtaker.blockForOvertake()
             self.__blockForMissingMarkingsSpot(x, y)
+            self.__tickForPreventiveLaneReset()
             sign = str(self.__control_base.object_detector.getSign())
             if sign != 'None':
                 self.__analyzeStraySignAndAct(sign, x, y)
 
     def __analyzeIntersectionAndAct(self):
-        turn, passive_junction_pass = self.__navigator.getNextTurn()
+        turn, passive_junction_pass, stop_line_id = self.__navigator.getNextTurn()
         sign = str(self.__control_base.object_detector.getSign())
         crosswalk = self.__control_base.lane_tracker.getCrosswalkStatus()
         self.__control_base.logger.info(f'Sign detected: {sign}')
@@ -136,7 +139,7 @@ class Operator:
             self.__follower.restartFollowing()
             return
 
-        if sign == 'Stop':
+        if sign == 'Stop' or stop_line_id in self.PRESCRIBED_STOPS:
             self.__control_base.nucleo.setSpeedSetpoint(0)
             self.__control_base.nucleo.sendCommand()
             sleep(self.STOP_SIGN_PAUSE)
@@ -149,7 +152,7 @@ class Operator:
                 self.__recoverStopPosition()
 
         if not passive_junction_pass:
-            Intersection().passIntersection(turn)
+            Intersection().passIntersection(turn, id=stop_line_id)
             offset = Intersection.RIGHT_TURN_CENTER_OFFSET if turn == Turns.RIGHT_TURN else 0
             self.__follower.restartFollowing(None, offset)
             return
@@ -264,6 +267,11 @@ class Operator:
         if self.__inZone(x, y, self.MISS_SPOTS[1], self.MISS_SPOT_RADIUS):
             self.__adherence = 'right'
         else: self.__adherence = 'best'
+
+    def __tickForPreventiveLaneReset(self):
+        if self.__control_base.lane_tracker.getWideLaneStatus() and (
+            abs(self.__control_base.machine.getRelativeHeading()) < Intersection.HEADING_BACKLASH):
+            self.__control_base.lane_tracker.requestStickingReset()
 
     def __fixedSteeringWait(self, thres_dist):
         detect_dist = self.__control_base.machine.getDistance()

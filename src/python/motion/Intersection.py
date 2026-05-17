@@ -18,17 +18,21 @@ class Intersection:
     UPD_PER = 0.025
     HEADING_BACKLASH = 10
 
-    LEFT_TURN_ALN_DIST = 0.49
+    LEFT_TURN_ALN_DIST = 0.50
     LEFT_TURN_STEER = -85
     RIGHT_TURN_ALN_DIST = 0.15
     RIGHT_TURN_STEER = 95
     RIGHT_TURN_CENTER_OFFSET = 25
-    PASSTHROUGH_ALN_DIST = 1.40
+    PASSTHROUGH_ALN_DIST = 1.35
     PASSTHROUGH_DIST = 1.5
+
+    MIN_STAGE1_DIST = 0.20
 
     INTERSECTION_SPEED = 30
     CROSSWALK_SPEED = 20
     CROSSWALK_PASS_DIST = 0.47
+    FICTIVE_APPROACH_DIST = 0.25
+    FICTIVE_APPROACH_ID = 26
 
     def __init__(self):
         self.__control_base = ControlBase()
@@ -39,7 +43,7 @@ class Intersection:
         self.__post_crosswalk = False
         self.__turn_start_dist = None
 
-    def passIntersection(self, turn: Turns = Turns.FORWARD, pre_crosswalk=False):
+    def passIntersection(self, turn: Turns = Turns.FORWARD, pre_crosswalk=False, id=None):
         turn_actions = {
             Turns.FORWARD: ("Forward", self.PASSTHROUGH_ALN_DIST, None),
             Turns.LEFT_TURN: ("Left turn", self.LEFT_TURN_ALN_DIST, self.LEFT_TURN_STEER),
@@ -55,7 +59,10 @@ class Intersection:
             else:
                 self.__control_base.nucleo.setSpeedSetpoint(self.INTERSECTION_SPEED)
             log_msg, aln_dist, steer = turn_actions[turn]
-            self.__executeAlignStage(aln_dist + (self.CROSSWALK_PASS_DIST if pre_crosswalk else 0))
+            total_aln_dist = aln_dist + (self.CROSSWALK_PASS_DIST if pre_crosswalk else 0) + (
+                self.FICTIVE_APPROACH_DIST if (
+                    id is not None and id == self.FICTIVE_APPROACH_ID and turn == Turns.FORWARD) else 0)
+            self.__executeAlignStage(total_aln_dist)
             self.__control_base.logger.info(log_msg)
             if steer is not None:
                 self.__executeTurn(steer)
@@ -94,7 +101,7 @@ class Intersection:
             passed_dist = self.__control_base.machine.getDistance() - self.__turn_start_dist
             curr_dir = self.__control_base.machine.getDirection()
             self.__control_base.augmentator.trigChevrons(passed_dist, turn_steering)
-            if prev_dir != curr_dir:
+            if prev_dir != curr_dir and passed_dist > self.MIN_STAGE1_DIST:
                 self.__control_base.logger.debug('Turn stage 1 finished')
                 return
 

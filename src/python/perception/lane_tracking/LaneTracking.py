@@ -9,10 +9,10 @@ from perception.lane_tracking.LineCentroidFilter import Filter
 
 class LaneTracker:
     SLICE_PER = 3
-    PEAK_WIDTH = [4, 14]
+    PEAK_WIDTH = [3, 12]
     PEAK_WIDTH_THICK = [6, 70]
     PEAK_PROMINENCE_DEF = 80
-    PEAK_PERIOD = 3
+    PEAK_PERIOD = 5
     PEAK_PERIOD_THICK = 72
 
     OPT_PROM_MIN = 20
@@ -22,7 +22,7 @@ class LaneTracker:
     LENGTH_REWARD = 2.5
     NOISE_PENALTY_BOOST = 1.5
 
-    CLUSTER_APPEND_SCORE = 7
+    CLUSTER_APPEND_SCORE = 9
     DIRECTION_REL_INFLUENCE = 0.65
     CLUSTER_MAX_SKIPS = 4
     CLUSTER_MAX_SKIPS_THICK = 9
@@ -141,6 +141,9 @@ class LaneTracker:
                 return True
         return False
 
+    def getWideLaneStatus(self) -> bool:
+        return self.__context_wide_lane
+
     def getLaneCentroids(self) -> list:
         return [round(line[1]) if line[1] is not None else None for line in self.__lane_lines]
 
@@ -162,6 +165,10 @@ class LaneTracker:
         self.__center_offset = centerpoint_offset
         self.__line_left.reset()
         self.__line_right.reset()
+
+    def requestStickingReset(self):
+        if len(self.__lines) > 2:
+            self.resetSticking()
 
     def resetLines(self):
         self.__lines = []

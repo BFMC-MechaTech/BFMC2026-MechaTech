@@ -14,7 +14,7 @@ class KinematicModel:
     WHEELBASE = 0.263
     KALMAN_Q = 0.6  # Process noise covariance
     KALMAN_R = 0.4  # Measurement noise covariance
-    SLOPE_TO_HEADING_COEF = 1.75
+    SLOPE_TO_HEADING_COEF = 1.85
 
     IMU_WORK_ACK = 5
     IMU_FAIL_ACK = 25

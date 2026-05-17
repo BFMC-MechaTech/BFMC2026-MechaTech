@@ -14,6 +14,7 @@ class HighwayHandler:
     HIGHWAY_MAX_DIST = 8.05
     ENTER_MIN_DIST = 0.95
     POST_ENTER_LEAN = -20
+    POST_EXIT_LEAN = 15
     POST_ENTER_TRACKING_DIST = 0.5
     POST_EXIT_TRACKING_DIST = 0.35
     EXIT_SWITCH_DIST = 0.6
@@ -111,9 +112,10 @@ class HighwayHandler:
         while True:
             self.__tickForStateChange()
             self.__obstacler.tickForObstacle()
-            self.__follower.tickForLane(thick_lines=True)
+            self.__follower.tickForLane(lean=self.POST_EXIT_LEAN, thick_lines=True)
             passed_dist = self.__control_base.machine.getDistance() - init_dist
             if passed_dist >= self.POST_EXIT_TRACKING_DIST:
+                self.__follower.restartFollowing(None, self.POST_EXIT_LEAN)
                 return
 
     def __tickForStateChange(self):

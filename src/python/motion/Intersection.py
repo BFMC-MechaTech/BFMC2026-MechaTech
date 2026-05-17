@@ -20,7 +20,7 @@ class Intersection:
 
     LEFT_TURN_ALN_DIST = 0.50
     LEFT_TURN_STEER = -85
-    RIGHT_TURN_ALN_DIST = 0.15
+    RIGHT_TURN_ALN_DIST = 0.13
     RIGHT_TURN_STEER = 95
     RIGHT_TURN_CENTER_OFFSET = 25
     PASSTHROUGH_ALN_DIST = 1.35
@@ -31,8 +31,12 @@ class Intersection:
     INTERSECTION_SPEED = 30
     CROSSWALK_SPEED = 20
     CROSSWALK_PASS_DIST = 0.47
-    FICTIVE_APPROACH_DIST = 0.25
-    FICTIVE_APPROACH_ID = 26
+
+    FICTIVE_CROSSWALK_DIST = 0.25
+    FICTIVE_STOP_LINE_ID = 26
+
+    EXTREME_STOP_LINE_ID = 4
+    EXTREME_ADDON_DIST = 0.065
 
     def __init__(self):
         self.__control_base = ControlBase()
@@ -60,8 +64,11 @@ class Intersection:
                 self.__control_base.nucleo.setSpeedSetpoint(self.INTERSECTION_SPEED)
             log_msg, aln_dist, steer = turn_actions[turn]
             total_aln_dist = aln_dist + (self.CROSSWALK_PASS_DIST if pre_crosswalk else 0) + (
-                self.FICTIVE_APPROACH_DIST if (
-                    id is not None and id == self.FICTIVE_APPROACH_ID and turn == Turns.FORWARD) else 0)
+                self.FICTIVE_CROSSWALK_DIST if (
+                    id is not None and id == self.FICTIVE_STOP_LINE_ID and turn == Turns.FORWARD) else 0) + (
+                        self.EXTREME_ADDON_DIST if (
+                            id is not None and id == self.EXTREME_STOP_LINE_ID and turn == Turns.RIGHT_TURN) else 0
+                    )
             self.__executeAlignStage(total_aln_dist)
             self.__control_base.logger.info(log_msg)
             if steer is not None:

@@ -71,6 +71,8 @@ class ObjectsPositioner:
                 if depth is not None:
                     self.__handleDynamicObject('Car', depth, center_x)
                 continue
+            if name == 'Highway_exit' and self.__parking_zone_active:
+                continue
             self.__handleStaticObject(name, depth, center_x)
             if name == 'Parking' and center_x is not None:
                 self.__handleStaticObject(name, depth, abs(self.IMAGE_CENTER - center_x))

@@ -17,7 +17,7 @@ class DepthDetector:
 
     SLICE_PER = 2
     PEAK_WIDTH = [10, 135]
-    PEAK_REL_HEIGHT = 0.5
+    PEAK_REL_HEIGHT = 0.75
     PEAK_PERIOD = 25
     PEAK_PROMINENCE = 12
 
@@ -191,21 +191,21 @@ detector = DepthDetector()
 
 while True:
     frame = camera.generateFullFrame()
-    # depth_frame = camera.generateDepthFrame()
-    #camera.releaseDepthFrame()
-    # depth_gray = detector.normalizeFrame(depth_frame)
-    # depth_colormap = cv2.applyColorMap(depth_gray, cv2.COLORMAP_JET)
+    depth_frame = camera.generateDepthFrame()
+    camera.releaseDepthFrame()
+    depth_gray = detector.normalizeFrame(depth_frame)
+    depth_colormap = cv2.applyColorMap(depth_gray, cv2.COLORMAP_JET)
 
-    # detector.detectDepthObjects(depth_frame)
-    # detector.drawDetections(depth_colormap)
-    results = trt_model.predict(frame)
-    for result in results:
-        frame = result.plot()
-        for box in result.boxes:
-            class_name = result.names[int(box.cls[0])]
+    detector.detectDepthObjects(depth_frame)
+    detector.drawDetections(depth_colormap)
+    # results = trt_model.predict(frame)
+    # for result in results:
+    #     frame = result.plot()
+    #     for box in result.boxes:
+    #         class_name = result.names[int(box.cls[0])]
 
-    # cv2.imshow('Depth Image', cv2.resize(depth_colormap, (640, 480), interpolation=cv2.INTER_AREA))
-    cv2.imshow('Frame', frame)
+    cv2.imshow('Depth Image', cv2.resize(depth_colormap, (640, 480), interpolation=cv2.INTER_AREA))
+    # cv2.imshow('Frame', frame)
     if cv2.waitKey(1) == ord('q'):
         break
 

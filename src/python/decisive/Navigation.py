@@ -8,7 +8,7 @@ from motion.Roundabout import Exits
 
 class Navigator:
     STARTING_POINT = '12'
-    USED_PATH = 'MainPathExtended'
+    USED_PATH = 'MainPathMaxima'
     TEST_PATH = (
         (Turns.FORWARD, 26),
         (Turns.RIGHT_TURN, 14),
@@ -22,9 +22,11 @@ class Navigator:
         (Turns.RIGHT_TURN, 37),
         (Turns.RIGHT_TURN, 35),
         (Turns.LEFT_TURN, 29),
-        (Turns.LEFT_TURN, 24),
-        (Turns.LEFT_TURN, 19),
-        (Turns.FORWARD, 23),
+        (Turns.RIGHT_TURN, 24),
+        (Turns.RIGHT_TURN, 21),
+        (Turns.RIGHT_TURN, 27),
+        (Turns.FORWARD, 30),
+        (Turns.LEFT_TURN, 28),
         (Turns.FORWARD, 41),
         (Turns.FORWARD, 43),
         (None, 44),
@@ -35,19 +37,55 @@ class Navigator:
         (Turns.FORWARD, 7),
         (Turns.LEFT_TURN, 10),
         (Turns.RIGHT_TURN, 15),
+        (Turns.LEFT_TURN, 18),
+        (Turns.LEFT_TURN, 25),
+        (Turns.LEFT_TURN, 31),
+        (Turns.LEFT_TURN, 26),
         (Turns.FORWARD, 18),
         (Turns.RIGHT_TURN, 19)
     )
 
     TEST_PATH2 = (
-        (None,44),
-        (Turns.FORWARD, 11)
+        (Turns.RIGHT_TURN, 14),
+        (Turns.FORWARD, 9),
+        (Turns.FORWARD, 8),
+        (Turns.RIGHT_TURN, 5),
+        (None, 34),
+        (Turns.FORWARD, 33),
+        (Turns.FORWARD, 32),
+        (Turns.LEFT_TURN, 30),
+        (Turns.RIGHT_TURN, 37),
+        (Turns.RIGHT_TURN, 35),
+        (Turns.LEFT_TURN, 29),
+        (Turns.RIGHT_TURN, 24),
+        (Turns.RIGHT_TURN, 21),
+        (Turns.RIGHT_TURN, 27),
+        (Turns.FORWARD, 30),
+        (Turns.LEFT_TURN, 28),
+        (Turns.FORWARD, 41),
+        (Turns.FORWARD, 43),
+        (None, 44),
+        (Turns.FORWARD, 0),
+        (None, 1),
+        (Turns.RIGHT_TURN, 4),
+        (Turns.FORWARD, 6),
+        (Turns.FORWARD, 7),
+        (Turns.LEFT_TURN, 10),
+        (Turns.RIGHT_TURN, 15),
+        (Turns.LEFT_TURN, 18),
+        (Turns.LEFT_TURN, 25),
+        (Turns.RIGHT_TURN, 31),
+        (Turns.RIGHT_TURN, 39),
+        (Turns.RIGHT_TURN, 42),
+        (Turns.FORWARD, 36),
+        (Turns.LEFT_TURN, 24),
+        (Turns.RIGHT_TURN, 19)
     )
 
     def __init__(self):
         self.__control_base = ControlBase()
         self.__logger = self.__control_base.logger
-        self.__path = self.TEST_PATH
+        self.__path = self.TEST_PATH2
         self.__step = 0
 
         with open('src/python/decisive/rsc/stop_lines.json') as f:
@@ -93,7 +131,7 @@ class Navigator:
             return True, None
         expected_dir, position = result
         if direction == expected_dir:
-            self.__logger.info(f'Direction matches stop line {stop_line_id}')
+            self.__logger.bang(f'Direction matches stop line {stop_line_id}')
             return True, position
         return False, position
 

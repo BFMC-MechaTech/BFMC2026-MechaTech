@@ -39,6 +39,7 @@ class ControlBase:
         self.__control_process_lock = Lock()
         self.__is_overtake_process = False
         self.__is_parking_zone = False
+        self.__is_parking_procedure = False
         self.first_parking_detect = False
 
     def initialize(self, client, uart_port, device_id):
@@ -130,6 +131,12 @@ class ControlBase:
     def setParkingZone(self, is_parking_zone):
         self.__is_parking_zone = is_parking_zone
         self.first_parking_detect = is_parking_zone
+
+    def isParkingProcedure(self) -> bool:
+        return self.__is_parking_procedure
+
+    def setParkingProcedure(self, is_parking_procedure):
+        self.__is_parking_procedure = is_parking_procedure
 
     def isOvertakeProcess(self) -> bool:
         return self.__is_overtake_process

@@ -75,14 +75,17 @@ class ParkingMaster:
     def executeManeuver(self) -> bool:
         self.__executeStage1()
         self.__prepareTrajectory()
+        self.__control_base.setParkingProcedure(True)
         self.__control_base.logger.info('Parking maneuver execution...')
         if self.__executeStage2():
             self.__executeStage3()
             self.__smartWait(self.PARKING_PER)
             self.__control_base.logger.info('Exiting parking spot')
             self.__exitFromSpot()
+            self.__control_base.setParkingProcedure(False)
             return True
         self.__control_base.logger.warn('Parking failed')
+        self.__control_base.setParkingProcedure(False)
         return self.__recoverToLane()
 
     def __processSpotConditions(self) -> bool:

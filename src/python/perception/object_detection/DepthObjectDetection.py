@@ -6,10 +6,11 @@ import numpy as np
 class DepthDetector:
     SLICE_PER = 2
     PEAK_WIDTH = [10, 135]
+    PEAK_REL_HEIGHT = 0.75
     PEAK_PERIOD = 25
     PEAK_PROMINENCE = 12
 
-    MAX_DEPTH = 1750
+    MAX_DEPTH = 1500
     MIN_DEPTH = 200
     BIAS_SHADOW_DEPTH = 50
  
@@ -59,6 +60,7 @@ class DepthDetector:
         _, props = find_peaks(slice,
                               width=self.PEAK_WIDTH,
                               prominence=self.PEAK_PROMINENCE,
+                              rel_height=self.PEAK_REL_HEIGHT,
                               distance=self.PEAK_PERIOD)
 
         if 'left_ips' not in props or 'right_ips' not in props:

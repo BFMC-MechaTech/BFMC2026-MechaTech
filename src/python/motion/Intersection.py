@@ -18,7 +18,7 @@ class Intersection:
     UPD_PER = 0.025
     HEADING_BACKLASH = 10
 
-    LEFT_TURN_ALN_DIST = 0.50
+    LEFT_TURN_ALN_DIST = 0.51
     LEFT_TURN_STEER = -85
     RIGHT_TURN_ALN_DIST = 0.13
     RIGHT_TURN_STEER = 95
@@ -36,7 +36,7 @@ class Intersection:
     FICTIVE_STOP_LINE_ID = 26
 
     EXTREME_STOP_LINE_ID = 4
-    EXTREME_ADDON_DIST = 0.065
+    EXTREME_ADDON_DIST = 0.095
 
     def __init__(self):
         self.__control_base = ControlBase()

@@ -65,7 +65,8 @@ class ObjectsPositioner:
                 continue
             if name == 'Car':
                 if self.__parking_zone_active:
-                    self.__handleStaticObject('Car', depth, center_x)
+                    if not self.__control_base.isParkingProcedure():
+                        self.__handleStaticObject('Car', depth, center_x)
                     continue
                 present_dynamic_objects.add('Car')
                 if depth is not None:

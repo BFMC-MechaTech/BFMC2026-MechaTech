@@ -21,11 +21,12 @@ class Roundabout:
 
     INIT_ALN_DIST = 0.32
     ENTER_DIST = 0.39
-    EXIT_DIST = 0.55
+    EXIT_DIST = 0.60
 
     ENTER_STEER = 80
     BIAS_STEER = -97
     EXIT_LEAN_STEER = 5
+    EXIT_CENTER_OFFSET = 15
 
     def __init__(self):
         self.__control_base = ControlBase()

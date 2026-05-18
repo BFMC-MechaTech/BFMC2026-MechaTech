@@ -69,6 +69,7 @@ class Operator:
             if path is None:
                 self.__control_base.logger.error('Failed to localize, starting with predefined path')
                 self.__navigator.predefinePath()
+            else:
                 self.__navigator.setPath(path)
         else:
             self.__navigator.predefinePath()
@@ -136,7 +137,7 @@ class Operator:
 
         if sign == 'Round-about':
             Roundabout().passRoundabout(self.__navigator.turnToExit(turn))
-            self.__follower.restartFollowing()
+            self.__follower.restartFollowing(center_offset=Roundabout.EXIT_CENTER_OFFSET)
             return
 
         if sign == 'Stop' or stop_line_id in self.PRESCRIBED_STOPS:

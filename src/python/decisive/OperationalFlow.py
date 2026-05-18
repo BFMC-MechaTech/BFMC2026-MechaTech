@@ -31,7 +31,9 @@ class Operator:
 
     HIGHWAY_ENTER_SPOTS = ((14.70, 10.77), (5.89, 11.78))
     PARKING_SPOTS = ((8.54, 0.90), (12.33, 0.92))
+    FOG_SPOT = [(0.77, 0.56)]
     VALIDATION_RADIUS = 1.0
+    FOG_RADIUS = 1.75
 
     MISS_SPOTS = ([(19.6, 12.9)], [(19.78, 10.93)])
     MISS_SPOT_RADIUS = 0.35
@@ -83,8 +85,6 @@ class Operator:
     def tickForOperation(self):
         self.__tickForStateChange()
         self.__follower.tickForLane(adherence=self.__adherence, opt_block=self.__stop_line)
-        self.__obstacler.tickForObstacle()
-        self.__obstacler.processTunnelState()
         self.__stop_line = self.__follower.tickForStopLine()
         curr_speed = self.__control_base.nucleo.getSpeedSetpoint()
         curr_dist = self.__control_base.machine.getDistance()
@@ -112,7 +112,10 @@ class Operator:
 
         elif not self.__stop_line:
             x, y = self.__control_base.machine.getPosition()
+            ignore_tof = self.__inZone(x, y, self.FOG_SPOT, self.FOG_RADIUS)
+            self.__obstacler.tickForObstacle(ignore_tof=ignore_tof)
             self.__overtaker.blockForOvertake()
+            self.__obstacler.processTunnelState()
             self.__blockForMissingMarkingsSpot(x, y)
             self.__tickForPreventiveLaneReset()
             sign = str(self.__control_base.object_detector.getSign())

@@ -20,7 +20,7 @@ class Intersection:
 
     LEFT_TURN_ALN_DIST = 0.51
     LEFT_TURN_STEER = -85
-    RIGHT_TURN_ALN_DIST = 0.13
+    RIGHT_TURN_ALN_DIST = 0.135
     RIGHT_TURN_STEER = 95
     RIGHT_TURN_CENTER_OFFSET = 25
     PASSTHROUGH_ALN_DIST = 1.35
@@ -36,7 +36,7 @@ class Intersection:
     FICTIVE_STOP_LINE_ID = 26
 
     EXTREME_STOP_LINE_ID = 4
-    EXTREME_ADDON_DIST = 0.095
+    EXTREME_ADDON_DIST = 0.105
 
     def __init__(self):
         self.__control_base = ControlBase()

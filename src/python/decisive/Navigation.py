@@ -45,7 +45,7 @@ class Navigator:
         (Turns.RIGHT_TURN, 19)
     )
 
-    TEST_PATH2 = (
+    FALLBACK_PATH = (
         (Turns.RIGHT_TURN, 14),
         (Turns.FORWARD, 9),
         (Turns.FORWARD, 8),
@@ -85,7 +85,7 @@ class Navigator:
     def __init__(self):
         self.__control_base = ControlBase()
         self.__logger = self.__control_base.logger
-        self.__path = self.TEST_PATH2
+        self.__path = self.FALLBACK_PATH
         self.__step = 0
 
         with open('src/python/decisive/rsc/stop_lines.json') as f:

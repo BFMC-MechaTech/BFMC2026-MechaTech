@@ -37,7 +37,7 @@ class ObstacleHandler:
         self.__release_time = time()
         self.__failed_sensors = []
 
-    def tickForObstacle(self, release_speed=CITY_SPEED, simple=False):
+    def tickForObstacle(self, release_speed=CITY_SPEED, simple=False, ignore_tof=False):
         if self.__control_base.isOvertakeProcess():
             return
         if not simple:
@@ -47,7 +47,7 @@ class ObstacleHandler:
         else:
             object, depth_distance = False, None
 
-        risk = self.evaluateFrontRisk()
+        risk = self.evaluateFrontRisk() if not ignore_tof else 0
         self.__processBeepConditions(depth_distance)
         self.__processStopConditions(risk, object, depth_distance)
         self.__processClearConditions(risk, object, depth_distance)

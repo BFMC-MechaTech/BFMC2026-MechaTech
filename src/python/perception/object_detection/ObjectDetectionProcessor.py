@@ -28,7 +28,7 @@ class ObjectDetectionProcessor:
     EXCLUSION_REL_POS_Y = 0.2
     BBOX_REL_BRIM = 0.15
     OUT_LANE_REL_POS = 0.38
-    PASSIVE_LUCY_BOUND_BIAS = 0.07
+    PASSIVE_LUCY_BOUND_BIAS = 0.12
     BOUND_ANGLE_DISTOR_COEF = 0.95
 
     DEPTH_TO_CAR_FRONT = 135
@@ -40,16 +40,16 @@ class ObjectDetectionProcessor:
     LUCY_BOUND_BIAS_DIST = FRAME_WIDTH * PASSIVE_LUCY_BOUND_BIAS
     EXCLUSION_DIST_Y = FRAME_HEIGHT * EXCLUSION_REL_POS_Y
     CUSTOM_CONF = {
-        'Lucy' : 0.42,
-        'Parking' : 0.62,
+        'Lucy' : 0.47,
+        'Parking' : 0.57,
         'Crosswalk' : 0.37,
         'Highway_entrance' : 0.52,
         'Highway_exit' : 0.33,
         'Roundabout' : 0.72,
-        'No-entry' : 0.72,
-        'One-way' : 0.87,
-        'Light' : 0.52,
-        'Stop' : 0.32,
+        'No-entry' : 0.85,
+        'One-way' : 0.90,
+        'Light' : 0.57,
+        'Stop' : 0.30,
         'Car' : 0.40
     }
     DETECTIONS = [

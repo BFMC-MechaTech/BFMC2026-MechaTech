@@ -25,6 +25,7 @@ class Operator:
     CROSSWALK_SPEED = 20
     CROSSWALK_DIST = 0.52
     CHESSBOARD_DIST = 0.65
+    SHORT_LEFT_TURN_DIST = 0.55
 
     STOP_LINE_REL_DIST = 25
     STOP_SIGN_PAUSE = 2
@@ -32,7 +33,9 @@ class Operator:
     HIGHWAY_ENTER_SPOTS = ((14.70, 10.77), (5.89, 11.78))
     PARKING_SPOTS = ((8.54, 0.90), (12.33, 0.92))
     FOG_SPOT = [(0.77, 0.56)]
+    DIVERGENCE_SPOT = [(6.65, 0.86)]
     VALIDATION_RADIUS = 1.0
+    DEVERGENCE_RADIUS = 0.5
     FOG_RADIUS = 1.75
 
     MISS_SPOTS = ([(19.6, 12.9)], [(19.78, 10.93)])
@@ -117,6 +120,7 @@ class Operator:
             self.__overtaker.blockForOvertake()
             self.__obstacler.processTunnelState()
             self.__blockForMissingMarkingsSpot(x, y)
+            self.__tickForDivergent(x, y)
             self.__tickForPreventiveLaneReset()
             sign = str(self.__control_base.object_detector.getSign())
             if sign != 'None':
@@ -156,10 +160,14 @@ class Operator:
                 self.__recoverStopPosition()
 
         if not passive_junction_pass:
-            Intersection().passIntersection(turn, id=stop_line_id)
-            offset = Intersection.RIGHT_TURN_CENTER_OFFSET if turn == Turns.RIGHT_TURN else 0
-            self.__follower.restartFollowing(None, offset)
-            return
+            if stop_line_id == 3 and turn == Turns.LEFT_TURN:
+                self.__passShortLeftTurn()
+                return
+            else:
+                Intersection().passIntersection(turn, id=stop_line_id)
+                offset = Intersection.RIGHT_TURN_CENTER_OFFSET if turn == Turns.RIGHT_TURN else 0
+                self.__follower.restartFollowing(None, offset)
+                return
         self.__control_base.corrector.disableForDistance(Intersection.PASSTHROUGH_DIST)
         self.__control_base.nucleo.setSpeedSetpoint(self.__control_base.optimizer.MAX_SPEED)
 
@@ -260,6 +268,16 @@ class Operator:
             if curr_dist > self.CHESSBOARD_DIST:
                 return
 
+    def __passShortLeftTurn(self):
+        detect_dist = self.__control_base.machine.getDistance()
+        while True:
+            self.__tickForStateChange()
+            self.__obstacler.tickForObstacle()
+            self.__follower.tickForLane('left')
+            passed_dist = self.__control_base.machine.getDistance() - detect_dist
+            if passed_dist >= self.SHORT_LEFT_TURN_DIST:
+                return
+
     def __blockForMissingMarkingsSpot(self, x, y):
         heading = self.__control_base.machine.getHeadingDeg()
         if self.MISS_SPOT_HEADING_RANGE[0] < heading < self.MISS_SPOT_HEADING_RANGE[1] and (
@@ -271,6 +289,13 @@ class Operator:
         if self.__inZone(x, y, self.MISS_SPOTS[1], self.MISS_SPOT_RADIUS):
             self.__adherence = 'right'
         else: self.__adherence = 'best'
+
+    def __tickForDivergent(self, x, y):
+        if self.__inZone(x, y, self.DIVERGENCE_SPOT, self.DEVERGENCE_RADIUS):
+            if self.__navigator.getCurrentStep() < Localizer.LOCALIZATION_STEPS:
+                self.__adherence = 'left'
+            else:
+                self.__adherence = 'right'
 
     def __tickForPreventiveLaneReset(self):
         if self.__control_base.lane_tracker.getWideLaneStatus() and (

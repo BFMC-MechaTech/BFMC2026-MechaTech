@@ -10,7 +10,7 @@ class DepthDetector:
     PEAK_PERIOD = 25
     PEAK_PROMINENCE = 12
 
-    MAX_DEPTH = 1500
+    MAX_DEPTH = 1750
     MIN_DEPTH = 200
     BIAS_SHADOW_DEPTH = 50
  

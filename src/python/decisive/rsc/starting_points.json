@@ -6,6 +6,13 @@
         ],
         "approach": "EAST"
     },
+    "arena": {
+        "position": [
+            17.94,
+            10.38
+        ],
+        "approach": "EAST"
+    },
     "1": {
         "position": [
             13.107,
@@ -89,12 +96,5 @@
             4.72
         ],
         "approach": "NORTH"
-    },
-    "13": {
-        "position": [
-            15.31,
-            5.80
-        ],
-        "approach": "SOUTH"
     }
 }

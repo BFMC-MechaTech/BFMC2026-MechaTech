@@ -10,10 +10,9 @@ from localization.KinematicModel import Directions
 
 
 class Localizer:
-    LOCALIZATION_STEPS = 10
     POINTS_TO_COLLECT = 7
     COLLECTION_TIMEOUT = 12
-    TRANS_NODE = '151'  # 189
+    TRANS_NODE = '151'
     USED_PATH = 'MainPathMaxima'
     MAIN_PATH = (
         (Turns.RIGHT_TURN, 14),
@@ -80,45 +79,6 @@ class Localizer:
     )
 
     MAIN_PATH_MAXIMA = (
-        (Turns.RIGHT_TURN, 14),
-        (Turns.FORWARD, 9),
-        (Turns.FORWARD, 8),
-        (Turns.RIGHT_TURN, 5),
-        (None, 34),
-        (Turns.FORWARD, 33),
-        (Turns.FORWARD, 32),
-        (Turns.LEFT_TURN, 30),
-        (Turns.RIGHT_TURN, 37),
-        (Turns.RIGHT_TURN, 35),
-        (Turns.LEFT_TURN, 29),
-        (Turns.RIGHT_TURN, 24),
-        (Turns.RIGHT_TURN, 21),
-        (Turns.RIGHT_TURN, 27),
-        (Turns.FORWARD, 30),
-        (Turns.LEFT_TURN, 28),
-        (Turns.FORWARD, 41),
-        (Turns.FORWARD, 43),
-        (None, 44),
-        (Turns.FORWARD, 0),
-        (None, 1),
-        (Turns.RIGHT_TURN, 4),
-        (Turns.FORWARD, 6),
-        (Turns.FORWARD, 7),
-        (Turns.LEFT_TURN, 10),
-        (Turns.RIGHT_TURN, 15),
-        (Turns.LEFT_TURN, 18),
-        (Turns.LEFT_TURN, 25),
-        (Turns.RIGHT_TURN, 31),
-        (Turns.RIGHT_TURN, 39),
-        (Turns.RIGHT_TURN, 42),
-        (Turns.FORWARD, 36),
-        (Turns.LEFT_TURN, 24),
-        (Turns.RIGHT_TURN, 19)
-    )
-
-    MAIN_PATH_MAXIMA2 = (
-        (Turns.FORWARD, 40),
-        (Turns.RIGHT_TURN, 17),
         (Turns.RIGHT_TURN, 14),
         (Turns.FORWARD, 9),
         (Turns.FORWARD, 8),

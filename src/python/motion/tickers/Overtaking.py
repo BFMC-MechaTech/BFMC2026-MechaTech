@@ -11,7 +11,7 @@ class OvertakeHandler:
     UPD_PER = 0.025
 
     SWITCH_MATCH_COUNT = 5
-    SWITCH_MATCH_COUNT_LOOSE = 2
+    SWITCH_MATCH_COUNT_LOOSE = 3
     SWITCH_STEER = 75
     POST_SWITCH_LEAN = 35
     POST_SWITCH_TRACKING_DIST = 0.35
@@ -169,7 +169,10 @@ class OvertakeHandler:
             else:
                 raw_match = lines_properties == ['Dashed', 'Continuous']
             match_count = match_count + 1 if raw_match else 0
-            if match_count >= match_thres:
+            current_thres = match_thres
+            if steering < 0 and not highway and lines_properties[0] != 'Continuous':
+                current_thres = self.SWITCH_MATCH_COUNT
+            if match_count >= current_thres:
                 self.__control_base.logger.debug('Matching lane found')
                 return
 

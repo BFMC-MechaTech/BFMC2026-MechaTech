@@ -20,6 +20,6 @@ if __name__ == '__main__':
     while not control_base.is_start_signal():
         continue
 
-    operator.startOperation(True)
+    operator.startOperation(False)
     while True:
         operator.tickForOperation()

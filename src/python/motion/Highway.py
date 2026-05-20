@@ -78,7 +78,6 @@ class HighwayHandler:
                     self.__control_base.logger.info('Exiting...')
                     self.__control_base.nucleo.setSpeedSetpoint(self.CITY_SPEED)
                     return
-            self.__overtaker.blockForOvertake(self.HIGHWAY_SPEED)
 
     def __executeExitStage(self):
         if not self.__overtaker.isInterruptedOvertake():

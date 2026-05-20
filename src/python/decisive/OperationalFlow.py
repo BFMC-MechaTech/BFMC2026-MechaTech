@@ -118,7 +118,6 @@ class Operator:
             x, y = self.__control_base.machine.getPosition()
             ignore_tof = self.__inZone(x, y, self.FOG_SPOT, self.FOG_RADIUS)
             self.__obstacler.tickForObstacle(ignore_tof=ignore_tof)
-            self.__overtaker.blockForOvertake()
             self.__obstacler.processTunnelState()
             self.__blockForMissingMarkingsSpot(x, y)
             self.__tickForLaneSplit(x, y)

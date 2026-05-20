@@ -7,8 +7,8 @@ from motion.Roundabout import Exits
 
 
 class Navigator:
-    STARTING_POINT = '12'
-    USED_PATH = 'MainPathMaxima'
+    STARTING_POINT = 'arena'
+    USED_PATH = 'ArenaPath'
     FALLBACK_PATH = (
         (Turns.FORWARD, 26),
         (Turns.RIGHT_TURN, 14),
@@ -74,7 +74,7 @@ class Navigator:
     def __init__(self):
         self.__control_base = ControlBase()
         self.__logger = self.__control_base.logger
-        self.__path = self.FALLBACK_PATH
+        self.__path = self.ARENA_PATH
         self.__step = 0
 
         with open('src/python/decisive/rsc/stop_lines.json') as f:

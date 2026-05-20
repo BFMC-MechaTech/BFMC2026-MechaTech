@@ -9,7 +9,7 @@ if __name__ == '__main__':
     control_base = ControlBase()
     websocket_client = StompWebsocketClient()
 
-    control_base.initialize(websocket_client, '/dev/ttyACM0', device_id=5)
+    control_base.initialize(websocket_client, '/dev/ttyACM0', device_id=2)
     websocket_client.subscribe('/topic/buttons', control_base.set_button_signal)
     websocket_client.subscribe('/topic/buttons/control', control_base.set_control_signal)
     control_base.camera.startSending()

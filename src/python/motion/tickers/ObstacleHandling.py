@@ -17,7 +17,7 @@ class ObstacleHandler:
     BEEP_DEPTH = 45
     STOP_DEPTH = 30
     DEF_BEEP_RISK = 4.5
-    DEF_STOP_RISK = 6.5
+    DEF_STOP_RISK = 5.5
     TUNNEL_BIAS = 3
     SENSOR_NAMES = [
         'Front left', 'Front right', 'Left', 'Right', 'Rear', 'Upper'

@@ -1,4 +1,5 @@
 import random
+import json
 from time import sleep, time
 import cv2
  
@@ -386,7 +387,7 @@ def listen_data_spec():
 def communication_to_bfmc_server():
     ws = StompWebsocketClient()
     logger = Logger(ws)
-    client = TcpClient(logger)
+    client = TcpClient(logger, 8)
     client.subscribe("/GPS", lambda x: print(x))
  
     print("ready")
@@ -403,7 +404,7 @@ def communication_to_bfmc_server():
  
         # Keep the main thread alive
         while True:
-            print("wait")
+            # print("wait")
             sleep(1)
  
     except KeyboardInterrupt:
@@ -455,6 +456,93 @@ def logger_with_debug_spec():
     ws = StompWebsocketClient()
     logger = Logger(ws)
     logger.info("Hello, world!")
+
+def test_semaphores_and_bosch_communication(target_device_id=0):
+    """
+    Tests semaphore receipt (stops after 10 messages) and then initiates
+    Bosch server communication by sending telemetry and filtering incoming
+    device data by a specific ID.
+    """
+    ws = StompWebsocketClient()
+    logger = Logger(ws)
+    
+    # ==========================================
+    # PART 1: Test Semaphores (Count 10 Messages)
+    # ==========================================
+    print("\n--- Phase 1: Starting Semaphore Test ---")
+    udp_client = UdpClient(logger)
+    
+    state = {
+        "message_count": 0,
+        "done": False
+    }
+
+    def semaphore_callback(msg):
+        print(f"[Semaphore Raw Received]: {msg}")
+        state["message_count"] += 1
+        
+        if state["message_count"] >= 10:
+            print(f"\nSuccessfully received {state['message_count']} messages. Terminating Phase 1...")
+            state["done"] = True
+
+    # Subscribe to the semaphore stream
+    udp_client.subscribe("/semaphore_states", semaphore_callback)
+    
+    # Block main thread until 10 messages are handled
+    while not state["done"]:
+        sleep(0.5)
+        
+    # Stop the UDP client if it supports it, or let it transition
+    udp_client.stop()
+
+    # ==========================================
+    # PART 2: Bosch Server Communication Test
+    # ==========================================
+    print(f"\n--- Phase 2: Starting Bosch Server Test (Target ID: {target_device_id}) ---")
+    
+    # Initialize the TCP client (using 2 as our mock car/client ID)
+    tcp_client = TcpClient(logger, target_device_id)
+    
+    def bosch_callback(msg):
+        try:
+            # Decode bytes if necessary
+            if isinstance(msg, bytes):
+                msg = msg.decode("utf-8")
+                
+            data = json.loads(msg)
+            
+            # Filter and listen specifically for the target device ID
+            if data.get("id") == target_device_id:
+                print(f"**[TARGET DEVICE FOUND]** ID {target_device_id}: {data}")
+            else:
+                print(f"[Other Device Data] ID {data.get('id')}: {data}")
+                
+        except Exception as e:
+            print(f"Error processing message: {e}")
+
+    # Subscribe to the GPS or general tracking topic
+    tcp_client.subscribe("/GPS", bosch_callback)
+    print("Subscribed to /GPS topic.")
+    
+    # Simulate sending telemetry data to the server
+    try:
+        print("Sending tracking metrics to Bosch server...")
+        tcp_client.send_position(12.34, 56.78)
+        sleep(0.5)
+        tcp_client.send_speed(25.5)
+        sleep(0.5)
+        tcp_client.send_rotation(180.0)
+        
+        print(f"\nTelemetry sent. Actively monitoring for Device ID {target_device_id}...")
+        print("Press Ctrl+C to exit this test.")
+        
+        while True:
+            sleep(1)
+            
+    except KeyboardInterrupt:
+        print("\nStopping Bosch server communication test...")
+    finally:
+        tcp_client.stop()
  
 if __name__ == "__main__":
-    semaphore_states_listener()
+    test_semaphores_and_bosch_communication(2)
